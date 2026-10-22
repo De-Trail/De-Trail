@@ -1,0 +1,230 @@
+<resources>
+    <string name="app_name">AiTourGuide</string>
+
+    <!-- Onboarding steps  -->
+    <string name="onboarding_header_text_header">Hey!</string>
+    <string name="onboarding_step1_header_text_body">First, let\'s personalize your experience</string>
+    <string name="onboarding_step1_get_started_btn_content">Let\'s go!</string>
+
+    <string name="onboarding_step2_header_text_body">Log in</string>
+    <string name="onboarding_step2_email_input_title">Email</string>
+    <string name="onboarding_step2_password_input_title">Password</string>
+    <string name="onboarding_step2_no_account_question">Don\'t have an account?</string>
+    <string name="onboarding_step2_register_span">Sign up</string>
+    <string name="onboarding_step2_login_button">Log in</string>
+    <string name="onboarding_step2_login_with_google_button">Log in with Google</string>
+
+    <string name="onboarding_step3_header_text_body">Sign up</string>
+    <string name="onboarding_step3_name_input_title">Full name</string>
+    <string name="onboarding_step3_email_input_title">Email</string>
+    <string name="onboarding_step3_password_input_title">Password</string>
+    <string name="onboarding_step3_confirm_password_input_title">Confirm password</string>
+    <string name="onboarding_step3_register_button">Sign up</string>
+
+    <string name="onboarding_step4_header_text_body">Let\'s get to know you</string>
+    <string name="onboarding_step4_grammatic_form_section_header">Which grammatical form should we use when addressing you?</string>
+
+    <string name="onboarding_step4_grammatic_form_option1_main">Feminine</string>
+    <string name="onboarding_step4_grammatic_form_option1_hint">She/Her</string>
+    <string name="onboarding_step4_grammatic_form_option2_main">Masculine</string>
+    <string name="onboarding_step4_grammatic_form_option2_hint">He/Him</string>
+    <string name="onboarding_step4_grammatic_form_option3_main">Neutral</string>
+    <string name="onboarding_step4_grammatic_form_option3_hint">They/Them</string>
+
+    <string name="onboarding_step4_interests_form_section_header">What are your interests?</string>
+    <string name="onboarding_step4_interests_form_option1_main">History</string>
+    <string name="onboarding_step4_interests_form_option2_main">Architecture</string>
+    <string name="onboarding_step4_interests_form_option3_main">Culture</string>
+    <string name="onboarding_step4_page_hint">You can always update your details\nlater in the Profile section</string>
+
+    <string name="onboarding_step4_next_button">Next</string>
+
+    <string name="onboarding_step5_header_text_header">All done!</string>
+    <string name="onboarding_step5_header_text_body">Setup completed successfully!</string>
+    <string name="onboarding_step5_get_started_btn_content">Go to the app</string>
+
+    <!-- Navigation  -->
+    <string name="navigation_drawer_item_dashboard">Dashboard</string>
+    <string name="navigation_drawer_header">Menu</string>
+    <string name="navigation_drawer_item_profile">Profile</string>
+    <string name="navigation_drawer_item_app_settings">App settings</string>
+    <string name="navigation_dashboard_route_title">Dashboard</string>
+    <string name="navigation_profile_preferences_route_title">Profile</string>
+    <string name="navigation_app_settings_route_title">Settings</string>
+    <string name="navigation_account_settings_route_title">Account settings</string>
+    <string name="navigation_tour_audio_player_route_title">Tour</string>
+    <string name="navigation_map_user_position_route_title">Map</string>
+
+    <string name="navigation_route_dashboard_name">Dashboard</string>
+    <!-- Content descriptions  -->
+    <string name="app_bar_hamburger_menu_content_description">App menu</string>
+    <string name="app_bar_map_icon_tour_content_description">Go to map</string>
+
+    <!-- Screen content -->
+    <string name="dashboard_header_text_content_part1">What places</string>
+    <string name="dashboard_header_text_content_part2">shall we visit today?</string>
+    <string name="dashboard_main_section_header">Last visited place</string>
+    <string name="dashboard_main_section_header_subtext_example">Not found</string>
+    <string name="dashboard_empty_carousel_text">Start exploring!</string>
+    <string name="dashboard_poi_image_content_description">Photo of the last visited place</string>
+    <string name="dashboard_image_load_error_text">Failed to load image</string>
+    <string name="dashboard_main_cta_button_text">Start tour</string>
+
+    <string name="profile_preferences_account_settings_section_header">Account settings</string>
+    <string name="profile_preferences_cta">Save</string>
+
+    <string name="account_settings_header">Your details</string>
+    <string name="account_settings_cta">Save</string>
+
+    <string name="tour_audio_player_location_header">Your location</string>
+    <string name="tour_audio_player_example_location">Searching…</string>
+
+    <string name="tour_audio_player_narration_header_title">Description</string>
+    <string name="tour_audio_player_narration_header_example_content_before">Before you stands the majestic Royal Castle. It was here, in this magnificent building, that the kings of Poland made the most important decisions for the country.</string>
+    <string name="tour_audio_player_narration_header_example_content_current">Throughout its long history, the Royal Castle was plundered and devastated multiple times by Swedish, Brandenburgian, German, and Russian troops.</string>
+    <string name="tour_audio_player_narration_header_example_content_after">In the 19th century, after the fall of the November Uprising, it was designated for use by the Russian administration. During World War I it served as the residence of the German Governor-General. From 1920 to 1922 it was the seat of the Chief of State, and from 1926 to 1939 the residence of the President of the Republic of Poland. It was looted and burned by the Germans in 1939 and completely destroyed in 1944.</string>
+
+    <string name="trip_end_summary_header">Summary</string>
+    <string name="trip_end_summary_header_subtext">of your journey</string>
+    <string name="trip_end_summary_quick_summary_section_header">In brief</string>
+    <string name="trip_end_summary_visited_places_section_header">Visited attractions</string>
+    <string name="trip_end_summary_go_back_cta_button_text">Back to main menu</string>
+
+    <string name="app_settings_general_section_header">General</string>
+    <string name="app_settings_general_section_body">App settings</string>
+
+    <string name="app_settings_general_language_header">App language</string>
+    <string name="app_settings_general_language_sample_selection">English (EN) (Default)</string>
+    <string name="app_settings_general_language_picker_header">Select language</string>
+
+    <string name="app_settings_general_color_scheme_header">App theme</string>
+    <string name="app_settings_general_color_scheme_option_auto">System (default)</string>
+    <string name="app_settings_general_color_scheme_option_light">Light</string>
+    <string name="app_settings_general_color_scheme_option_dark">Dark</string>
+
+    <string name="app_settings_narration_section_header">General</string>
+    <string name="app_settings_narration_section_body">Narration settings (TTS)</string>
+
+    <string name="app_settings_narration_language_header">Voice</string>
+    <string name="app_settings_narration_language_sample_selection">English (EN) (Default)</string>
+    <string name="app_settings_narration_language_picker_header">Select narration language</string>
+    <string name="app_settings_narration_language_option_polish">Polish</string>
+    <string name="app_settings_narration_language_option_english">English</string>
+
+    <string name="app_settings_narration_pitch_header">Pitch</string>
+    <string name="app_settings_narration_speed_header">Speed</string>
+    <string name="app_settings_narration_volume_header">Volume</string>
+    <string name="app_settings_narration_test_settings_button_content">Test voice</string>
+
+    <string name="app_settings_playback_section_header">Playback</string>
+    <string name="app_settings_playback_section_body">Customize playback settings for tour descriptions</string>
+
+    <string name="app_settings_playback_details_count_header">Number of details (e.g. historical) to include in descriptions generated during the tour</string>
+    <string name="app_settings_playback_details_count_option_low">Few</string>
+    <string name="app_settings_playback_details_count_option_mid">Moderate</string>
+    <string name="app_settings_playback_details_count_option_high">Many</string>
+
+    <string name="app_settings_playback_interrupt_header">Automatically start playing a description when you approach points of interest</string>
+    <string name="app_settings_playback_interrupt_option_yes">Yes</string>
+    <string name="app_settings_playback_interrupt_option_no">No</string>
+
+
+    <string name="app_settings_account_section_header">Account</string>
+    <string name="app_settings_account_section_body">Account settings</string>
+    <string name="app_settings_account_section_cta">Go to account settings</string>
+
+    <!-- Component-specific -->
+    <string name="audio_player_widget_header_text">Player</string>
+    <string name="tour_summary_bottom_sheet_header_text">Route overview</string>
+    <string name="tour_summary_bottom_sheet_places_section">Attractions</string>
+    <string name="location_permission_required_title">Precise location required</string>
+    <string name="location_permission_required_body">The app needs access to your precise location to show your position and guide the tour around you. Please select precise location when granting the permission.</string>
+    <string name="location_permission_grant_button">Grant precise location</string>
+    <string name="location_permission_settings_button">Open app settings</string>
+    <string name="location_services_disabled_title">Location services disabled</string>
+    <string name="location_services_disabled_body">The app needs location services to be enabled. Please turn them on in your device settings.</string>
+    <string name="location_services_enable_button">Enable location services</string>
+
+    <!-- Validation errors -->
+    <string name="validation_error_password_mismatch">Passwords do not match</string>
+
+    <!-- Misc messages -->
+    <string name="settings_saved_success">Saved successfully</string>
+    <string name="map_visited_stop_title_default">Visited POI</string>
+    <string name="map_visited_stop_snippet_default">POI visited during your trip</string>
+    <string name="tour_summary_no_attractions_visited">No attractions visited yet</string>
+    <string name="summary_icon_section_time">Time</string>
+    <string name="summary_icon_section_distance">Distance</string>
+    <string name="summary_icon_section_attractions">Attractions</string>
+    <string name="main_notification_channel_name">Tour notifications</string>
+    <string name="main_notification_channel_desc">Notifications shown when a tour is active</string>
+
+    <string name="audio_player_preparing_tour_message">Preparing your tour...</string>
+    <string name="audio_player_default_place_name">Narration</string>
+    <string name="audio_player_desc">AI Tour Guide</string>
+    <string name="audio_player_loading_next_stop">Loading next stop…</string>
+    <string name="audio_player_loading_narration">Preparing narration…</string>
+    <string name="navigation_drawer_item_trip_history">My trips</string>
+    <string name="navigation_trip_history_route_title">My trips</string>
+    <string name="trip_history_header">My trips</string>
+    <string name="trip_history_header_subtext">Review the details of your past journeys.</string>
+    <string name="trip_history_explorations_count">Explorations: %1$d</string>
+    <string name="trip_history_empty">You haven\'t taken any trips yet. Start your first tour from the dashboard!</string>
+    <string name="trip_history_item_default_title">Trip</string>
+    <string name="trip_history_item_details">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="trip_history_summary_go_back_cta_button_text">Back to my trips</string>
+    <plurals name="trip_history_item_stops_count">
+        <item quantity="one">%1$d stop</item>
+        <item quantity="other">%1$d stops</item>
+    </plurals>
+    <string name="route_planner_drawer_item">Route planner</string>
+    <string name="route_planner_route_title">Route planner</string>
+    <string name="route_planner_name_label">Route name</string>
+    <string name="route_planner_name_placeholder">Enter a name</string>
+    <string name="route_planner_start">Start planning</string>
+    <string name="route_planner_pick_hint">Tap a point on the map to find nearby attractions</string>
+    <string name="route_planner_connecting">Connecting…</string>
+    <string name="route_planner_connection_error">Couldn\'t connect to the route planner.</string>
+    <string name="route_planner_retry">Try again</string>
+    <string name="route_planner_selected_point">Selected point</string>
+    <string name="route_planner_found_places">Found places</string>
+    <string name="route_planner_searching_nearby">Searching for nearby attractions…</string>
+    <string name="route_planner_stop_limit">Reached the limit of %1$d stops. Finish the route.</string>
+    <string name="route_planner_next">Next</string>
+    <string name="route_planner_done">Done</string>
+    <string name="route_planner_search_placeholder">Search places…</string>
+    <string name="route_planner_searching">Searching…</string>
+    <string name="route_planner_search_hint">Type a place name to find it</string>
+    <string name="route_planner_no_results">No results</string>
+    <string name="route_planner_selected_places">Selected places</string>
+    <string name="route_planner_no_selected_places">No selected places</string>
+    <string name="route_planner_saved">Route saved!</string>
+    <string name="route_planner_save_failed">Couldn\'t save the route.</string>
+    <string name="route_planner_open_search_cd">Search places</string>
+    <string name="route_planner_back_cd">Back</string>
+    <string name="route_planner_remove_stop_cd">Remove stop</string>
+    <string name="route_planner_collapse_cd">Collapse planner</string>
+    <string name="route_planner_expand_cd">Expand planner</string>
+    <string name="route_planner_step_name_title">Name your route</string>
+    <string name="route_planner_step_pick_title">Choose stops</string>
+    <string name="route_planner_step_search_title">Search places</string>
+    <string name="route_planner_step_counter">Step %1$d of %2$d</string>
+    <string name="route_planner_clear_search_cd">Clear search</string>
+    <plurals name="route_planner_stops_count">
+        <item quantity="one">%1$d stop</item>
+        <item quantity="other">%1$d stops</item>
+    </plurals>
+    <string name="planned_routes_open_button">Planned routes</string>
+    <string name="planned_routes_route_title">Planned routes</string>
+    <string name="planned_routes_header">Planned routes</string>
+    <string name="planned_routes_header_subtext">Routes you planned on this device.</string>
+    <string name="planned_routes_empty">You haven\'t planned any routes yet. Create one in the route planner!</string>
+    <string name="planned_routes_endpoints">%1$s → %2$s</string>
+    <string name="planned_tour_route_title">Planned tour</string>
+    <string name="planned_tour_current_stop">Stop %1$d of %2$d</string>
+    <string name="planned_tour_next_stop">Next</string>
+    <string name="planned_tour_last_stop">Last stop</string>
+    <string name="planned_tour_navigation_terms_declined">Accept the Google navigation terms to see the walking route.</string>
+    <string name="planned_tour_navigation_location_missing">Allow location access to see the walking route.</string>
+    <string name="planned_tour_navigation_unavailable">The walking route is unavailable right now.</string>
+</resources>
