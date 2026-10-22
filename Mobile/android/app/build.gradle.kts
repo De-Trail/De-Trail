@@ -22,13 +22,13 @@ val mapsApiKey: String? =
         ?.takeIf { it.isNotBlank() }
 
 android {
-    namespace = "ai.tour.guide"
+    namespace = "de.trail.app"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "ai.tour.guide"
+        applicationId = "de.trail.app"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

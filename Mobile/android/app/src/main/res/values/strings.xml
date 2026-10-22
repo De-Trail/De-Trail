@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">AiTourGuide</string>
+    <string name="app_name">De_Trail</string>
 
     <string name="onboarding_header_text_header">Hey!</string>
     <string name="onboarding_step1_header_text_body">First, let\'s personalize your experience</string>

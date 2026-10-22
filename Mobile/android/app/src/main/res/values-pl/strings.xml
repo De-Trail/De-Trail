@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">AiTourGuide</string>
+    <string name="app_name">De_Trail</string>
 
     <string name="onboarding_header_text_header">Hej!</string>
     <string name="onboarding_step1_header_text_body">Na początek spersonalizujemy twoje doświadczenie</string>
@@ -154,7 +154,7 @@
 
     <string name="audio_player_preparing_tour_message">Przygotowujemy twoją wycieczkę...</string>
     <string name="audio_player_default_place_name">Narracja</string>
-    <string name="audio_player_desc">AI Tour Guide</string>
+    <string name="audio_player_desc">De_Trail</string>
     <string name="audio_player_loading_next_stop">Ładowanie kolejnego przystanku…</string>
     <string name="audio_player_loading_narration">Przygotowujemy narrację…</string>
     <string name="navigation_drawer_item_trip_history">Moje podróże</string>

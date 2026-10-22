@@ -23,5 +23,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AiTourGuide"
+rootProject.name = "DeTrailApp"
 include(":app")

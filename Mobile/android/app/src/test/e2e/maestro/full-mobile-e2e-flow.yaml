@@ -1,4 +1,4 @@
-appId: ai.tour.guide.dev
+appId: de.trail.app.dev
 ---
 - launchApp:
     clearState: true
