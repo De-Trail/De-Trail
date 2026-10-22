@@ -17,7 +17,9 @@ def _model_to_json(model) -> str:
 
 
 class BackendProcessor:
-    def __init__(self, narration_processor: NarrationService, is_mock: bool | None = None):
+    def __init__(
+        self, narration_processor: NarrationService, is_mock: bool | None = None
+    ):
         self.narration_processor = narration_processor
         self.is_mock = (
             is_mock
@@ -25,19 +27,29 @@ class BackendProcessor:
             else os.getenv("AI_MOCK", False).lower() in ("true", "1", "t")
         )
 
-    def _start_narration_pipeline(self, event: LocationEvent, preferences: PreferencesEvent):
+    def _start_narration_pipeline(
+        self, event: LocationEvent, preferences: PreferencesEvent
+    ):
 
         narration_settings = self.narration_processor.validate(event, preferences)
 
-        narration_msg, poi_msg = self.narration_processor.process(event.session_id, narration_settings)
+        narration_msg, poi_msg = self.narration_processor.process(
+            event.session_id, narration_settings
+        )
 
         return narration_msg, poi_msg
 
-
-
-    def process(self, event: LocationEvent, preferences: PreferencesEvent) -> tuple[str, NarrationMessage, PoisMessage]:
-        if not isinstance(event, LocationEvent) or not isinstance(preferences, PreferencesEvent):
-            logger.warning("Invalid event or preferences type: %s, %s", type(event), type(preferences))
+    def process(
+        self, event: LocationEvent, preferences: PreferencesEvent
+    ) -> tuple[str, NarrationMessage, PoisMessage]:
+        if not isinstance(event, LocationEvent) or not isinstance(
+            preferences, PreferencesEvent
+        ):
+            logger.warning(
+                "Invalid event or preferences type: %s, %s",
+                type(event),
+                type(preferences),
+            )
             raise ValueError("Expected LocationEvent and PreferencesEvent instances")
 
         if self.is_mock:
@@ -45,7 +57,9 @@ class BackendProcessor:
 
             logger.info("Processing mock stream for session %s", event.session_id)
             poi = mock_pois(event.session_id, event.lat, event.lng)
-            narration = mock_narration(event.session_id, preferences, event.lat, event.lng, poi)
+            narration = mock_narration(
+                event.session_id, preferences, event.lat, event.lng, poi
+            )
             return (
                 event.session_id,
                 _model_to_json(narration),
@@ -55,7 +69,10 @@ class BackendProcessor:
             logger.debug("Processing narration stream for session %s", event.session_id)
             narration, poi = self._start_narration_pipeline(event, preferences)
             if not poi:
-                logger.warning("Failed to start narration pipeline for session %s", event.session_id)
+                logger.warning(
+                    "Failed to start narration pipeline for session %s",
+                    event.session_id,
+                )
                 return event.session_id, None, None
             if not narration:
                 return event.session_id, None, _model_to_json(poi)
@@ -66,8 +83,9 @@ class BackendProcessor:
             event = LocationEvent.model_validate(payload)
         except ValidationError as exc:
             logger.warning("Invalid stream event %s: %s", entry_id, payload)
-            raise ValueError(f"Invalid backend stream payload for entry {entry_id}") from exc
-
+            raise ValueError(
+                f"Invalid backend stream payload for entry {entry_id}"
+            ) from exc
 
         return event.session_id, event
 
@@ -82,4 +100,3 @@ class BackendProcessor:
             raise ValueError(f"Invalid preferences cache") from exc
 
         return prefs_event
-

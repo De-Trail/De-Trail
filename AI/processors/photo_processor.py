@@ -5,6 +5,7 @@ from storage.contracts import ImageStorage
 
 logger = logging.getLogger(__name__)
 
+
 class PhotoProcessor:
     def __init__(self, storage: ImageStorage, photo_path="utils/assets/default_photos"):
         self.photo_path = photo_path
@@ -46,4 +47,3 @@ class PhotoProcessor:
 
         result = self.storage.upload_bytes(storage_name, image_bytes)
         return result["image_url"]
-

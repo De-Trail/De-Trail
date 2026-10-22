@@ -15,15 +15,23 @@ _Session = async_sessionmaker(_engine, class_=AsyncSession, expire_on_commit=Fal
 
 
 async def _register(ac: AsyncClient, email: str) -> tuple[str, str]:
-    r = await ac.post("/auth/register", json={"email": email, "password": "Testpass1", "name": "Test User"})
+    r = await ac.post(
+        "/auth/register",
+        json={"email": email, "password": "Testpass1", "name": "Test User"},
+    )
     assert r.status_code == 200, r.text
     token = r.json()["access_token"]
     user_id = jose_jwt.get_unverified_claims(token)["sub"]
     return token, user_id
 
 
-async def _insert_route(user_id: str, distance_m: float = 1500.0, city: str = "Warsaw",
-                        country: str = "Poland", minutes_ago: int = 10) -> str:
+async def _insert_route(
+    user_id: str,
+    distance_m: float = 1500.0,
+    city: str = "Warsaw",
+    country: str = "Poland",
+    minutes_ago: int = 10,
+) -> str:
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     start = now - timedelta(minutes=minutes_ago + 30)
     end = now - timedelta(minutes=minutes_ago)
@@ -44,11 +52,15 @@ async def _insert_route(user_id: str, distance_m: float = 1500.0, city: str = "W
 @pytest.mark.asyncio
 async def test_history_empty():
     async with LifespanManager(app):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             email = f"hist_empty_{uuid.uuid4()}@example.com"
             token, _ = await _register(ac, email)
 
-            r = await ac.get("/web/history", headers={"Authorization": f"Bearer {token}"})
+            r = await ac.get(
+                "/web/history", headers={"Authorization": f"Bearer {token}"}
+            )
             assert r.status_code == 200
             data = r.json()
             assert data["user"]["total_explorations"] == 0
@@ -59,14 +71,18 @@ async def test_history_empty():
 @pytest.mark.asyncio
 async def test_history_with_routes():
     async with LifespanManager(app):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             email = f"hist_routes_{uuid.uuid4()}@example.com"
             token, user_id = await _register(ac, email)
 
             await _insert_route(user_id, distance_m=2000.0, city="Krakow")
             await _insert_route(user_id, distance_m=3000.0, city="Warsaw")
 
-            r = await ac.get("/web/history", headers={"Authorization": f"Bearer {token}"})
+            r = await ac.get(
+                "/web/history", headers={"Authorization": f"Bearer {token}"}
+            )
             assert r.status_code == 200
             data = r.json()
             assert data["user"]["total_explorations"] == 2
@@ -77,7 +93,9 @@ async def test_history_with_routes():
 @pytest.mark.asyncio
 async def test_history_unauthorized():
     async with LifespanManager(app):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             r = await ac.get("/web/history")
             assert r.status_code == 401
 
@@ -85,11 +103,15 @@ async def test_history_unauthorized():
 @pytest.mark.asyncio
 async def test_dashboard_empty():
     async with LifespanManager(app):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             email = f"dash_empty_{uuid.uuid4()}@example.com"
             token, _ = await _register(ac, email)
 
-            r = await ac.get("/web/dashboard", headers={"Authorization": f"Bearer {token}"})
+            r = await ac.get(
+                "/web/dashboard", headers={"Authorization": f"Bearer {token}"}
+            )
             assert r.status_code == 200
             data = r.json()
             assert data["stats"]["total_countries"] == 0
@@ -100,14 +122,18 @@ async def test_dashboard_empty():
 @pytest.mark.asyncio
 async def test_dashboard_with_routes():
     async with LifespanManager(app):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             email = f"dash_routes_{uuid.uuid4()}@example.com"
             token, user_id = await _register(ac, email)
 
             await _insert_route(user_id, city="Berlin", country="Germany")
             await _insert_route(user_id, city="Paris", country="France")
 
-            r = await ac.get("/web/dashboard", headers={"Authorization": f"Bearer {token}"})
+            r = await ac.get(
+                "/web/dashboard", headers={"Authorization": f"Bearer {token}"}
+            )
             assert r.status_code == 200
             data = r.json()
             assert data["stats"]["total_countries"] == 2
@@ -118,6 +144,8 @@ async def test_dashboard_with_routes():
 @pytest.mark.asyncio
 async def test_dashboard_unauthorized():
     async with LifespanManager(app):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             r = await ac.get("/web/dashboard")
             assert r.status_code == 401

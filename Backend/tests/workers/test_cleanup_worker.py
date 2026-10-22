@@ -3,6 +3,7 @@ import time
 import pytest
 from workers.cleanup_worker import cleanup_audio
 
+
 def _create_file(directory: str, name: str, age_seconds: float) -> str:
     path = os.path.join(directory, name)
     with open(path, "wb") as f:

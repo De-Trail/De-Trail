@@ -8,12 +8,15 @@ from app.services.token_service import TokenService
 
 token_service = TokenService()
 
-_GENDER_CATALOG = next(i for i in DEFAULT_ONBOARDING_CATALOG if i["question_key"] == "gender")
-_INTERESTS_CATALOG = next(i for i in DEFAULT_ONBOARDING_CATALOG if i["question_key"] == "interests")
+_GENDER_CATALOG = next(
+    i for i in DEFAULT_ONBOARDING_CATALOG if i["question_key"] == "gender"
+)
+_INTERESTS_CATALOG = next(
+    i for i in DEFAULT_ONBOARDING_CATALOG if i["question_key"] == "interests"
+)
 
 GENDER_OPTIONS = [a["answer_key"] for a in _GENDER_CATALOG["answers"]]
 INTEREST_KEYS = [a["answer_key"] for a in _INTERESTS_CATALOG["answers"]]
-
 
 
 async def main() -> None:

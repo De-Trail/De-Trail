@@ -1,11 +1,12 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 9999
-    JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 99999  
+    JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 99999
 
     MAX_REFRESH_TOKENS_PER_USER: int = 1
 
@@ -20,11 +21,11 @@ class Settings(BaseSettings):
     KEYCLOAK_REDIRECT_URI: str = "http://localhost:8000/auth/keycloak/callback"
     FRONTEND_URL: str = "http://localhost:3000"
 
-    CORS_ORIGINS: str = "http://localhost,http://localhost:80,http://localhost:5173,http://127.0.0.1,http://127.0.0.1:5173"
- 
+    CORS_ORIGINS: str = (
+        "http://localhost,http://localhost:80,http://localhost:5173,http://127.0.0.1,http://127.0.0.1:5173"
+    )
 
     DATABASE_URL: str
-
 
     REDIS_URL: str
 
@@ -33,16 +34,14 @@ class Settings(BaseSettings):
     AUDIO_DIR: str = "audio_files"
     AUDIO_FILE_TTL_SECONDS: int = 3600
 
-
-
     STREAM_TIMEOUT_SECONDS: int = 120
     AUDIO_TTL_SECONDS: int = 600
     RESULT_TTL: int = 60
 
-
     SEED_USER_PASSWORD: str = "Testpass1"
 
     TEST_DATABASE_URL: str
+
 
 settings = Settings()
 
@@ -86,11 +85,36 @@ DEFAULT_ONBOARDING_CATALOG = [
         "title": "Jakie masz zainteresowania?",
         "type": "multi_choice",
         "answers": [
-            {"answer_key": "architecture", "title": "Architektura", "body": "Historia i styl zabudowy", "trailing_content": "🏛️"},
-            {"answer_key": "history", "title": "Historia", "body": "Opowieści o wydarzeniach i miejscach", "trailing_content": "📜"},
-            {"answer_key": "culture", "title": "Kultura", "body": "Tradycje, sztuka i lokalny klimat", "trailing_content": "🎭"},
-            {"answer_key": "food_and_dining", "title": "Jedzenie", "body": "Smaki, kuchnia i lokalne rekomendacje", "trailing_content": "🍽️"},
-            {"answer_key": "nature", "title": "Natura", "body": "Parki, krajobrazy i miejsca na świeżym powietrzu", "trailing_content": "🌿"},
+            {
+                "answer_key": "architecture",
+                "title": "Architektura",
+                "body": "Historia i styl zabudowy",
+                "trailing_content": "🏛️",
+            },
+            {
+                "answer_key": "history",
+                "title": "Historia",
+                "body": "Opowieści o wydarzeniach i miejscach",
+                "trailing_content": "📜",
+            },
+            {
+                "answer_key": "culture",
+                "title": "Kultura",
+                "body": "Tradycje, sztuka i lokalny klimat",
+                "trailing_content": "🎭",
+            },
+            {
+                "answer_key": "food_and_dining",
+                "title": "Jedzenie",
+                "body": "Smaki, kuchnia i lokalne rekomendacje",
+                "trailing_content": "🍽️",
+            },
+            {
+                "answer_key": "nature",
+                "title": "Natura",
+                "body": "Parki, krajobrazy i miejsca na świeżym powietrzu",
+                "trailing_content": "🌿",
+            },
         ],
     },
 ]
@@ -111,11 +135,36 @@ DEFAULT_ONBOARDING_CATALOG_EN = [
         "title": "What are your interests?",
         "type": "multi_choice",
         "answers": [
-            {"answer_key": "architecture", "title": "Architecture", "body": "History and architectural styles", "trailing_content": "🏛️"},
-            {"answer_key": "history", "title": "History", "body": "Stories about events and places", "trailing_content": "📜"},
-            {"answer_key": "culture", "title": "Culture", "body": "Traditions, art and local atmosphere", "trailing_content": "🎭"},
-            {"answer_key": "food_and_dining", "title": "Food & Dining", "body": "Flavours, cuisine and local recommendations", "trailing_content": "🍽️"},
-            {"answer_key": "nature", "title": "Nature", "body": "Parks, landscapes and outdoor spots", "trailing_content": "🌿"},
+            {
+                "answer_key": "architecture",
+                "title": "Architecture",
+                "body": "History and architectural styles",
+                "trailing_content": "🏛️",
+            },
+            {
+                "answer_key": "history",
+                "title": "History",
+                "body": "Stories about events and places",
+                "trailing_content": "📜",
+            },
+            {
+                "answer_key": "culture",
+                "title": "Culture",
+                "body": "Traditions, art and local atmosphere",
+                "trailing_content": "🎭",
+            },
+            {
+                "answer_key": "food_and_dining",
+                "title": "Food & Dining",
+                "body": "Flavours, cuisine and local recommendations",
+                "trailing_content": "🍽️",
+            },
+            {
+                "answer_key": "nature",
+                "title": "Nature",
+                "body": "Parks, landscapes and outdoor spots",
+                "trailing_content": "🌿",
+            },
         ],
     },
 ]

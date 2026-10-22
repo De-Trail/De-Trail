@@ -10,5 +10,4 @@ class ImageStorage(Protocol):
         data: bytes,
         content_type: str = "image/jpeg",
         overwrite: bool = False,
-    ) -> dict[str, Any]:
-        ...
+    ) -> dict[str, Any]: ...

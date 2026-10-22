@@ -8,7 +8,6 @@ from geoalchemy2.elements import WKTElement
 from app.core.database import AsyncSessionLocal
 from app.models.models import User, Route, RoutePoi
 
-
 TARGET_EMAIL = "user@user.pl"
 
 GENERATE_RANDOM_ROUTE = True
@@ -24,39 +23,34 @@ MANUAL_ROUTE_CONFIG = {
             "name": "Pasaż Grunwaldzki",
             "lat": 51.1110,
             "lng": 17.0600,
-            "description": "Started our journey at the busy city center."
+            "description": "Started our journey at the busy city center.",
         },
         {
             "name": "Politechnika Wrocławska",
             "lat": 51.1095,
             "lng": 17.0625,
-            "description": "The main campus architecture was impressive."
+            "description": "The main campus architecture was impressive.",
         },
         {
             "name": "Most Zwierzyniecki",
             "lat": 51.1075,
             "lng": 17.0615,
-            "description": "Crossed the historic bridge."
+            "description": "Crossed the historic bridge.",
         },
         {
             "name": "Hala Stulecia",
             "lat": 51.1065,
             "lng": 17.0775,
-            "description": "Finished the walk at the UNESCO heritage site."
-        }
-    ]
+            "description": "Finished the walk at the UNESCO heritage site.",
+        },
+    ],
 }
 
-RANDOM_ROUTE_CONFIG = {
-    "base_lat": 51.10,
-    "base_lng": 17.06,
-    "poi_count": 10
-}
-
+RANDOM_ROUTE_CONFIG = {"base_lat": 51.10, "base_lng": 17.06, "poi_count": 10}
 
 
 def get_random_string(length=6):
-    return ''.join(random.choices(string.ascii_letters + string.digits, k=length))
+    return "".join(random.choices(string.ascii_letters + string.digits, k=length))
 
 
 async def seed_history():
@@ -65,7 +59,9 @@ async def seed_history():
         user = result.scalar_one_or_none()
 
         if not user:
-            print(f"[ERROR] User with email '{TARGET_EMAIL}' not found. Create an account first.")
+            print(
+                f"[ERROR] User with email '{TARGET_EMAIL}' not found. Create an account first."
+            )
             return
 
         print(f"[INFO] Found target user: {user.email}")
@@ -85,12 +81,14 @@ async def seed_history():
             current_lng = RANDOM_ROUTE_CONFIG["base_lng"]
 
             for i in range(RANDOM_ROUTE_CONFIG["poi_count"]):
-                pois_data.append({
-                    "name": f"Random POI {get_random_string(3)}",
-                    "lat": current_lat,
-                    "lng": current_lng,
-                    "description": f"Automatically generated description {get_random_string(10)}"
-                })
+                pois_data.append(
+                    {
+                        "name": f"Random POI {get_random_string(3)}",
+                        "lat": current_lat,
+                        "lng": current_lng,
+                        "description": f"Automatically generated description {get_random_string(10)}",
+                    }
+                )
                 current_lat += random.uniform(-0.005, 0.005)
                 current_lng += random.uniform(-0.005, 0.005)
         else:
@@ -105,7 +103,9 @@ async def seed_history():
         end_time = start_time + timedelta(minutes=duration_minutes)
 
         if len(pois_data) < 2:
-            print("[ERROR] A route must have at least 2 POIs to generate a valid path line.")
+            print(
+                "[ERROR] A route must have at least 2 POIs to generate a valid path line."
+            )
             return
 
         linestring_points = ", ".join([f"{p['lng']} {p['lat']}" for p in pois_data])
@@ -119,7 +119,7 @@ async def seed_history():
             started_at=start_time,
             ended_at=end_time,
             distance_m=distance_m,
-            path=WKTElement(linestring, srid=4326)
+            path=WKTElement(linestring, srid=4326),
         )
 
         db.add(route)
@@ -131,7 +131,7 @@ async def seed_history():
                 name=p["name"],
                 lat=p["lat"],
                 lng=p["lng"],
-                description=p["description"]
+                description=p["description"],
             )
             for p in pois_data
         ]
@@ -139,9 +139,10 @@ async def seed_history():
         db.add_all(route_pois)
         await db.commit()
 
-        print(f"[SUCCESS] Route '{route_name}' containing {len(pois_data)} POIs has been successfully seeded!")
+        print(
+            f"[SUCCESS] Route '{route_name}' containing {len(pois_data)} POIs has been successfully seeded!"
+        )
 
 
 if __name__ == "__main__":
     asyncio.run(seed_history())
-

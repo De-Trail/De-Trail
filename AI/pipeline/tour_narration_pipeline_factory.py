@@ -17,7 +17,9 @@ class TourNarrationPipelineFactory:
         from agents.filtering.cloud_narration_context_agent import (
             CloudNarrationContextAgent,
         )
-        from agents.narrative_generation.cloud_narrative_agent import CloudNarrativeAgent
+        from agents.narrative_generation.cloud_narrative_agent import (
+            CloudNarrativeAgent,
+        )
         from integrations.search.wikimedia_search_client import WikimediaSearchClient
         from tasks.information_filtering_task import InformationFilteringTask
         from tasks.location_discovery_task import LocationDiscoveryTask
@@ -25,6 +27,7 @@ class TourNarrationPipelineFactory:
         from tasks.poi_enrichment_task import PoiEnrichmentTask
         from connections.configs.redis_config import RedisWorkerConfig
         from tasks.poi_selection_task import PoiSelectionTask
+
         _cfg = RedisWorkerConfig()
 
         search_client = WikimediaSearchClient(user_agent=self.user_agent)

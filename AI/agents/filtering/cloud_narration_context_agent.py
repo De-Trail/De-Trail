@@ -4,7 +4,6 @@ from configs.cloud_narration_config import CloudFilteringSettings
 from prompts.filtering_prompt_builder import FilteringPromptBuilder
 from schemas import EnrichedPoi, NarrationSettings
 
-
 logger = logging.getLogger(__name__)
 
 

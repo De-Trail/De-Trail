@@ -16,9 +16,9 @@ celery_app.conf.update(
     task_acks_late=True,
     task_reject_on_worker_lost=True,
     task_routes={
-        "workers.scraping_worker.scrape":       {"queue": "scraping"},
+        "workers.scraping_worker.scrape": {"queue": "scraping"},
         "workers.filtering_worker.filter_pois": {"queue": "filtering"},
-        "workers.narrative_worker.narrate":     {"queue": "narrative"},
+        "workers.narrative_worker.narrate": {"queue": "narrative"},
         "workers.cleanup_worker.cleanup_audio": {"queue": "cleanup"},
     },
 )
@@ -29,7 +29,3 @@ celery_app.conf.beat_schedule = {
         "schedule": crontab(minute=0),
     },
 }
-
-
-
-

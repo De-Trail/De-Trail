@@ -1,6 +1,6 @@
 import json
 
-from fastapi import APIRouter, Depends, WebSocket 
+from fastapi import APIRouter, Depends, WebSocket
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -17,14 +17,3 @@ async def dashboard_ws(
     redis=Depends(get_redis),
 ):
     await handle_dashboard_ws(websocket, db, redis)
-
-
-
-
-
-
-
-
-
-
-

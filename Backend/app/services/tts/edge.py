@@ -41,7 +41,9 @@ def _map_volume(value: int) -> str:
 
 
 class EdgeTTSProvider(TTSProvider):
-    async def synthesize(self, text: str, language: str, speed: int, pitch: int, loudness: int) -> TTSResult:
+    async def synthesize(
+        self, text: str, language: str, speed: int, pitch: int, loudness: int
+    ) -> TTSResult:
         voice = _voice_for_language(language)
         communicate = edge_tts.Communicate(
             text,
@@ -57,9 +59,11 @@ class EdgeTTSProvider(TTSProvider):
             if chunk["type"] == "audio":
                 audio += chunk["data"]
             elif chunk["type"] == "WordBoundary":
-                words.append({
-                    "text": chunk["text"],
-                    "offset_ms": round(chunk["offset"] / 10000, 1),
-                    "duration_ms": round(chunk["duration"] / 10000, 1),
-                })
+                words.append(
+                    {
+                        "text": chunk["text"],
+                        "offset_ms": round(chunk["offset"] / 10000, 1),
+                        "duration_ms": round(chunk["duration"] / 10000, 1),
+                    }
+                )
         return TTSResult(audio=audio, words=words)

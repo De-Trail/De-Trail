@@ -11,7 +11,7 @@ class SessionService:
         session_id = str(uuid.uuid4())
         await self.redis.set(
             f"session:{session_id}:meta",
-            SessionMeta(user_id=user_id, route_id=route_id).model_dump_json()
+            SessionMeta(user_id=user_id, route_id=route_id).model_dump_json(),
         )
         return session_id
 
@@ -33,7 +33,6 @@ class SessionService:
         if meta:
             meta.route_id = route_id
             await self.redis.set(f"session:{session_id}:meta", meta.model_dump_json())
-    
 
     async def verify(self, session_id: str, user_id: str) -> bool:
         meta = await self.get_meta(session_id)

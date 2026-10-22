@@ -1,4 +1,3 @@
-
 from integrations.contracts import (
     GeocodingClient,
     PoiDataClient,

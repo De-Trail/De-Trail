@@ -22,8 +22,7 @@ class OllamaNarrativeGenerationAgent:
         self.response_parser = response_parser or NarrationResponseParser()
 
         config = (
-            narrative_config
-            or narration_settings.narrative_generation_ollama
+            narrative_config or narration_settings.narrative_generation_ollama
             if hasattr(narration_settings, "narrative_generation_ollama")
             else NarrativeGenerationOllamaSettings()
         )

@@ -39,10 +39,7 @@ class FilteringPromptBuilder:
         preferences = (user_preferences or "").strip()
 
         if include_prompt is False:
-            prompt = (
-                f"POI name: {poi_name}\n"
-                f"POI context:\n{description}"
-            )
+            prompt = f"POI name: {poi_name}\n" f"POI context:\n{description}"
             if preferences:
                 prompt += f"\nUser preferences: {preferences}"
             return prompt

@@ -1,4 +1,3 @@
-
 from schemas import PoiCandidate
 from pipeline.tour_narration_pipeline_factory import TourNarrationPipelineFactory
 from processors.contracts import PhotoGenerator
@@ -7,6 +6,7 @@ from schemas import NarrationSettings, LocationEvent, PreferencesEvent
 import logging
 
 logger = logging.getLogger(__name__)
+
 
 class NarrationProcessor:
     def __init__(
@@ -21,14 +21,16 @@ class NarrationProcessor:
         self.pipeline_factory = pipeline_factory or TourNarrationPipelineFactory()
         self.redis_client = redis_client
 
-    def validate(self, location: LocationEvent, prefs: PreferencesEvent, **kwargs) -> NarrationSettings:
+    def validate(
+        self, location: LocationEvent, prefs: PreferencesEvent, **kwargs
+    ) -> NarrationSettings:
         narration_settings = self.message_mapper.build_narration_settings(
             location=location,
             prefs=prefs,
         )
 
         logger.info("Narration settings validated and created: %s", narration_settings)
-        
+
         return narration_settings
 
     def _generate_photo(self, category: str, count: int):
@@ -36,7 +38,9 @@ class NarrationProcessor:
             return self.photo_processor.generate(category, count)
         return None
 
-    def _generate_photo_urls(self, poi: PoiCandidate, photo_count: int = 1) -> list[str]:
+    def _generate_photo_urls(
+        self, poi: PoiCandidate, photo_count: int = 1
+    ) -> list[str]:
         photo_urls = []
         if photo_count > 0:
             for i in range(photo_count):
@@ -65,7 +69,10 @@ class NarrationProcessor:
 
         if result.selected_pois:
             poi_list = [
-                (s.poi, self._generate_photo_urls(s.poi, narration_settings.photo_count))
+                (
+                    s.poi,
+                    self._generate_photo_urls(s.poi, narration_settings.photo_count),
+                )
                 for s in result.selected_pois
             ]
             return None, self.message_mapper.build_pois_message_many(poi_list)
@@ -80,6 +87,9 @@ class NarrationProcessor:
         poi_response = self.message_mapper.build_pois_message(result.poi, photo_urls)
 
         if result.narration:
-            return self.message_mapper.build_narration_message(result.narration), poi_response
+            return (
+                self.message_mapper.build_narration_message(result.narration),
+                poi_response,
+            )
 
         return None, poi_response

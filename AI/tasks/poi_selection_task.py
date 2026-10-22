@@ -136,12 +136,16 @@ class PoiSelectionTask:
 
         results = []
         for poi in ranked[:n]:
-            distance_km = self._haversine_distance(user_latitude, user_longitude, poi.lat, poi.lon)
-            results.append(SelectedPoi(
-                poi=poi,
-                distance_km=distance_km,
-                category_rank=self.category_ranks.get(poi.category, 99),
-            ))
+            distance_km = self._haversine_distance(
+                user_latitude, user_longitude, poi.lat, poi.lon
+            )
+            results.append(
+                SelectedPoi(
+                    poi=poi,
+                    distance_km=distance_km,
+                    category_rank=self.category_ranks.get(poi.category, 99),
+                )
+            )
             self._mark_seen(poi.name)
 
         logger.info("Selected %d POIs for planning mode", len(results))
@@ -151,7 +155,9 @@ class PoiSelectionTask:
         if not self.redis_client or not self.session_id:
             return candidates
         try:
-            seen = self.redis_client.smembers(f"{self.seen_key_prefix}{self.session_id}")
+            seen = self.redis_client.smembers(
+                f"{self.seen_key_prefix}{self.session_id}"
+            )
             return [c for c in candidates if c.name.strip().lower() not in seen]
         except Exception:
             logger.warning("Redis smembers failed; skipping dedup filter")
@@ -165,7 +171,9 @@ class PoiSelectionTask:
             self.redis_client.sadd(key, name.strip().lower())
             self.redis_client.expire(key, self.seen_ttl)
         except Exception:
-            logger.warning("Redis sadd/expire failed; POI '%s' not marked as seen", name)
+            logger.warning(
+                "Redis sadd/expire failed; POI '%s' not marked as seen", name
+            )
 
     def _selection_score(
         self,
@@ -199,7 +207,9 @@ class PoiSelectionTask:
         return bonus
 
     @staticmethod
-    def _haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    def _haversine_distance(
+        lat1: float, lon1: float, lat2: float, lon2: float
+    ) -> float:
         lon1, lat1, lon2, lat2 = map(radians, [lon1, lat1, lon2, lat2])
 
         dlon = lon2 - lon1

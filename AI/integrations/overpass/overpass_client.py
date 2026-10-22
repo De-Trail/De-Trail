@@ -149,4 +149,4 @@ class OverpassClient:
 
     @staticmethod
     def _retry_sleep_seconds(attempt: int) -> float:
-        return min(2 ** attempt, 8) + random.uniform(0, 0.5)
+        return min(2**attempt, 8) + random.uniform(0, 0.5)

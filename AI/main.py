@@ -16,8 +16,8 @@ from schemas import NarrationDetailLevel, NarrationLanguage, NarrationSettings
 if __name__ == "__main__":
     logging.basicConfig(
         level=logging.INFO,
-        format='%(asctime)s [%(levelname)s] (%(funcName)s): %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S'
+        format="%(asctime)s [%(levelname)s] (%(funcName)s): %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
     )
 
     if os.getenv("AI_RUN_STREAM_WORKER", "1") == "1":
@@ -37,7 +37,7 @@ if __name__ == "__main__":
         backend_processor = BackendProcessor(narration_processor=narration_processor)
         stream_worker = RedisStreamWorker(backend_processor, client=shared_redis)
         stream_worker.run()
-        
+
     else:
         narration_settings = NarrationSettings(
             latitude=41.889799,

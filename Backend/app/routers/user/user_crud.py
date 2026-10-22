@@ -6,8 +6,20 @@ from sqlalchemy import select, delete
 from sqlalchemy.exc import IntegrityError
 
 from app.core.database import get_db
-from app.models.models import User, UserPreferences, UserNarrationSettings, Route, RoutePoi, RefreshToken
-from app.schemas.schemas import RegisterRequest, ErrorResponse, UserParamsResponse, AdminUpdateUserRequest
+from app.models.models import (
+    User,
+    UserPreferences,
+    UserNarrationSettings,
+    Route,
+    RoutePoi,
+    RefreshToken,
+)
+from app.schemas.schemas import (
+    RegisterRequest,
+    ErrorResponse,
+    UserParamsResponse,
+    AdminUpdateUserRequest,
+)
 from app.services.token_service import token_service
 from app.core.dependencies import get_current_user, get_current_admin
 from app.routers.user.auth import _validate_password_strength
@@ -17,7 +29,12 @@ logger = logging.getLogger("user_crud")
 router = APIRouter(prefix="/user", tags=["user"])
 
 
-@router.post("/add", status_code=status.HTTP_201_CREATED, responses={400: {"model": ErrorResponse}, 409: {"model": ErrorResponse}}, dependencies=[Depends(get_current_admin)])
+@router.post(
+    "/add",
+    status_code=status.HTTP_201_CREATED,
+    responses={400: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+    dependencies=[Depends(get_current_admin)],
+)
 async def create_user(
     body: RegisterRequest,
     db: AsyncSession = Depends(get_db),
@@ -61,18 +78,21 @@ async def delete_user(
     if not target:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="User not found")
 
-    route_ids_result = await db.execute(select(Route.id).where(Route.user_id == user_id))
+    route_ids_result = await db.execute(
+        select(Route.id).where(Route.user_id == user_id)
+    )
     route_ids = [r for (r,) in route_ids_result.all()]
     if route_ids:
         await db.execute(delete(RoutePoi).where(RoutePoi.route_id.in_(route_ids)))
     await db.execute(delete(Route).where(Route.user_id == user_id))
     await db.execute(delete(UserPreferences).where(UserPreferences.user_id == user_id))
-    await db.execute(delete(UserNarrationSettings).where(UserNarrationSettings.user_id == user_id))
+    await db.execute(
+        delete(UserNarrationSettings).where(UserNarrationSettings.user_id == user_id)
+    )
     await db.execute(delete(RefreshToken).where(RefreshToken.user_id == user_id))
     await db.delete(target)
     await db.commit()
     return
-
 
 
 @router.get(
@@ -98,7 +118,12 @@ async def get_user(
 @router.patch(
     "/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses={400: {"model": ErrorResponse}, 403: {"model": ErrorResponse}, 404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+    responses={
+        400: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+    },
 )
 async def update_user(
     user_id: UUID,
@@ -120,7 +145,9 @@ async def update_user(
     if body.new_email is not None:
         normalized_email = body.new_email.strip().lower()
         if normalized_email == target.email:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="New email must be different")
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, detail="New email must be different"
+            )
         existing = await db.execute(select(User).where(User.email == normalized_email))
         if existing.scalar():
             raise HTTPException(status.HTTP_409_CONFLICT, detail="Email already in use")
@@ -128,12 +155,17 @@ async def update_user(
 
     if body.name is not None:
         if not body.name.strip():
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Name cannot be empty")
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, detail="Name cannot be empty"
+            )
         target.name = body.name
 
     if body.is_active is not None:
         if not current_user.is_admin:
-            raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Only admins can change user active status")
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                detail="Only admins can change user active status",
+            )
         target.is_active = body.is_active
 
     try:
@@ -142,4 +174,3 @@ async def update_user(
         await db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Email already in use")
     return
-

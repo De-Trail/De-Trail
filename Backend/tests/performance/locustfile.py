@@ -22,7 +22,9 @@ class BackendSmokeUser(HttpUser):
             catch_response=True,
         ) as register_response:
             if register_response.status_code != 200:
-                register_response.failure(f"register failed with {register_response.status_code}")
+                register_response.failure(
+                    f"register failed with {register_response.status_code}"
+                )
                 return
             register_response.success()
 
@@ -33,7 +35,9 @@ class BackendSmokeUser(HttpUser):
             catch_response=True,
         ) as login_response:
             if login_response.status_code != 200:
-                login_response.failure(f"login failed with {login_response.status_code}")
+                login_response.failure(
+                    f"login failed with {login_response.status_code}"
+                )
                 return
             token = login_response.json()["access_token"]
             login_response.success()

@@ -32,7 +32,6 @@ async def get_db():
             await session.close()
 
 
-
 async def reset_database():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)

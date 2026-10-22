@@ -20,7 +20,11 @@ from app.services.tts.factory import set_tts_provider
 router = APIRouter(prefix="/web/admin", tags=["web-admin"])
 
 
-@router.get("/deployments", response_model=AdminDeploymentsResponse, dependencies=[Depends(get_current_admin)])
+@router.get(
+    "/deployments",
+    response_model=AdminDeploymentsResponse,
+    dependencies=[Depends(get_current_admin)],
+)
 async def get_deployments(
     db: AsyncSession = Depends(get_db),
 ):
@@ -47,19 +51,35 @@ async def get_deployments(
     )
 
 
-@router.get("/stats", response_model=AdminStatsResponse, dependencies=[Depends(get_current_admin)])
+@router.get(
+    "/stats",
+    response_model=AdminStatsResponse,
+    dependencies=[Depends(get_current_admin)],
+)
 async def get_admin_stats(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(func.count(Route.id)).where(Route.ended_at.is_(None)))
+    result = await db.execute(
+        select(func.count(Route.id)).where(Route.ended_at.is_(None))
+    )
     active_users = result.scalar() or 0
     return AdminStatsResponse(active_users=active_users, token_spent=15000)
 
 
-@router.get("/providers", response_model=AvailableProvidersResponse, dependencies=[Depends(get_current_admin)])
+@router.get(
+    "/providers",
+    response_model=AvailableProvidersResponse,
+    dependencies=[Depends(get_current_admin)],
+)
 async def get_available_providers():
-    return AvailableProvidersResponse(tts_providers=TTS_PROVIDERS, llm_providers=LLM_PROVIDERS)
+    return AvailableProvidersResponse(
+        tts_providers=TTS_PROVIDERS, llm_providers=LLM_PROVIDERS
+    )
 
 
-@router.get("/config", response_model=SystemConfigResponse, dependencies=[Depends(get_current_admin)])
+@router.get(
+    "/config",
+    response_model=SystemConfigResponse,
+    dependencies=[Depends(get_current_admin)],
+)
 async def get_system_config(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(SystemConfig))
     rows = {row.key: row.value for row in result.scalars().all()}
@@ -69,8 +89,14 @@ async def get_system_config(db: AsyncSession = Depends(get_db)):
     )
 
 
-@router.put("/config", response_model=SystemConfigResponse, dependencies=[Depends(get_current_admin)])
-async def update_system_config(body: SystemConfigUpdateRequest, db: AsyncSession = Depends(get_db)):
+@router.put(
+    "/config",
+    response_model=SystemConfigResponse,
+    dependencies=[Depends(get_current_admin)],
+)
+async def update_system_config(
+    body: SystemConfigUpdateRequest, db: AsyncSession = Depends(get_db)
+):
     if body.tts_provider is not None:
         row = await db.get(SystemConfig, "tts_provider")
         if row:

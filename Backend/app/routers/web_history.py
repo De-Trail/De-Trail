@@ -5,9 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.models import Route, User
-from app.schemas.schemas import RouteHistoryItem,RouteHistoryResponse, RouteHistoryUser, WebDashboardExpedition, WebDashboardResponse, WebDashboardStats
-
-
+from app.schemas.schemas import (
+    RouteHistoryItem,
+    RouteHistoryResponse,
+    RouteHistoryUser,
+    WebDashboardExpedition,
+    WebDashboardResponse,
+    WebDashboardStats,
+)
 
 router = APIRouter(prefix="/web", tags=["web"])
 
@@ -33,7 +38,11 @@ async def get_route_history(
     routes = routes_result.scalars().all()
 
     total_duration_s = sum(
-        int((r.ended_at - r.started_at).total_seconds()) if r.started_at and r.ended_at else 0
+        (
+            int((r.ended_at - r.started_at).total_seconds())
+            if r.started_at and r.ended_at
+            else 0
+        )
         for r in routes
     )
 
@@ -51,7 +60,11 @@ async def get_route_history(
                 name=r.name,
                 date=r.started_at,
                 distance_km=round(r.distance_m / 1000, 2) if r.distance_m else 0,
-                duration_minutes=(int((r.ended_at - r.started_at).total_seconds()) // 60 if r.started_at and r.ended_at else 0),
+                duration_minutes=(
+                    int((r.ended_at - r.started_at).total_seconds()) // 60
+                    if r.started_at and r.ended_at
+                    else 0
+                ),
             )
             for r in routes
         ],
@@ -78,7 +91,11 @@ async def get_dashboard(
     completed_routes = completed_routes_result.scalars().all()
 
     total_duration_s = sum(
-        int((r.ended_at - r.started_at).total_seconds()) if r.started_at and r.ended_at else 0
+        (
+            int((r.ended_at - r.started_at).total_seconds())
+            if r.started_at and r.ended_at
+            else 0
+        )
         for r in completed_routes
     )
     routes_result = await db.execute(

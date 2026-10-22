@@ -4,7 +4,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from app.core.database import get_db
 from app.models.models import User
-from app.schemas.schemas import UpdateUserParamsRequest, ErrorResponse, UserParamsResponse
+from app.schemas.schemas import (
+    UpdateUserParamsRequest,
+    ErrorResponse,
+    UserParamsResponse,
+)
 
 from app.routers.user.auth import _validate_password_strength
 from app.services.token_service import token_service
@@ -13,7 +17,11 @@ from app.core.dependencies import get_current_user
 router = APIRouter(prefix="/user", tags=["user"])
 
 
-@router.patch("/update-params", status_code=status.HTTP_204_NO_CONTENT, responses={400: {"model": ErrorResponse}, 409: {"model": ErrorResponse}})
+@router.patch(
+    "/update-params",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={400: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+)
 async def update_user_params(
     body: UpdateUserParamsRequest,
     db: AsyncSession = Depends(get_db),
@@ -26,7 +34,9 @@ async def update_user_params(
     if body.new_email is not None:
         normalized_email = body.new_email.strip().lower()
         if normalized_email == current_user.email:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="New email must be different")
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, detail="New email must be different"
+            )
         existing = await db.execute(select(User).where(User.email == normalized_email))
         if existing.scalar():
             raise HTTPException(status.HTTP_409_CONFLICT, detail="Email already in use")
@@ -39,7 +49,9 @@ async def update_user_params(
 
     if body.language is not None:
         if body.language not in ("pl", "en"):
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Unsupported language")
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, detail="Unsupported language"
+            )
         current_user.language = body.language
 
     try:
@@ -61,5 +73,3 @@ async def get_current_user_params(
         email=user_from_db.email,
         name=user_from_db.name,
     )
-
-

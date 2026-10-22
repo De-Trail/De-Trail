@@ -30,7 +30,9 @@ async def lifespan(app: FastAPI):
     await init_db()
     await init_redis()
     async with AsyncSessionLocal() as db:
-        result = await db.execute(select(SystemConfig).where(SystemConfig.key == "tts_provider"))
+        result = await db.execute(
+            select(SystemConfig).where(SystemConfig.key == "tts_provider")
+        )
         row = result.scalar_one_or_none()
         if row:
             set_tts_provider(row.value)
@@ -76,13 +78,16 @@ app.include_router(search_router.router)
 async def health_check():
     return {"status": "ok"}
 
+
 @app.get("/ready")
 async def readiness_check():
     return {"status": "ready"}
 
+
 @app.get("/live")
 async def liveness_check():
     return {"status": "alive"}
+
 
 @app.get("/version")
 async def version():

@@ -3,11 +3,9 @@ from sqlalchemy import select, delete
 from app.core.database import AsyncSessionLocal
 from app.models.models import User, Route, RoutePoi
 
-
 TARGET_EMAIL = "user3@gmail.com"
 
 MODE = "all"
-
 
 
 async def clean_routes():
@@ -30,7 +28,9 @@ async def clean_routes():
         elif MODE == "all":
             pass
         else:
-            print(f"[ERROR] Invalid MODE: '{MODE}'. Please use 'planned', 'completed', or 'all'.")
+            print(
+                f"[ERROR] Invalid MODE: '{MODE}'. Please use 'planned', 'completed', or 'all'."
+            )
             return
 
         result = await db.execute(query)
@@ -40,7 +40,9 @@ async def clean_routes():
             print(f"[INFO] No '{MODE}' routes found for this user. Nothing to delete.")
             return
 
-        print(f"[INFO] Found {len(route_ids)} route(s) matching mode '{MODE}'. Starting deletion...")
+        print(
+            f"[INFO] Found {len(route_ids)} route(s) matching mode '{MODE}'. Starting deletion..."
+        )
 
         await db.execute(delete(RoutePoi).where(RoutePoi.route_id.in_(route_ids)))
 
@@ -48,9 +50,10 @@ async def clean_routes():
 
         await db.commit()
 
-        print(f"[SUCCESS] Successfully deleted {len(route_ids)} route(s) and their associated POIs!")
+        print(
+            f"[SUCCESS] Successfully deleted {len(route_ids)} route(s) and their associated POIs!"
+        )
 
 
 if __name__ == "__main__":
     asyncio.run(clean_routes())
-

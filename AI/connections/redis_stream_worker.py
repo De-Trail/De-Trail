@@ -7,7 +7,6 @@ import json
 from connections.configs.redis_config import RedisWorkerConfig
 from processors.contracts import StreamProcessor
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -52,8 +51,10 @@ class RedisStreamWorker:
 
     def _publish_error(self, session_id):
         channel = f"{self.config.pubsub_prefix}{session_id}"
-        logger.info("Error in generating narration and POI - None detected due to server failure or no POI detection %s", session_id)
-
+        logger.info(
+            "Error in generating narration and POI - None detected due to server failure or no POI detection %s",
+            session_id,
+        )
 
     def run(self) -> None:
         logger.info("Starting AI stream worker for %s", self.config.stream_key)
@@ -67,14 +68,24 @@ class RedisStreamWorker:
                     try:
                         session_id, event = self.processor.validate(entry_id, payload)
 
-                        prefs_json = self.client.get(f"{self.config.pref_cache}{session_id}")
+                        prefs_json = self.client.get(
+                            f"{self.config.pref_cache}{session_id}"
+                        )
                         prefs = json.loads(prefs_json) if prefs_json else {}
-                        logger.info("Validated stream event %s for session %s", entry_id, session_id)
+                        logger.info(
+                            "Validated stream event %s for session %s",
+                            entry_id,
+                            session_id,
+                        )
 
                         prefs_event = self.processor.validate_prefs(prefs)
-                        logger.info("Validated preferences event for session %s", session_id)
+                        logger.info(
+                            "Validated preferences event for session %s", session_id
+                        )
 
-                        session_id, narration_msg, pois_msg = self.processor.process(event, prefs_event)
+                        session_id, narration_msg, pois_msg = self.processor.process(
+                            event, prefs_event
+                        )
 
                         if pois_msg:
                             self._publish(session_id, pois_msg, narration_msg)
@@ -82,7 +93,9 @@ class RedisStreamWorker:
                             self._publish_error(session_id)
 
                     except Exception:
-                        logger.exception("Failed to process stream event %s; skipping", entry_id)
+                        logger.exception(
+                            "Failed to process stream event %s; skipping", entry_id
+                        )
                     finally:
                         self.last_id = entry_id
             except KeyboardInterrupt:
@@ -91,7 +104,3 @@ class RedisStreamWorker:
             except Exception:
                 logger.exception("Unhandled error in stream worker; retrying in 2s")
                 time.sleep(2)
-
-
-
-

@@ -6,7 +6,6 @@ import httpx
 import pytest
 import websockets
 
-
 BASE_URL = "http://127.0.0.1:8000"
 WS_URL = "ws://127.0.0.1:8000/route/ws"
 
@@ -42,7 +41,9 @@ async def test_user_flow_with_preferences_and_mocked_ai_response():
         access_token = login.json()["access_token"]
         headers = _auth_headers(access_token)
 
-        questions = await client.get("/user/onboarding/questions?lang=pl", headers=headers)
+        questions = await client.get(
+            "/user/onboarding/questions?lang=pl", headers=headers
+        )
         assert questions.status_code == 200, questions.text
         question_keys = {item["key"] for item in questions.json()["items"]}
         assert {"gender", "interests"} <= question_keys
@@ -59,7 +60,9 @@ async def test_user_flow_with_preferences_and_mocked_ai_response():
         )
         assert answers.status_code == 204, answers.text
 
-        saved_questions = await client.get("/user/onboarding/questions?lang=pl", headers=headers)
+        saved_questions = await client.get(
+            "/user/onboarding/questions?lang=pl", headers=headers
+        )
         assert saved_questions.status_code == 200, saved_questions.text
         selected = saved_questions.json()["selected_answers"]
         assert selected["gender"] == "male"
@@ -89,7 +92,9 @@ async def test_user_flow_with_preferences_and_mocked_ai_response():
     async with websockets.connect(WS_URL, open_timeout=10) as websocket:
         await websocket.send(json.dumps({"token": access_token}))
 
-        session_message = json.loads(await asyncio.wait_for(websocket.recv(), timeout=10))
+        session_message = json.loads(
+            await asyncio.wait_for(websocket.recv(), timeout=10)
+        )
         assert session_message["type"] == "session_start"
         assert session_message["session_id"]
 
@@ -98,4 +103,3 @@ async def test_user_flow_with_preferences_and_mocked_ai_response():
         pois_message = json.loads(await asyncio.wait_for(websocket.recv(), timeout=20))
         assert pois_message["type"] == "pois"
         assert pois_message["data"]
-

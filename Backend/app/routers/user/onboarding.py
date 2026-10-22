@@ -34,11 +34,15 @@ def _options_from_catalog(question_key: str, catalog: list) -> dict:
                 key=str(a["answer_key"]),
                 title=str(a["title"]),
                 body=a.get("body") if isinstance(a.get("body"), str) else None,
-                trailing_content=a.get("trailing_content") if isinstance(a.get("trailing_content"), str) else None,
+                trailing_content=(
+                    a.get("trailing_content")
+                    if isinstance(a.get("trailing_content"), str)
+                    else None
+                ),
             )
             for a in item.get("answers", [])
         ],
-        "detail": None
+        "detail": None,
     }
 
 
@@ -47,10 +51,20 @@ def _build_questions(catalog: list) -> dict:
     interests_catalog = next(i for i in catalog if i["question_key"] == "interests")
     return {
         "items": [
-            OnboardingQuestion(key="gender", title=gender_catalog["title"], type="single_choice", options=_options_from_catalog("gender", catalog)["items"]),
-            OnboardingQuestion(key="interests", title=interests_catalog["title"], type="multi_choice", options=_options_from_catalog("interests", catalog)["items"]),
+            OnboardingQuestion(
+                key="gender",
+                title=gender_catalog["title"],
+                type="single_choice",
+                options=_options_from_catalog("gender", catalog)["items"],
+            ),
+            OnboardingQuestion(
+                key="interests",
+                title=interests_catalog["title"],
+                type="multi_choice",
+                options=_options_from_catalog("interests", catalog)["items"],
+            ),
         ],
-        "detail": None
+        "detail": None,
     }
 
 
@@ -62,34 +76,60 @@ def _normalize_onboarding_answers(
     by_key = {q.key: q for q in question_objs}
     missing = {q.key for q in question_objs} - {item.question_key for item in answers}
     if missing:
-        raise HTTPException(status_code=422, detail=f"Missing answers for: {sorted(missing)}")
+        raise HTTPException(
+            status_code=422, detail=f"Missing answers for: {sorted(missing)}"
+        )
 
     normalized: list[OnboardingAnswerRequest] = []
     for item in answers:
         question = by_key.get(item.question_key)
         if not question:
-            raise HTTPException(status_code=422, detail=f"Invalid question_key: {item.question_key}")
+            raise HTTPException(
+                status_code=422, detail=f"Invalid question_key: {item.question_key}"
+            )
 
         valid_keys = {opt.key for opt in question.options}
 
         if question.type == "single_choice":
             if item.answer_key is None:
-                raise HTTPException(status_code=422, detail=f"answer_key is required for question_key: {item.question_key}")
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"answer_key is required for question_key: {item.question_key}",
+                )
             if item.answer_key not in valid_keys:
-                raise HTTPException(status_code=422, detail=f"Invalid answer_key for question_key: {item.question_key}")
-            normalized.append(OnboardingAnswerRequest(question_key=item.question_key, answer_key=item.answer_key))
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Invalid answer_key for question_key: {item.question_key}",
+                )
+            normalized.append(
+                OnboardingAnswerRequest(
+                    question_key=item.question_key, answer_key=item.answer_key
+                )
+            )
 
         else:
-            selected = item.answer_keys if item.answer_keys is not None else (
-                [item.answer_key] if item.answer_key is not None else None
+            selected = (
+                item.answer_keys
+                if item.answer_keys is not None
+                else ([item.answer_key] if item.answer_key is not None else None)
             )
             if not selected:
-                raise HTTPException(status_code=422, detail=f"answer_keys is required for question_key: {item.question_key}")
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"answer_keys is required for question_key: {item.question_key}",
+                )
             deduped = list(dict.fromkeys(selected))
             invalid = [k for k in deduped if k not in valid_keys]
             if invalid:
-                raise HTTPException(status_code=422, detail=f"Invalid answer_keys for question_key {item.question_key}: {invalid}")
-            normalized.append(OnboardingAnswerRequest(question_key=item.question_key, answer_keys=deduped))
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Invalid answer_keys for question_key {item.question_key}: {invalid}",
+                )
+            normalized.append(
+                OnboardingAnswerRequest(
+                    question_key=item.question_key, answer_keys=deduped
+                )
+            )
 
     return {"items": normalized, "detail": None}
 
@@ -112,7 +152,9 @@ async def get_onboarding_questions(
         "interests": [],
     }
 
-    result = await db.execute(select(UserPreferences).where(UserPreferences.user_id == current_user.id))
+    result = await db.execute(
+        select(UserPreferences).where(UserPreferences.user_id == current_user.id)
+    )
     user_prefs = result.scalar_one_or_none()
     if user_prefs and user_prefs.interests:
         selected_answers["interests"] = user_prefs.interests
@@ -123,7 +165,11 @@ async def get_onboarding_questions(
     )
 
 
-@router.post("/onboarding/answers", status_code=status.HTTP_204_NO_CONTENT, responses={422: {"model": ErrorResponse}})
+@router.post(
+    "/onboarding/answers",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={422: {"model": ErrorResponse}},
+)
 async def save_onboarding_answers(
     body: OnboardingAnswersRequest,
     db: AsyncSession = Depends(get_db),
@@ -139,7 +185,9 @@ async def save_onboarding_answers(
 
     current_user.gender = by_key["gender"].answer_key
 
-    result = await db.execute(select(UserPreferences).where(UserPreferences.user_id == current_user.id))
+    result = await db.execute(
+        select(UserPreferences).where(UserPreferences.user_id == current_user.id)
+    )
     user_prefs = result.scalar()
     if not user_prefs:
         user_prefs = UserPreferences(user_id=current_user.id, interests=[])

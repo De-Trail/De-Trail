@@ -13,7 +13,9 @@ TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5433/test_
 IS_E2E = os.getenv("E2E_TESTS") == "1"
 
 test_engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool, echo=False)
-TestSessionLocal = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
+TestSessionLocal = async_sessionmaker(
+    test_engine, class_=AsyncSession, expire_on_commit=False
+)
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -39,7 +39,9 @@ async def _synthesize_chunk(
     loudness: int,
 ) -> bytes | None:
     try:
-        return await tts.synthesize(sentence, language=language, speed=speed, pitch=pitch, loudness=loudness)
+        return await tts.synthesize(
+            sentence, language=language, speed=speed, pitch=pitch, loudness=loudness
+        )
     except Exception:
         return None
 
@@ -56,10 +58,12 @@ async def synthesize(
     if not chunks:
         return None
 
-    results = await asyncio.gather(*[
-        _synthesize_chunk(tts, sentence, language, speed, pitch, loudness)
-        for _, sentence in chunks
-    ])
+    results = await asyncio.gather(
+        *[
+            _synthesize_chunk(tts, sentence, language, speed, pitch, loudness)
+            for _, sentence in chunks
+        ]
+    )
 
     transcript: list[dict] = []
     mp3_parts: list[bytes] = []
@@ -69,7 +73,13 @@ async def synthesize(
         if mp3 is None:
             continue
         duration = _get_mp3_duration(mp3)
-        transcript.append({"text": sentence, "start": round(cursor, 3), "end": round(cursor + duration, 3)})
+        transcript.append(
+            {
+                "text": sentence,
+                "start": round(cursor, 3),
+                "end": round(cursor + duration, 3),
+            }
+        )
         mp3_parts.append(mp3)
         cursor += duration
 
@@ -88,13 +98,20 @@ async def encode_hls(synthesis: SynthesisResult) -> NarrationResult:
 
     try:
         proc = await asyncio.create_subprocess_exec(
-            "ffmpeg", "-y",
-            "-i", str(input_path),
-            "-c:a", "aac",
-            "-b:a", "128k",
-            "-hls_time", "4",
-            "-hls_playlist_type", "vod",
-            "-hls_segment_filename", str(hls_dir / "seg%03d.ts"),
+            "ffmpeg",
+            "-y",
+            "-i",
+            str(input_path),
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            "-hls_time",
+            "4",
+            "-hls_playlist_type",
+            "vod",
+            "-hls_segment_filename",
+            str(hls_dir / "seg%03d.ts"),
             str(hls_dir / "index.m3u8"),
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.DEVNULL,

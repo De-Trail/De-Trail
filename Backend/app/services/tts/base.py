@@ -8,8 +8,9 @@ class TTSResult:
     words: list[dict] = field(default_factory=list)
 
 
-
 class TTSProvider(ABC):
     @abstractmethod
-    async def synthesize(self, text: str, language: str, speed: int, pitch: int, loudness: int) -> TTSResult:
+    async def synthesize(
+        self, text: str, language: str, speed: int, pitch: int, loudness: int
+    ) -> TTSResult:
         pass

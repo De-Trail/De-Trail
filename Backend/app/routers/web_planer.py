@@ -8,7 +8,6 @@ from app.core.dependencies import get_current_user
 from app.models.models import Route, RoutePoi, User
 from app.schemas.schemas import PlanerPoisResponse, PlanerSaveRequest, RoutePoiResponse
 
-
 router = APIRouter(prefix="/web/planer", tags=["planer"])
 
 
@@ -26,14 +25,16 @@ async def save_planer_route(
     await db.flush()
 
     for poi in body.pois:
-        db.add(RoutePoi(
-            route_id=route.id,
-            poi_id=poi.poi_id,
-            name=poi.name,
-            lat=poi.lat,
-            lng=poi.lng,
-            description=poi.description,
-        ))
+        db.add(
+            RoutePoi(
+                route_id=route.id,
+                poi_id=poi.poi_id,
+                name=poi.name,
+                lat=poi.lat,
+                lng=poi.lng,
+                description=poi.description,
+            )
+        )
 
     await db.commit()
 

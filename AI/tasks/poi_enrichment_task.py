@@ -71,7 +71,9 @@ class PoiEnrichmentTask:
                 PoiInformationSource(
                     query=query,
                     content=search_content,
-                    source_type=getattr(self.search_client, "source_type", "web_search"),
+                    source_type=getattr(
+                        self.search_client, "source_type", "web_search"
+                    ),
                 )
             ],
         )

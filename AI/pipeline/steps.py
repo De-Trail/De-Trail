@@ -15,8 +15,7 @@ from schemas import NarrationSettings
 
 
 class LocationDiscoveryStep(Protocol):
-    def get_location_details(self) -> LocationDiscoveryResult:
-        ...
+    def get_location_details(self) -> LocationDiscoveryResult: ...
 
 
 class PoiSelectionStep(Protocol):
@@ -25,8 +24,7 @@ class PoiSelectionStep(Protocol):
         candidates: list[PoiCandidate],
         user_latitude: float,
         user_longitude: float,
-    ) -> SelectedPoi | None:
-        ...
+    ) -> SelectedPoi | None: ...
 
 
 class PoiEnrichmentStep(Protocol):
@@ -34,13 +32,11 @@ class PoiEnrichmentStep(Protocol):
         self,
         selected_poi: SelectedPoi,
         address: LocationAddress,
-    ) -> EnrichedPoi:
-        ...
+    ) -> EnrichedPoi: ...
 
 
 class InformationFilteringStep(Protocol):
-    def run(self, enriched_poi: EnrichedPoi) -> FilteredPoiFacts:
-        ...
+    def run(self, enriched_poi: EnrichedPoi) -> FilteredPoiFacts: ...
 
 
 class NarrationGenerationStep(Protocol):
@@ -48,5 +44,4 @@ class NarrationGenerationStep(Protocol):
         self,
         filtered_facts: FilteredPoiFacts,
         narration_settings: NarrationSettings,
-    ) -> NarrationResult:
-        ...
+    ) -> NarrationResult: ...

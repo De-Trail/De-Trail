@@ -86,9 +86,7 @@ def test_poi_enrichment_task_builds_query_and_returns_enriched_model():
 
     enriched = task.run(selected_poi=selected, address=address)
 
-    assert search_agent.query == (
-        '"Town Hall Tower" "Krakow Poland"'
-    )
+    assert search_agent.query == ('"Town Hall Tower" "Krakow Poland"')
     assert enriched.poi.name == "Town Hall Tower"
     assert enriched.information_sources[0].query == search_agent.query
     assert enriched.information_sources[0].source_type == "web_search"

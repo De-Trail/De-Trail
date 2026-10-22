@@ -15,9 +15,10 @@ def cleanup_audio() -> dict:
         if fname == ".gitkeep":
             continue
         fpath = os.path.join(settings.AUDIO_DIR, fname)
-        if os.path.isfile(fpath) and (now - os.path.getmtime(fpath)) > settings.AUDIO_FILE_TTL_SECONDS:
+        if (
+            os.path.isfile(fpath)
+            and (now - os.path.getmtime(fpath)) > settings.AUDIO_FILE_TTL_SECONDS
+        ):
             os.remove(fpath)
             deleted += 1
     return {"deleted": deleted}
-
-

@@ -24,5 +24,3 @@ def narrate(
     with open(filepath, "wb") as f:
         f.write(audio_bytes)
     return {"audio_url": f"/audio/{filename}"}
-
-

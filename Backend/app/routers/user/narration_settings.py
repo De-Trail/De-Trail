@@ -15,13 +15,18 @@ logger = logging.getLogger("narration_settings")
 
 router = APIRouter(prefix="/user", tags=["user"])
 
+
 @router.post("/narration-settings", status_code=status.HTTP_204_NO_CONTENT)
 async def save_narration_settings(
     body: NarrationSettingsRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    result = await db.execute(select(UserNarrationSettings).where(UserNarrationSettings.user_id == current_user.id))
+    result = await db.execute(
+        select(UserNarrationSettings).where(
+            UserNarrationSettings.user_id == current_user.id
+        )
+    )
     ns = result.scalar_one_or_none()
     if not ns:
         ns = UserNarrationSettings(user_id=current_user.id, settings=body.model_dump())
@@ -31,12 +36,17 @@ async def save_narration_settings(
     await db.commit()
     return
 
+
 @router.get("/narration-settings", status_code=status.HTTP_200_OK)
 async def get_narration_settings(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    result = await db.execute(select(UserNarrationSettings).where(UserNarrationSettings.user_id == current_user.id))
+    result = await db.execute(
+        select(UserNarrationSettings).where(
+            UserNarrationSettings.user_id == current_user.id
+        )
+    )
     ns = result.scalar_one_or_none()
     if not ns:
         return {}
@@ -48,7 +58,11 @@ async def test_narration(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    result = await db.execute(select(UserNarrationSettings).where(UserNarrationSettings.user_id == current_user.id))
+    result = await db.execute(
+        select(UserNarrationSettings).where(
+            UserNarrationSettings.user_id == current_user.id
+        )
+    )
     ns = result.scalar_one_or_none()
     narration_cfg = (ns.settings or {}) if ns else {}
     cfg = DEFAULT_NARRATION | narration_cfg
@@ -75,4 +89,3 @@ async def test_narration(
 
     audio = tts_result.audio
     return Response(content=audio, media_type="audio/mpeg")
-

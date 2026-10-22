@@ -17,8 +17,10 @@ class TTSFactory:
 
         if provider == "edge":
             from app.services.tts.edge import EdgeTTSProvider
+
             return EdgeTTSProvider()
         if provider == "google":
             from app.services.tts.google import GoogleTTSProvider
+
             return GoogleTTSProvider()
         raise ValueError(f"Unknown TTS provider: {provider}")

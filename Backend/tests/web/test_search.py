@@ -21,7 +21,11 @@ _PLACES_RESPONSE = {
 async def _register(ac: AsyncClient) -> str:
     r = await ac.post(
         "/auth/register",
-        json={"email": f"search_{uuid.uuid4()}@example.com", "password": "Testpass1", "name": "Test User"},
+        json={
+            "email": f"search_{uuid.uuid4()}@example.com",
+            "password": "Testpass1",
+            "name": "Test User",
+        },
     )
     assert r.status_code == 200, r.text
     return r.json()["access_token"]
@@ -30,11 +34,17 @@ async def _register(ac: AsyncClient) -> str:
 @pytest.mark.asyncio
 async def test_search_requires_bearer_token():
     async with LifespanManager(app):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             r = await ac.get("/search", params={"q": "Rynek"})
             assert r.status_code in (401, 403)
 
-            r = await ac.get("/search", params={"q": "Rynek"}, headers={"Authorization": "Bearer nope"})
+            r = await ac.get(
+                "/search",
+                params={"q": "Rynek"},
+                headers={"Authorization": "Bearer nope"},
+            )
             assert r.status_code == 401
 
 
@@ -43,12 +53,26 @@ async def test_search_returns_places_for_authenticated_user():
     google_resp = MagicMock(status_code=200)
     google_resp.json.return_value = _PLACES_RESPONSE
     async with LifespanManager(app):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
             token = await _register(ac)
-            with patch("app.routers.search.httpx.AsyncClient.post", new=AsyncMock(return_value=google_resp)):
-                r = await ac.get("/search", params={"q": "Rynek"}, headers={"Authorization": f"Bearer {token}"})
+            with patch(
+                "app.routers.search.httpx.AsyncClient.post",
+                new=AsyncMock(return_value=google_resp),
+            ):
+                r = await ac.get(
+                    "/search",
+                    params={"q": "Rynek"},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
 
     assert r.status_code == 200
     assert r.json() == [
-        {"name": "Rynek", "lat": 51.1107, "lng": 17.0324, "description": "Rynek, 50-438 Wrocław, Poland"}
+        {
+            "name": "Rynek",
+            "lat": 51.1107,
+            "lng": 17.0324,
+            "description": "Rynek, 50-438 Wrocław, Poland",
+        }
     ]

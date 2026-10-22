@@ -24,7 +24,9 @@ class BackendMessageMapper:
         prefs: PreferencesEvent,
         defaults: Any | None = None,
     ) -> NarrationSettings:
-        if not isinstance(location, LocationEvent) or not isinstance(prefs, PreferencesEvent):
+        if not isinstance(location, LocationEvent) or not isinstance(
+            prefs, PreferencesEvent
+        ):
             raise ValueError("Expected LocationEvent and PreferencesEvent instances")
 
         defaults = defaults or self._load_default_settings()
@@ -84,10 +86,18 @@ class BackendMessageMapper:
         self,
         pois: list[tuple[PoiCandidate, list[str]]],
     ) -> PoisMessage:
-        return PoisMessage(data=[
-            Poi(name=poi.name, photos=photos, desc=poi.description, lat=poi.lat, lng=poi.lon)
-            for poi, photos in pois
-        ])
+        return PoisMessage(
+            data=[
+                Poi(
+                    name=poi.name,
+                    photos=photos,
+                    desc=poi.description,
+                    lat=poi.lat,
+                    lng=poi.lon,
+                )
+                for poi, photos in pois
+            ]
+        )
 
     def build_pois_message(
         self,

@@ -9,7 +9,6 @@ import requests
 
 from schemas import LocationAddress, SelectedPoi
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -59,7 +58,9 @@ class WikimediaSearchClient:
 
             context = self._fetch_page_context(language=language, title=title)
             if context:
-                logger.info('Finished Wikimedia query "%s" using %s:%s', query, language, title)
+                logger.info(
+                    'Finished Wikimedia query "%s" using %s:%s', query, language, title
+                )
                 return context
 
         logger.info('No Wikimedia result for query "%s"', query)
@@ -77,11 +78,7 @@ class WikimediaSearchClient:
             return ""
 
         for language in self.languages:
-            title = (
-                entity.get("sitelinks", {})
-                .get(f"{language}wiki", {})
-                .get("title")
-            )
+            title = entity.get("sitelinks", {}).get(f"{language}wiki", {}).get("title")
             if title:
                 context = self._fetch_page_context(language=language, title=title)
                 if context:
@@ -134,7 +131,9 @@ class WikimediaSearchClient:
                 return None
             return results[0].get("title")
         except Exception as e:
-            logger.warning("Wikipedia search failed for %s query '%s': %s", language, query, e)
+            logger.warning(
+                "Wikipedia search failed for %s query '%s': %s", language, query, e
+            )
             return None
 
     def _fetch_page_context(self, language: str, title: str) -> str:

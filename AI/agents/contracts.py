@@ -6,8 +6,7 @@ from schemas import EnrichedPoi
 
 
 class InformationFilteringAgent(Protocol):
-    def filter_information(self, enriched_poi: EnrichedPoi) -> str:
-        ...
+    def filter_information(self, enriched_poi: EnrichedPoi) -> str: ...
 
 
 class NarrativeGenerationAgent(Protocol):
@@ -15,5 +14,4 @@ class NarrativeGenerationAgent(Protocol):
         self,
         location_name: str,
         location_info: str,
-    ) -> dict[str, Any] | str:
-        ...
+    ) -> dict[str, Any] | str: ...

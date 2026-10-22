@@ -1,4 +1,7 @@
-from configs.cloud_narration_config import CloudFilteringSettings, CloudNarrativeSettings
+from configs.cloud_narration_config import (
+    CloudFilteringSettings,
+    CloudNarrativeSettings,
+)
 from configs.narration_configs import (
     FilteringOllamaSettings,
     NarrationDefaultsConfig,

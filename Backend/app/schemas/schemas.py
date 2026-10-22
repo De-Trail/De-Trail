@@ -3,38 +3,44 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, EmailStr, Field
 
 
-
 class WorkerMessage(BaseModel):
     type: str
     data: Optional[Any] = None
     text: Optional[str] = None
     narration_id: Optional[str] = None
 
+
 class ErrorResponse(BaseModel):
     detail: str
 
 
-class RegisterRequest(BaseModel): 
+class RegisterRequest(BaseModel):
     email: EmailStr
     password: str
     name: str
 
-class LoginRequest(BaseModel): 
+
+class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
-class LogoutRequest(BaseModel): 
+
+class LogoutRequest(BaseModel):
     refresh_token: str
 
-class GoogleAuthRequest(BaseModel): 
+
+class GoogleAuthRequest(BaseModel):
     google_token: str
 
-class RefreshRequest(BaseModel): 
+
+class RefreshRequest(BaseModel):
     refresh_token: str
+
 
 class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str
+
 
 class KeycloakLoginResponse(BaseModel):
     login_url: str
@@ -49,6 +55,7 @@ class Location(BaseModel):
 class StartPlanningRequest(BaseModel):
     lat: float | None = None
     lng: float | None = None
+
 
 class PlanningStartedMessage(BaseModel):
     type: Literal["planning_started"] = "planning_started"
@@ -67,24 +74,27 @@ class OnboardingAnswerRequest(BaseModel):
     answer_key: str | None = None
     answer_keys: list[str] | None = None
 
+
 class OnboardingQuestion(BaseModel):
     key: str
     title: str
     type: Literal["single_choice", "multi_choice"]
     options: list[OnboardingOption] = []
 
+
 class OnboardingAnswersRequest(BaseModel):
     items: list[OnboardingAnswerRequest]
     detail: str | None = None
+
 
 class OnboardingSelectedAnswers(BaseModel):
     gender: str | None = None
     interests: list[str] = []
 
+
 class OnboardingQuestionsResponse(BaseModel):
     items: list[OnboardingQuestion]
     selected_answers: OnboardingSelectedAnswers
-
 
 
 class NarrationSettingsRequest(BaseModel):
@@ -95,11 +105,11 @@ class NarrationSettingsRequest(BaseModel):
     auto_play: bool
 
 
-
 class UpdateUserParamsRequest(BaseModel):
     name: str | None = None
     new_email: EmailStr | None = None
     new_password: str | None = None
+
 
 class AdminUpdateUserRequest(BaseModel):
     name: str | None = None
@@ -116,6 +126,7 @@ class SessionMeta(BaseModel):
 class UserParamsResponse(BaseModel):
     email: str
     name: str
+
 
 class UserPreferencesCache(BaseModel):
     interests: list[str]
@@ -136,6 +147,7 @@ class RouteMapResponse(BaseModel):
     poi_count: int
     started_at: datetime | None
 
+
 class RouteStatsResponse(BaseModel):
     distance_m: float
     duration_s: int
@@ -153,13 +165,16 @@ class ProviderOption(BaseModel):
     key: str
     label: str
 
+
 class AvailableProvidersResponse(BaseModel):
     tts_providers: list[ProviderOption]
     llm_providers: list[ProviderOption]
 
+
 class SystemConfigResponse(BaseModel):
     tts_provider: str
     llm_provider: str
+
 
 class SystemConfigUpdateRequest(BaseModel):
     tts_provider: str | None = None
@@ -173,6 +188,7 @@ class AdminDeploymentUser(BaseModel):
     is_active: bool
     on_route: bool
 
+
 class AdminDeploymentsResponse(BaseModel):
     users: list[AdminDeploymentUser]
 
@@ -183,10 +199,12 @@ class WebDashboardStats(BaseModel):
     total_distance_km: float
     total_duration_minutes: int
 
+
 class WebDashboardExpedition(BaseModel):
     id: str
     name: str | None
     date: datetime
+
 
 class WebDashboardResponse(BaseModel):
     stats: WebDashboardStats
@@ -200,12 +218,14 @@ class RouteHistoryUser(BaseModel):
     total_distance_km: float
     total_duration_minutes: int
 
+
 class RouteHistoryItem(BaseModel):
     id: str
     name: str | None
     date: datetime
     distance_km: float | None
     duration_minutes: int | None
+
 
 class RouteHistoryResponse(BaseModel):
     user: RouteHistoryUser
@@ -228,27 +248,33 @@ class WsPreviewReadyMessage(BaseModel):
     type: Literal["session_start"] = "session_start"
     session_id: str
 
+
 class WsTourMessage(BaseModel):
     type: Literal["tour_start", "tour_reconnect"]
     route_id: str
     session_id: str
 
+
 class NarrationMessage(BaseModel):
     type: Literal["narration"]
     text: str
+
 
 class PoisMessage(BaseModel):
     type: Literal["pois"]
     narration_id: Optional[str] = None
     data: list[PoiData]
 
+
 class WsConnectRequest(BaseModel):
     token: str
     session_id: str | None = None
 
+
 class NarrationTranscriptChunk(BaseModel):
     chunk_id: int
     text: str
+
 
 class NarrationTranscript(BaseModel):
     type: Literal["narration_transcript"]
@@ -261,6 +287,7 @@ class NarrationWords(BaseModel):
     narration_id: str
     chunk_id: int
     words: list
+
 
 class NarrationDone(BaseModel):
     type: Literal["narration_done"]
@@ -309,4 +336,3 @@ class PlanerListResponse(BaseModel):
 
 class PlanerPoisResponse(BaseModel):
     pois: list[RoutePoiResponse]
-

@@ -28,10 +28,14 @@ class FakeSession:
                         "pages": {
                             "123": {
                                 "title": "Gertraudendenkmal",
-                                "extract": "" if self.empty_extract else (
-                                    "Gertraudendenkmal is a memorial in Berlin. "
-                                    "It has a longer encyclopedic description that can "
-                                    "give the narrator more context than a short summary."
+                                "extract": (
+                                    ""
+                                    if self.empty_extract
+                                    else (
+                                        "Gertraudendenkmal is a memorial in Berlin. "
+                                        "It has a longer encyclopedic description that can "
+                                        "give the narrator more context than a short summary."
+                                    )
                                 ),
                             }
                         }
@@ -93,7 +97,10 @@ def test_wikimedia_client_searches_page_extract_when_no_tags_exist():
     assert "longer encyclopedic description" in result
     assert len(session.requests) == 2
     assert "pl.wikipedia.org/w/api.php" in session.requests[0][0]
-    assert session.requests[0][1]["params"]["srsearch"] == "Gertraudendenkmal Berlin, Germany"
+    assert (
+        session.requests[0][1]["params"]["srsearch"]
+        == "Gertraudendenkmal Berlin, Germany"
+    )
     assert session.requests[1][1]["params"]["prop"] == "extracts"
 
 

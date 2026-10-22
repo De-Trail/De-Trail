@@ -64,4 +64,3 @@ class TourNarrationPipeline:
             filtered_facts=filtered,
             narration=narration,
         )
-

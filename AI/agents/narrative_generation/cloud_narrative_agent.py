@@ -81,7 +81,9 @@ class CloudNarrativeAgent:
             operation_name="Cloud narration generation",
         )
 
-        finish_reason = (getattr(response, "response_metadata", None) or {}).get("finish_reason")
+        finish_reason = (getattr(response, "response_metadata", None) or {}).get(
+            "finish_reason"
+        )
         if finish_reason and str(finish_reason).upper().endswith("MAX_TOKENS"):
             logging.warning(
                 "Cloud narration was truncated (finish_reason=%s); "

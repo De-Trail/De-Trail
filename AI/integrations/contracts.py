@@ -14,8 +14,7 @@ class GeocodingClient(Protocol):
         lon: float,
         language_tag: str = "en",
         zoom_level: NarrationDetailLevel = NarrationDetailLevel.DETAILED,
-    ) -> LocationAddress:
-        ...
+    ) -> LocationAddress: ...
 
 
 class PoiDataClient(Protocol):
@@ -24,15 +23,12 @@ class PoiDataClient(Protocol):
         lat: float,
         lon: float,
         radius: int = 50,
-    ) -> OverpassResponse | None:
-        ...
+    ) -> OverpassResponse | None: ...
 
 
 class PoiParser(Protocol):
-    def parse(self, data: OverpassResponse) -> list[PoiCandidate]:
-        ...
+    def parse(self, data: OverpassResponse) -> list[PoiCandidate]: ...
 
 
 class SearchClient(Protocol):
-    def search(self, query: str) -> str:
-        ...
+    def search(self, query: str) -> str: ...

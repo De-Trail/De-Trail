@@ -22,7 +22,7 @@ class TokenService:
         return jwt.encode(
             {"sub": user_id, "exp": expire, "type": "access", "is_admin": is_admin},
             settings.JWT_SECRET_KEY,
-            algorithm=settings.JWT_ALGORITHM
+            algorithm=settings.JWT_ALGORITHM,
         )
 
     def create_refresh_token(self) -> tuple[str, str]:
@@ -33,9 +33,7 @@ class TokenService:
     def verify_access_token(self, token: str) -> str:
         try:
             payload = jwt.decode(
-                token,
-                settings.JWT_SECRET_KEY,
-                algorithms=[settings.JWT_ALGORITHM]
+                token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
             )
             if payload.get("type") != "access":
                 raise ValueError("Invalid token type.")
@@ -63,18 +61,21 @@ class TokenService:
         )
         active_tokens = result.scalars().all()
         if len(active_tokens) >= settings.MAX_REFRESH_TOKENS_PER_USER:
-            tokens_to_revoke = active_tokens[:len(active_tokens) - (settings.MAX_REFRESH_TOKENS_PER_USER - 1)]
+            tokens_to_revoke = active_tokens[
+                : len(active_tokens) - (settings.MAX_REFRESH_TOKENS_PER_USER - 1)
+            ]
             for t in tokens_to_revoke:
                 t.revoked = True
             await db.commit()
 
-        db.add(RefreshToken(
-            user_id=user.id,
-            token_hash=hashed_refresh,
-            expires_at=datetime.now(timezone.utc) + timedelta(
-                days=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS
+        db.add(
+            RefreshToken(
+                user_id=user.id,
+                token_hash=hashed_refresh,
+                expires_at=datetime.now(timezone.utc)
+                + timedelta(days=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS),
             )
-        ))
+        )
         await db.commit()
 
         return TokenResponse(access_token=access_token, refresh_token=raw_refresh)

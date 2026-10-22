@@ -19,8 +19,7 @@ class FilteringAgent:
         self.prompt_builder = prompt_builder or FilteringPromptBuilder()
 
         config = (
-            filtering_config
-            or narration_settings.filtering_ollama
+            filtering_config or narration_settings.filtering_ollama
             if hasattr(narration_settings, "filtering_ollama")
             else FilteringOllamaSettings()
         )

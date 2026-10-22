@@ -7,11 +7,14 @@ from sqlalchemy.orm import relationship
 from sqlalchemy import JSON
 from sqlalchemy.orm import DeclarativeBase
 
+
 class Base(DeclarativeBase):
     pass
 
+
 def utc_now_naive() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
 
 class User(Base):
     __tablename__ = "users"
@@ -27,17 +30,23 @@ class User(Base):
     gender = Column(String, nullable=True)
     language = Column(String, default="pl", nullable=False)
     preferences = relationship("UserPreferences", back_populates="user", uselist=False)
-    narration_settings = relationship("UserNarrationSettings", back_populates="user", uselist=False)
+    narration_settings = relationship(
+        "UserNarrationSettings", back_populates="user", uselist=False
+    )
     routes = relationship("Route", back_populates="user")
     refresh_tokens = relationship("RefreshToken", back_populates="user")
+
 
 class UserNarrationSettings(Base):
     __tablename__ = "user_narration_settings"
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), unique=True, nullable=False)
+    user_id = Column(
+        UUID(as_uuid=True), ForeignKey("users.id"), unique=True, nullable=False
+    )
     settings = Column(JSON, default=dict, nullable=True)
 
     user = relationship("User", back_populates="narration_settings")
+
 
 class UserPreferences(Base):
     __tablename__ = "user_preferences"
@@ -46,6 +55,7 @@ class UserPreferences(Base):
     interests = Column(JSON, default=list)
 
     user = relationship("User", back_populates="preferences")
+
 
 class Route(Base):
     __tablename__ = "routes"
@@ -64,9 +74,7 @@ class Route(Base):
     user = relationship("User", back_populates="routes")
     pois = relationship("RoutePoi", back_populates="route")
 
-    __table_args__ = (
-        Index("ix_routes_user_id", "user_id"),
-    )
+    __table_args__ = (Index("ix_routes_user_id", "user_id"),)
 
 
 class SystemConfig(Base):
@@ -87,9 +95,7 @@ class RefreshToken(Base):
 
     user = relationship("User", back_populates="refresh_tokens")
 
-    __table_args__ = (
-        Index("ix_refresh_tokens_user_id_token_hash", "user_id"),
-    )
+    __table_args__ = (Index("ix_refresh_tokens_user_id_token_hash", "user_id"),)
 
 
 class RoutePoi(Base):
@@ -107,6 +113,4 @@ class RoutePoi(Base):
 
     route = relationship("Route", back_populates="pois")
 
-    __table_args__ = (
-        Index("ix_route_pois_route_id", "route_id"),
-    )
+    __table_args__ = (Index("ix_route_pois_route_id", "route_id"),)

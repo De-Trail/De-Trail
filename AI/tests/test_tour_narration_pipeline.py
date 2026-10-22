@@ -94,15 +94,16 @@ def test_pipeline_runs_all_steps_and_returns_narration():
     assert result.enriched_poi is not None
     assert result.enriched_poi.information_sources[0].query == search_client.query
     assert "Type/category: monument" in result.enriched_poi.to_context_text()
-    assert "Information source 1:\nRaw historical information" in result.enriched_poi.to_context_text()
+    assert (
+        "Information source 1:\nRaw historical information"
+        in result.enriched_poi.to_context_text()
+    )
     assert "Coordinates:" not in result.enriched_poi.to_context_text()
     assert result.filtered_facts is not None
     assert "Filtered facts" in result.filtered_facts.facts
     assert result.narration is not None
     assert result.narration.location == "Town Hall Tower"
-    assert search_client.query == (
-        '"Town Hall Tower" "Krakow Poland"'
-    )
+    assert search_client.query == ('"Town Hall Tower" "Krakow Poland"')
 
 
 def test_pipeline_skips_narration_when_disabled():

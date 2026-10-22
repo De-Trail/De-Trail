@@ -151,7 +151,11 @@ def test_narration_response_parser_decodes_unicode_escapes_in_text_fallback():
 def test_narration_response_parser_accepts_content_block_list():
     content = [
         {"type": "thinking", "thinking": "hmm"},
-        {"type": "text", "text": '{"narration": "Hello", "poi": "Rynek"}', "extras": {"signature": "x"}},
+        {
+            "type": "text",
+            "text": '{"narration": "Hello", "poi": "Rynek"}',
+            "extras": {"signature": "x"},
+        },
     ]
 
     result = NarrationResponseParser().parse(content)

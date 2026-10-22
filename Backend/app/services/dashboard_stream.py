@@ -13,11 +13,22 @@ from app.core.database import AsyncSessionLocal
 from app.core.redis import get_redis
 from app.models.models import Route, RoutePoi, UserNarrationSettings, UserPreferences
 from app.schemas.schemas import (
-    ErrorResponse, Location, LocationEvent, WsConnectRequest,
-    WsPreviewReadyMessage, WsTourMessage,
-    PoisMessage, PoiData, WorkerMessage, UserPreferencesCache,
-    NarrationTranscript, NarrationTranscriptChunk, NarrationWords, NarrationDone,
-    StartPlanningRequest, PlanningStartedMessage,
+    ErrorResponse,
+    Location,
+    LocationEvent,
+    WsConnectRequest,
+    WsPreviewReadyMessage,
+    WsTourMessage,
+    PoisMessage,
+    PoiData,
+    WorkerMessage,
+    UserPreferencesCache,
+    NarrationTranscript,
+    NarrationTranscriptChunk,
+    NarrationWords,
+    NarrationDone,
+    StartPlanningRequest,
+    PlanningStartedMessage,
 )
 from app.services.session_service import SessionService
 from app.services.session_helpers import teardown_tour_session
@@ -26,6 +37,7 @@ from app.services.tts.chunker import split as chunk_text
 from app.services.tts.factory import TTSFactory
 
 _tts_semaphore = asyncio.Semaphore(20)
+
 
 async def handle_dashboard_ws(websocket: WebSocket, db: AsyncSession, redis) -> None:
     await websocket.accept()
@@ -39,12 +51,16 @@ async def handle_dashboard_ws(websocket: WebSocket, db: AsyncSession, redis) -> 
     except WebSocketDisconnect:
         return
     except (json.JSONDecodeError, KeyError, ValueError):
-        await websocket.send_text(ErrorResponse(detail="unauthorized").model_dump_json())
+        await websocket.send_text(
+            ErrorResponse(detail="unauthorized").model_dump_json()
+        )
         await websocket.close(code=4401)
         return
 
     result = await db.execute(
-        select(UserNarrationSettings).where(UserNarrationSettings.user_id == uuid.UUID(user_id))
+        select(UserNarrationSettings).where(
+            UserNarrationSettings.user_id == uuid.UUID(user_id)
+        )
     )
 
     ns = result.scalar_one_or_none()
@@ -59,7 +75,9 @@ async def handle_dashboard_ws(websocket: WebSocket, db: AsyncSession, redis) -> 
     if incoming_session_id:
         reconnect = await _try_reconnect(redis, user_id, incoming_session_id)
         if reconnect is None:
-            await websocket.send_text(ErrorResponse(detail="session not found or expired").model_dump_json())
+            await websocket.send_text(
+                ErrorResponse(detail="session not found or expired").model_dump_json()
+            )
             await websocket.close(code=4404)
             return
         session_id, session_svc, pubsub, route_id = reconnect
@@ -77,16 +95,31 @@ async def handle_dashboard_ws(websocket: WebSocket, db: AsyncSession, redis) -> 
 
     try:
         if incoming_session_id:
-            await websocket.send_text(WsTourMessage(
-                type="tour_reconnect", route_id=route_id, session_id=session_id,
-            ).model_dump_json())
+            await websocket.send_text(
+                WsTourMessage(
+                    type="tour_reconnect",
+                    route_id=route_id,
+                    session_id=session_id,
+                ).model_dump_json()
+            )
         else:
-            await websocket.send_text(WsPreviewReadyMessage(
-                session_id=session_id,
-            ).model_dump_json())
+            await websocket.send_text(
+                WsPreviewReadyMessage(
+                    session_id=session_id,
+                ).model_dump_json()
+            )
 
         client_task = asyncio.create_task(
-            _handle_client(websocket, db, redis, session_id, session_svc, user_id, state, disconnect_event)
+            _handle_client(
+                websocket,
+                db,
+                redis,
+                session_id,
+                session_svc,
+                user_id,
+                state,
+                disconnect_event,
+            )
         )
 
         worker_task = asyncio.create_task(
@@ -132,7 +165,7 @@ async def _try_reconnect(redis, user_id: str, session_id: str):
     meta = await session_svc.get_meta(session_id)
     if not meta or meta.user_id != user_id:
         return None
-    
+
     deleted = await redis.delete(f"session:{session_id}:grace")
     if not deleted:
         return None
@@ -143,7 +176,9 @@ async def _try_reconnect(redis, user_id: str, session_id: str):
     return session_id, session_svc, pubsub, route_id
 
 
-async def _cache_preferences(db: AsyncSession, redis, session_id: str, user_id: str) -> None:
+async def _cache_preferences(
+    db: AsyncSession, redis, session_id: str, user_id: str
+) -> None:
     result = await db.execute(
         select(UserPreferences).where(UserPreferences.user_id == uuid.UUID(user_id))
     )
@@ -151,7 +186,6 @@ async def _cache_preferences(db: AsyncSession, redis, session_id: str, user_id: 
     if prefs and prefs.interests:
         cache = UserPreferencesCache(interests=prefs.interests)
         await redis.set(f"preferences:{session_id}", cache.model_dump_json())
-
 
 
 async def _handle_client(
@@ -172,7 +206,9 @@ async def _handle_client(
             )
         except asyncio.TimeoutError:
             try:
-                await websocket.send_text(ErrorResponse(detail="timeout").model_dump_json())
+                await websocket.send_text(
+                    ErrorResponse(detail="timeout").model_dump_json()
+                )
             except Exception:
                 pass
             return
@@ -187,7 +223,7 @@ async def _handle_client(
 
         msg_type = data.get("type")
 
-        if msg_type == "start_tour" and state["mode"] == "preview": 
+        if msg_type == "start_tour" and state["mode"] == "preview":
             try:
                 route = Route(
                     user_id=uuid.UUID(user_id),
@@ -199,22 +235,32 @@ async def _handle_client(
                 route_id = str(route.id)
             except Exception:
                 await db.rollback()
-                await websocket.send_text(ErrorResponse(detail="internal error").model_dump_json())
+                await websocket.send_text(
+                    ErrorResponse(detail="internal error").model_dump_json()
+                )
                 return
             state["mode"] = "tour"
             state["route_id"] = route_id
             await session_svc.update_route_id(session_id, route_id)
-            await websocket.send_text(WsTourMessage(
-                type="tour_start", route_id=route_id, session_id=session_id,
-            ).model_dump_json())
+            await websocket.send_text(
+                WsTourMessage(
+                    type="tour_start",
+                    route_id=route_id,
+                    session_id=session_id,
+                ).model_dump_json()
+            )
 
         elif msg_type == "end_tour" and state["mode"] == "tour":
             return
 
         elif msg_type == "start_planning":
-            req = StartPlanningRequest(**{k: v for k, v in data.items() if k in ("lat", "lng")})
+            req = StartPlanningRequest(
+                **{k: v for k, v in data.items() if k in ("lat", "lng")}
+            )
             if req.lat is None or req.lng is None:
-                await websocket.send_text(PlanningStartedMessage(session_id=session_id).model_dump_json())
+                await websocket.send_text(
+                    PlanningStartedMessage(session_id=session_id).model_dump_json()
+                )
             else:
                 try:
                     event = LocationEvent(
@@ -224,7 +270,13 @@ async def _handle_client(
                         include_photos=1,
                         is_narration=False,
                     )
-                    await redis.xadd("location:events", {k: str(v) for k, v in event.model_dump(exclude_none=True).items()})
+                    await redis.xadd(
+                        "location:events",
+                        {
+                            k: str(v)
+                            for k, v in event.model_dump(exclude_none=True).items()
+                        },
+                    )
                 except Exception:
                     logger.exception("Failed to process start_planning event")
 
@@ -232,18 +284,46 @@ async def _handle_client(
             try:
                 loc = Location(**data)
                 if state["mode"] == "tour" and state["route_id"]:
-                    await _save_location(db, state["route_id"], lat=loc.lat, lng=loc.lng)
+                    await _save_location(
+                        db, state["route_id"], lat=loc.lat, lng=loc.lng
+                    )
                     if loc.ai:
-                        event = LocationEvent(session_id=session_id, lat=loc.lat, lng=loc.lng, include_photos=1, is_narration=True)
-                        await redis.xadd("location:events", {k: str(v) for k, v in event.model_dump(exclude_none=True).items()})
+                        event = LocationEvent(
+                            session_id=session_id,
+                            lat=loc.lat,
+                            lng=loc.lng,
+                            include_photos=1,
+                            is_narration=True,
+                        )
+                        await redis.xadd(
+                            "location:events",
+                            {
+                                k: str(v)
+                                for k, v in event.model_dump(exclude_none=True).items()
+                            },
+                        )
                 else:
-                    event = LocationEvent(session_id=session_id, lat=loc.lat, lng=loc.lng, include_photos=2, is_narration=False)
-                    await redis.xadd("location:events", {k: str(v) for k, v in event.model_dump(exclude_none=True).items()})
+                    event = LocationEvent(
+                        session_id=session_id,
+                        lat=loc.lat,
+                        lng=loc.lng,
+                        include_photos=2,
+                        is_narration=False,
+                    )
+                    await redis.xadd(
+                        "location:events",
+                        {
+                            k: str(v)
+                            for k, v in event.model_dump(exclude_none=True).items()
+                        },
+                    )
             except (KeyError, TypeError, ValueError):
                 pass
 
 
-async def _handle_worker(websocket: WebSocket, pubsub, state: dict, narration_cfg: dict, session_id: str) -> None:
+async def _handle_worker(
+    websocket: WebSocket, pubsub, state: dict, narration_cfg: dict, session_id: str
+) -> None:
     async for message in pubsub.listen():
         if message["type"] != "message":
             continue
@@ -260,10 +340,19 @@ async def _handle_worker(websocket: WebSocket, pubsub, state: dict, narration_cf
                 if state["mode"] == "tour" and state["route_id"]:
                     await _save_pois(state["route_id"], poi_list)
             elif data.type == "narration":
-                await _stream_narration(websocket, data.text or "", narration_cfg, data.narration_id or "", session_id)
+                await _stream_narration(
+                    websocket,
+                    data.text or "",
+                    narration_cfg,
+                    data.narration_id or "",
+                    session_id,
+                )
             elif data.type == "error":
                 await websocket.send_text(
-                    ErrorResponse(detail=data.text or "Error while generating narration.").model_dump_json())
+                    ErrorResponse(
+                        detail=data.text or "Error while generating narration."
+                    ).model_dump_json()
+                )
         except WebSocketDisconnect:
             raise
         except Exception:
@@ -280,26 +369,35 @@ async def _grace_cleanup(session_id: str, route_id: str) -> None:
         session_svc = SessionService(redis)
         await teardown_tour_session(redis, session_svc, session_id, pubsub=None)
 
+
 async def _save_pois(route_id: str, poi_list: list) -> None:
     async with AsyncSessionLocal() as db:
         try:
             for poi in poi_list:
                 photos = poi.get("photos", [])
-                db.add(RoutePoi(
-                    route_id=uuid.UUID(route_id),
-                    poi_id=poi.get("id"),
-                    name=poi.get("name", ""),
-                    lat=float(poi.get("lat", 0)),
-                    lng=float(poi.get("lng", 0)),
-                    description=poi.get("desc"),
-                    image_url=photos[0] if photos else None,
-                ))
+                db.add(
+                    RoutePoi(
+                        route_id=uuid.UUID(route_id),
+                        poi_id=poi.get("id"),
+                        name=poi.get("name", ""),
+                        lat=float(poi.get("lat", 0)),
+                        lng=float(poi.get("lng", 0)),
+                        description=poi.get("desc"),
+                        image_url=photos[0] if photos else None,
+                    )
+                )
             await db.commit()
         except Exception:
             await db.rollback()
 
 
-async def _stream_narration(websocket: WebSocket, text: str, narration_cfg: dict, narration_id: str, session_id: str = "") -> None:
+async def _stream_narration(
+    websocket: WebSocket,
+    text: str,
+    narration_cfg: dict,
+    narration_id: str,
+    session_id: str = "",
+) -> None:
     chunks = chunk_text(text)
     if not chunks:
         return
@@ -307,17 +405,23 @@ async def _stream_narration(websocket: WebSocket, text: str, narration_cfg: dict
     try:
         tts = TTSFactory.get_provider()
     except Exception:
-        await websocket.send_text(ErrorResponse(detail="TTS provider unavailable").model_dump_json())
+        await websocket.send_text(
+            ErrorResponse(detail="TTS provider unavailable").model_dump_json()
+        )
         return
 
     cfg = DEFAULT_NARRATION | narration_cfg
 
-    await websocket.send_text(NarrationTranscript(
-        type="narration_transcript",
-        narration_id=narration_id,
-        transcript=[NarrationTranscriptChunk(chunk_id=cid, text=sentence) for cid, sentence in chunks],
-    ).model_dump_json())
-
+    await websocket.send_text(
+        NarrationTranscript(
+            type="narration_transcript",
+            narration_id=narration_id,
+            transcript=[
+                NarrationTranscriptChunk(chunk_id=cid, text=sentence)
+                for cid, sentence in chunks
+            ],
+        ).model_dump_json()
+    )
 
     async def _synth(chunk_id: int, sentence: str):
         async with _tts_semaphore:
@@ -341,25 +445,38 @@ async def _stream_narration(websocket: WebSocket, text: str, narration_cfg: dict
                 continue
             if narration_id:
                 narration_bytes = uuid.UUID(narration_id).bytes
-            await websocket.send_bytes(struct.pack(">16s4s", narration_bytes, chunk_id.to_bytes(4, 'big')) + audio) 
+            await websocket.send_bytes(
+                struct.pack(">16s4s", narration_bytes, chunk_id.to_bytes(4, "big"))
+                + audio
+            )
 
             if words:
-                await websocket.send_text(NarrationWords(
-                    type="narration_words", narration_id=narration_id, chunk_id=chunk_id, words=words,
-                ).model_dump_json())
-        await websocket.send_text(NarrationDone(type="narration_done", narration_id=narration_id).model_dump_json())
+                await websocket.send_text(
+                    NarrationWords(
+                        type="narration_words",
+                        narration_id=narration_id,
+                        chunk_id=chunk_id,
+                        words=words,
+                    ).model_dump_json()
+                )
+        await websocket.send_text(
+            NarrationDone(
+                type="narration_done", narration_id=narration_id
+            ).model_dump_json()
+        )
     finally:
         for t in tasks:
             t.cancel()
 
 
-
-
-async def _save_location(db: AsyncSession, route_id: str, lat: float, lng: float) -> None:
+async def _save_location(
+    db: AsyncSession, route_id: str, lat: float, lng: float
+) -> None:
     try:
         result = await db.execute(
-            text("SELECT ST_NPoints(path) FROM routes WHERE id = :route_id::uuid")
-            .bindparams(route_id=route_id)
+            text(
+                "SELECT ST_NPoints(path) FROM routes WHERE id = :route_id::uuid"
+            ).bindparams(route_id=route_id)
         )
         n_points = result.scalar()
 
@@ -388,11 +505,13 @@ async def _save_location(db: AsyncSession, route_id: str, lat: float, lng: float
     except Exception:
         await db.rollback()
 
+
 async def _finalize_route(db: AsyncSession, route_id: str) -> None:
     try:
         result = await db.execute(
-            text("SELECT ST_NPoints(path) FROM routes WHERE id = :route_id::uuid")
-            .bindparams(route_id=route_id)
+            text(
+                "SELECT ST_NPoints(path) FROM routes WHERE id = :route_id::uuid"
+            ).bindparams(route_id=route_id)
         )
         n_points = result.scalar()
 
@@ -410,6 +529,3 @@ async def _finalize_route(db: AsyncSession, route_id: str) -> None:
                 await db.commit()
     except Exception:
         await db.rollback()
-
-
-
