@@ -312,7 +312,6 @@ async def _stream_narration(websocket: WebSocket, text: str, narration_cfg: dict
 
     cfg = DEFAULT_NARRATION | narration_cfg
 
-    print(f"[BACKEND] Wysyłane do frontu (narration_transcript): narration_id={narration_id}, {[sentence for _, sentence in chunks]}")
     await websocket.send_text(NarrationTranscript(
         type="narration_transcript",
         narration_id=narration_id,
@@ -345,7 +344,6 @@ async def _stream_narration(websocket: WebSocket, text: str, narration_cfg: dict
             await websocket.send_bytes(struct.pack(">16s4s", narration_bytes, chunk_id.to_bytes(4, 'big')) + audio) 
 
             if words:
-                print(f"[BACKEND] Wysyłane do frontu (narration_words): narration_id={narration_id}, chunk_id={chunk_id}, words={[w['text'] if isinstance(w, dict) and 'text' in w else w for w in words]}")
                 await websocket.send_text(NarrationWords(
                     type="narration_words", narration_id=narration_id, chunk_id=chunk_id, words=words,
                 ).model_dump_json())

@@ -1,3 +1,5 @@
+import logging
+
 from app.schemas.schemas import NarrationSettingsRequest
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
@@ -8,6 +10,8 @@ from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.models.models import User, UserNarrationSettings
 from app.services.tts.factory import TTSFactory
+
+logger = logging.getLogger("narration_settings")
 
 router = APIRouter(prefix="/user", tags=["user"])
 
@@ -65,8 +69,8 @@ async def test_narration(
             pitch=cfg["pitch"],
             loudness=cfg["volume"],
         )
-    except Exception as e:
-        print(e)
+    except Exception:
+        logger.exception("TTS synthesis failed")
         raise HTTPException(status_code=500, detail="TTS synthesis failed")
 
     audio = tts_result.audio
