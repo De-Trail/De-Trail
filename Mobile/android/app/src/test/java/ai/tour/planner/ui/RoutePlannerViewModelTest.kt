@@ -70,13 +70,22 @@ class RoutePlannerViewModelTest {
         }
         searchClient = mockk()
         routesApiClient = mockk {
-            coEvery { computeWalkingRoute(any()) } returns WalkingRoute(900, listOf(GeoPoint(0.0, 0.0), GeoPoint(1.0, 1.0)))
+            coEvery { computeWalkingRoute(any()) } returns WalkingRoute(
+                900,
+                listOf(GeoPoint(0.0, 0.0), GeoPoint(1.0, 1.0))
+            )
         }
         repository = mockk {
             coEvery { savePlan(any(), any(), any()) } returns 1L
         }
         val locationService = mockk<LocationService>(relaxed = true)
-        viewModel = RoutePlannerViewModel(socket, searchClient, routesApiClient, repository, locationService)
+        viewModel = RoutePlannerViewModel(
+            socket,
+            searchClient,
+            routesApiClient,
+            repository,
+            locationService
+        )
     }
 
     @After
@@ -139,55 +148,67 @@ class RoutePlannerViewModelTest {
     }
 
     @Test
-    fun `next saves the stop, asks for pois around it and computes the route from two stops`() = runTest(testDispatcher) {
-        startReadySession()
+    fun `next saves the stop, asks for pois around it and computes the route from two stops`() =
+        runTest(testDispatcher) {
+            startReadySession()
 
-        viewModel.onPoiSelected(wawel)
-        viewModel.onNext()
-        runCurrent()
-        coVerify { socket.sendPlanningLocation(wawel.lat, wawel.lng) }
-        coVerify(exactly = 0) { routesApiClient.computeWalkingRoute(any()) }
+            viewModel.onPoiSelected(wawel)
+            viewModel.onNext()
+            runCurrent()
+            coVerify { socket.sendPlanningLocation(wawel.lat, wawel.lng) }
+            coVerify(exactly = 0) { routesApiClient.computeWalkingRoute(any()) }
 
-        viewModel.onPoiSelected(rynek)
-        viewModel.onNext()
-        advanceUntilIdle()
+            viewModel.onPoiSelected(rynek)
+            viewModel.onNext()
+            advanceUntilIdle()
 
-        val state = viewModel.stateFlow.value
-        assertEquals(listOf("Wawel", "Rynek"), state.savedStops.map { it.name })
-        assertEquals(900L, state.route?.distanceMeters)
-        assertTrue(!state.isRoutePending)
-        coVerify {
-            routesApiClient.computeWalkingRoute(listOf(GeoPoint(wawel.lat, wawel.lng), GeoPoint(rynek.lat, rynek.lng)))
+            val state = viewModel.stateFlow.value
+            assertEquals(listOf("Wawel", "Rynek"), state.savedStops.map { it.name })
+            assertEquals(900L, state.route?.distanceMeters)
+            assertTrue(!state.isRoutePending)
+            coVerify {
+                routesApiClient.computeWalkingRoute(
+                    listOf(
+                        GeoPoint(wawel.lat, wawel.lng),
+                        GeoPoint(rynek.lat, rynek.lng)
+                    )
+                )
+            }
         }
-    }
 
     @Test
-    fun `selecting a poi after a saved stop previews the walking leg and saving clears it`() = runTest(testDispatcher) {
-        startReadySession()
+    fun `selecting a poi after a saved stop previews the walking leg and saving clears it`() =
+        runTest(testDispatcher) {
+            startReadySession()
 
-        viewModel.onPoiSelected(wawel)
-        advanceUntilIdle()
-        assertNull(viewModel.stateFlow.value.previewRoute)
-        coVerify(exactly = 0) { routesApiClient.computeWalkingRoute(any()) }
+            viewModel.onPoiSelected(wawel)
+            advanceUntilIdle()
+            assertNull(viewModel.stateFlow.value.previewRoute)
+            coVerify(exactly = 0) { routesApiClient.computeWalkingRoute(any()) }
 
-        viewModel.onNext()
-        viewModel.onPoiSelected(rynek)
-        advanceUntilIdle()
+            viewModel.onNext()
+            viewModel.onPoiSelected(rynek)
+            advanceUntilIdle()
 
-        assertEquals(900L, viewModel.stateFlow.value.previewRoute?.distanceMeters)
-        assertNull(viewModel.stateFlow.value.route)
-        coVerify {
-            routesApiClient.computeWalkingRoute(listOf(GeoPoint(wawel.lat, wawel.lng), GeoPoint(rynek.lat, rynek.lng)))
+            assertEquals(900L, viewModel.stateFlow.value.previewRoute?.distanceMeters)
+            assertNull(viewModel.stateFlow.value.route)
+            coVerify {
+                routesApiClient.computeWalkingRoute(
+                    listOf(
+                        GeoPoint(wawel.lat, wawel.lng),
+                        GeoPoint(rynek.lat, rynek.lng)
+                    )
+                )
+            }
+
+            viewModel.onMapClick(GeoPoint(50.0, 19.9))
+            assertNull(viewModel.stateFlow.value.previewRoute)
+
+            viewModel.onPoiSelected(rynek)
+            advanceUntilIdle()
+            viewModel.onNext()
+            assertNull(viewModel.stateFlow.value.previewRoute)
         }
-
-        viewModel.onMapClick(GeoPoint(50.0, 19.9))
-        assertNull(viewModel.stateFlow.value.previewRoute)
-
-        viewModel.onPoiSelected(rynek)
-        advanceUntilIdle()
-        viewModel.onNext()
-        assertNull(viewModel.stateFlow.value.previewRoute)
-    }
 
     @Test
     fun `removing a stop below two clears the route`() = runTest(testDispatcher) {
@@ -205,38 +226,45 @@ class RoutePlannerViewModelTest {
     }
 
     @Test
-    fun `finish saves the plan locally with the selected extra stop and resets`() = runTest(testDispatcher) {
-        startReadySession(name = "  Old town  ")
-        viewModel.onPoiSelected(wawel); viewModel.onNext()
-        viewModel.onPoiSelected(rynek); viewModel.onNext()
-        advanceUntilIdle()
-        viewModel.onPoiSelected(sukiennice)
+    fun `finish saves the plan locally with the selected extra stop and resets`() =
+        runTest(testDispatcher) {
+            startReadySession(name = "  Old town  ")
+            viewModel.onPoiSelected(wawel); viewModel.onNext()
+            viewModel.onPoiSelected(rynek); viewModel.onNext()
+            advanceUntilIdle()
+            viewModel.onPoiSelected(sukiennice)
 
-        viewModel.onFinish()
-        advanceUntilIdle()
+            viewModel.onFinish()
+            advanceUntilIdle()
 
-        coVerify {
-            repository.savePlan(
-                "  Old town  ",
-                listOf(
-                    SavedStop("Wawel", wawel.lat, wawel.lng, "Castle"),
-                    SavedStop("Rynek", rynek.lat, rynek.lng, null),
-                    SavedStop("Sukiennice", sukiennice.lat, sukiennice.lng, null)
-                ),
-                900L
-            )
+            coVerify {
+                repository.savePlan(
+                    "  Old town  ",
+                    listOf(
+                        SavedStop("Wawel", wawel.lat, wawel.lng, "Castle"),
+                        SavedStop("Rynek", rynek.lat, rynek.lng, null),
+                        SavedStop("Sukiennice", sukiennice.lat, sukiennice.lng, null)
+                    ),
+                    900L
+                )
+            }
+            verify { socket.close() }
+            assertEquals(RoutePlannerEvent.PlanSaved, viewModel.events.first())
+            val state = viewModel.stateFlow.value
+            assertEquals(PlannerStep.NAME, state.step)
+            assertTrue(state.savedStops.isEmpty())
+            assertEquals("", state.planName)
         }
-        verify { socket.close() }
-        assertEquals(RoutePlannerEvent.PlanSaved, viewModel.events.first())
-        val state = viewModel.stateFlow.value
-        assertEquals(PlannerStep.NAME, state.step)
-        assertTrue(state.savedStops.isEmpty())
-        assertEquals("", state.planName)
-    }
 
     @Test
     fun `finish failure keeps the plan and reports an error`() = runTest(testDispatcher) {
-        coEvery { repository.savePlan(any(), any(), any()) } throws IllegalStateException("disk full")
+        coEvery {
+            repository.savePlan(
+                any(),
+                any(),
+                any()
+            )
+        } throws IllegalStateException("disk full")
         startReadySession()
         viewModel.onPoiSelected(wawel); viewModel.onNext()
         viewModel.onPoiSelected(rynek); viewModel.onNext()
@@ -252,43 +280,45 @@ class RoutePlannerViewModelTest {
     }
 
     @Test
-    fun `search is debounced and confirming a result adds it as a stop`() = runTest(testDispatcher) {
-        coEvery { searchClient.search("wawel") } returns listOf(wawel)
-        startReadySession()
-        viewModel.onOpenSearch()
+    fun `search is debounced and confirming a result adds it as a stop`() =
+        runTest(testDispatcher) {
+            coEvery { searchClient.search("wawel") } returns listOf(wawel)
+            startReadySession()
+            viewModel.onOpenSearch()
 
-        viewModel.onSearchQueryChanged("waw")
-        advanceTimeBy(200)
-        viewModel.onSearchQueryChanged("wawel")
-        advanceTimeBy(399)
-        coVerify(exactly = 0) { searchClient.search(any()) }
-        advanceTimeBy(2)
-        runCurrent()
+            viewModel.onSearchQueryChanged("waw")
+            advanceTimeBy(200)
+            viewModel.onSearchQueryChanged("wawel")
+            advanceTimeBy(399)
+            coVerify(exactly = 0) { searchClient.search(any()) }
+            advanceTimeBy(2)
+            runCurrent()
 
-        coVerify(exactly = 1) { searchClient.search("wawel") }
-        assertEquals(listOf(wawel), viewModel.stateFlow.value.searchResults)
+            coVerify(exactly = 1) { searchClient.search("wawel") }
+            assertEquals(listOf(wawel), viewModel.stateFlow.value.searchResults)
 
-        viewModel.onSearchResultSelected(wawel)
-        viewModel.onConfirmSearchResult()
-        runCurrent()
+            viewModel.onSearchResultSelected(wawel)
+            viewModel.onConfirmSearchResult()
+            runCurrent()
 
-        val state = viewModel.stateFlow.value
-        assertEquals(PlannerStep.PICK, state.step)
-        assertEquals(listOf("Wawel"), state.savedStops.map { it.name })
-    }
+            val state = viewModel.stateFlow.value
+            assertEquals(PlannerStep.PICK, state.step)
+            assertEquals(listOf("Wawel"), state.savedStops.map { it.name })
+        }
 
     @Test
-    fun `socket error marks the session as failed and retry reconnects`() = runTest(testDispatcher) {
-        startReadySession()
-        socketEvents.tryEmit(PlannerSocketEvent.Error)
-        socketEvents.tryEmit(PlannerSocketEvent.Closed)
-        runCurrent()
-        assertEquals(PlannerSessionStatus.ERROR, viewModel.stateFlow.value.sessionStatus)
+    fun `socket error marks the session as failed and retry reconnects`() =
+        runTest(testDispatcher) {
+            startReadySession()
+            socketEvents.tryEmit(PlannerSocketEvent.Error)
+            socketEvents.tryEmit(PlannerSocketEvent.Closed)
+            runCurrent()
+            assertEquals(PlannerSessionStatus.ERROR, viewModel.stateFlow.value.sessionStatus)
 
-        viewModel.onRetryConnection()
-        assertEquals(PlannerSessionStatus.CONNECTING, viewModel.stateFlow.value.sessionStatus)
-        verify(exactly = 2) { socket.open(any()) }
-    }
+            viewModel.onRetryConnection()
+            assertEquals(PlannerSessionStatus.CONNECTING, viewModel.stateFlow.value.sessionStatus)
+            verify(exactly = 2) { socket.open(any()) }
+        }
 
     @Test
     fun `leaving the screen closes the socket and resets the planner`() = runTest(testDispatcher) {
@@ -304,19 +334,20 @@ class RoutePlannerViewModelTest {
     }
 
     @Test
-    fun `selected places sheet opens, closes and is closed after saving`() = runTest(testDispatcher) {
-        startReadySession()
-        viewModel.onShowSelectedPlaces()
-        assertTrue(viewModel.stateFlow.value.isSelectedPlacesOpen)
-        viewModel.onHideSelectedPlaces()
-        assertTrue(!viewModel.stateFlow.value.isSelectedPlacesOpen)
+    fun `selected places sheet opens, closes and is closed after saving`() =
+        runTest(testDispatcher) {
+            startReadySession()
+            viewModel.onShowSelectedPlaces()
+            assertTrue(viewModel.stateFlow.value.isSelectedPlacesOpen)
+            viewModel.onHideSelectedPlaces()
+            assertTrue(!viewModel.stateFlow.value.isSelectedPlacesOpen)
 
-        viewModel.onPoiSelected(wawel); viewModel.onNext()
-        viewModel.onPoiSelected(rynek); viewModel.onNext()
-        advanceUntilIdle()
-        viewModel.onShowSelectedPlaces()
-        viewModel.onFinish()
-        advanceUntilIdle()
-        assertTrue(!viewModel.stateFlow.value.isSelectedPlacesOpen)
-    }
+            viewModel.onPoiSelected(wawel); viewModel.onNext()
+            viewModel.onPoiSelected(rynek); viewModel.onNext()
+            advanceUntilIdle()
+            viewModel.onShowSelectedPlaces()
+            viewModel.onFinish()
+            advanceUntilIdle()
+            assertTrue(!viewModel.stateFlow.value.isSelectedPlacesOpen)
+        }
 }

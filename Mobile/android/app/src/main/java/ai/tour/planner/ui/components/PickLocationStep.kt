@@ -57,13 +57,14 @@ fun PickLocationStep(
     modifier: Modifier = Modifier,
     fillHeight: Boolean = false
 ) {
-    val customPoi = state.selectedPoint?.toCustomPoi(stringResource(R.string.route_planner_selected_point))
+    val customPoi =
+        state.selectedPoint?.toCustomPoi(stringResource(R.string.route_planner_selected_point))
     val hasContent = customPoi != null || state.foundPois.isNotEmpty()
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val pane = when {
             state.sessionStatus == PlannerSessionStatus.ERROR ||
-                state.sessionStatus == PlannerSessionStatus.IDLE -> PickPane.PROBLEM
+                    state.sessionStatus == PlannerSessionStatus.IDLE -> PickPane.PROBLEM
 
             state.sessionStatus == PlannerSessionStatus.CONNECTING -> PickPane.CONNECTING
             !hasContent && !state.isPoisLoading -> PickPane.HINT
@@ -73,7 +74,9 @@ fun PickLocationStep(
             targetState = pane,
             modifier = Modifier.weight(1f, fill = fillHeight),
             transitionSpec = {
-                (fadeIn(tween(PaneFadeMillis, delayMillis = PaneFadeMillis)) togetherWith fadeOut(tween(PaneFadeMillis)))
+                (fadeIn(tween(PaneFadeMillis, delayMillis = PaneFadeMillis)) togetherWith fadeOut(
+                    tween(PaneFadeMillis)
+                ))
                     .using(SizeTransform(clip = false) { _, _ -> snap() })
             },
             contentAlignment = Alignment.TopStart,
@@ -83,7 +86,10 @@ fun PickLocationStep(
                 PickPane.PROBLEM -> ConnectionErrorCard(onRetry = onRetryConnection)
                 PickPane.CONNECTING -> LoadingRow(stringResource(R.string.route_planner_connecting))
                 PickPane.HINT ->
-                    PlannerHint(Icons.Outlined.LocationSearching, stringResource(R.string.route_planner_pick_hint))
+                    PlannerHint(
+                        Icons.Outlined.LocationSearching,
+                        stringResource(R.string.route_planner_pick_hint)
+                    )
 
                 PickPane.LIST -> LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     customPoi?.let { poi ->
@@ -143,7 +149,10 @@ fun PickLocationStep(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = stringResource(R.string.route_planner_stop_limit, RoutePlannerState.MAX_ROUTE_STOPS),
+                    text = stringResource(
+                        R.string.route_planner_stop_limit,
+                        RoutePlannerState.MAX_ROUTE_STOPS
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -188,7 +197,11 @@ fun ButtonLeadingIcon(isLoading: Boolean, icon: ImageVector) {
             strokeWidth = 2.dp
         )
     } else {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize)
+        )
     }
     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
 }

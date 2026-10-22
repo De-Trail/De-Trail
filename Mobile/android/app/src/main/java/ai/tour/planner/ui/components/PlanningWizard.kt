@@ -6,15 +6,15 @@ import ai.tour.planner.domain.PlannerStep
 import ai.tour.planner.domain.RoutePlannerState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,7 +71,11 @@ fun PlanningWizard(
                 )
                 if (state.step != PlannerStep.SEARCH) {
                     Text(
-                        text = stringResource(R.string.route_planner_step_counter, state.step.ordinal + 1, stepCount),
+                        text = stringResource(
+                            R.string.route_planner_step_counter,
+                            state.step.ordinal + 1,
+                            stepCount
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -5,13 +5,13 @@ import ai.tour.guide.data.appSettings.AppSettingsAppThemeType
 import ai.tour.guide.data.appSettings.AppSettingsDetailLevelType
 import ai.tour.guide.ui.components.input.SaveButton
 import ai.tour.guide.ui.components.input.SegmentedButton
+import ai.tour.guide.ui.components.onboarding.LoadingOverlay
 import ai.tour.guide.ui.components.settings.PickerSetting
 import ai.tour.guide.ui.components.settings.RadioOptionsList
 import ai.tour.guide.ui.components.settings.SettingGroupHeader
 import ai.tour.guide.ui.components.settings.SettingItemWithTitle
-import ai.tour.guide.ui.navigation.Route
-import ai.tour.guide.ui.components.onboarding.LoadingOverlay
 import ai.tour.guide.ui.components.shared.ToastOnRequestError
+import ai.tour.guide.ui.navigation.Route
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize

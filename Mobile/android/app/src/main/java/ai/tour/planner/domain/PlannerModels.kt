@@ -33,7 +33,8 @@ enum class PlannerStep {
     }
 }
 
-fun PlannerPoi.toSavedStop() = SavedStop(name = name, lat = lat, lng = lng, description = description)
+fun PlannerPoi.toSavedStop() =
+    SavedStop(name = name, lat = lat, lng = lng, description = description)
 
 fun GeoPoint.toCustomPoi(name: String) = PlannerPoi(
     key = "custom-$lat-$lng",

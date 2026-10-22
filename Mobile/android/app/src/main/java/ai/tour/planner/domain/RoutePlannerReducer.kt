@@ -94,7 +94,11 @@ object RoutePlannerReducer {
             isSearchLoading = false
         )
 
-        is PlannerAction.SearchResultSelected -> state.copy(selectedSearchResult = action.poi, previewRoute = null)
+        is PlannerAction.SearchResultSelected -> state.copy(
+            selectedSearchResult = action.poi,
+            previewRoute = null
+        )
+
         is PlannerAction.SavingChanged -> state.copy(isSaving = action.isSaving)
         is PlannerAction.SelectedPlacesVisibilityChanged -> state.copy(isSelectedPlacesOpen = action.isOpen)
         is PlannerAction.CameraTargetResolved -> state.copy(initialCameraTarget = action.target)

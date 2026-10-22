@@ -104,7 +104,7 @@ class TourRouteSummaryViewModel(
             val results = FloatArray(1)
             Location.distanceBetween(
                 history[i].lat, history[i].lng,
-                history[i+1].lat, history[i+1].lng,
+                history[i + 1].lat, history[i + 1].lng,
                 results
             )
             total += results[0]

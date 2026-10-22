@@ -34,7 +34,8 @@ class RoutePlannerReducerTest {
 
     @Test
     fun `selecting a poi moves the selected point to it`() {
-        val state = reduce(RoutePlannerState(), PlannerAction.PoiSelected(poi("Wawel", 50.05, 19.93)))
+        val state =
+            reduce(RoutePlannerState(), PlannerAction.PoiSelected(poi("Wawel", 50.05, 19.93)))
         assertEquals(GeoPoint(50.05, 19.93), state.selectedPoint)
         assertEquals("Wawel", state.selectedPoi?.name)
     }
@@ -67,7 +68,14 @@ class RoutePlannerReducerTest {
     @Test
     fun `stop limit blocks next and further saves`() {
         val full = RoutePlannerState(
-            savedStops = List(RoutePlannerState.MAX_ROUTE_STOPS) { SavedStop("S$it", 0.0, 0.0, null) },
+            savedStops = List(RoutePlannerState.MAX_ROUTE_STOPS) {
+                SavedStop(
+                    "S$it",
+                    0.0,
+                    0.0,
+                    null
+                )
+            },
             selectedPoi = poi("Extra")
         )
         assertTrue(full.isStopLimitReached)

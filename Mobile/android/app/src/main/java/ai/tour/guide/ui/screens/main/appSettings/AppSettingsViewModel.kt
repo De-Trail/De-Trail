@@ -32,7 +32,9 @@ class AppSettingsViewModel(
     fun updateLanguage(lang: String) = updateData { copy(language = lang) }
     fun updatePitch(pitch: Float) = updateData { copy(pitch = pitch) }
     fun updateSpeed(speed: Float) = updateData { copy(speed = speed) }
-    fun updateDetailLevel(level: AppSettingsDetailLevelType) = updateData { copy(detailLevel = level) }
+    fun updateDetailLevel(level: AppSettingsDetailLevelType) =
+        updateData { copy(detailLevel = level) }
+
     fun updateAutoPlay(autoPlay: Boolean) = updateData { copy(autoPlay = autoPlay) }
 
     fun onSaveSettingsClicked() {

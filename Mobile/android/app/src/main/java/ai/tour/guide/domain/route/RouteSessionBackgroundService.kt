@@ -119,7 +119,12 @@ class RouteSessionBackgroundService :
 
     private fun hasLocationPermission(): Boolean =
         listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-            .any { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
+            .any {
+                ContextCompat.checkSelfPermission(
+                    this,
+                    it
+                ) == PackageManager.PERMISSION_GRANTED
+            }
 
     override fun onDestroy() {
         scope.cancel()

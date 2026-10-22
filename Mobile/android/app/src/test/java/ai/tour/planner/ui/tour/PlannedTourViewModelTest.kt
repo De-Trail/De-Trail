@@ -62,7 +62,10 @@ class PlannedTourViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         repository = mockk {
-            coEvery { getRouteWithStops(ROUTE_ID) } returns (PlannedRouteEntity(id = ROUTE_ID, name = "Old town") to stops)
+            coEvery { getRouteWithStops(ROUTE_ID) } returns (PlannedRouteEntity(
+                id = ROUTE_ID,
+                name = "Old town"
+            ) to stops)
         }
         playbackService = mockk(relaxed = true) {
             every { isPlayingFlow } returns MutableStateFlow(false)
@@ -75,7 +78,10 @@ class PlannedTourViewModelTest {
         val database = mockk<AppDatabase> {
             every { routeStopDao() } returns mockk(relaxed = true)
             every { routeSessionDao() } returns mockk {
-                coEvery { getSessionByServerId("server-1") } returns RouteSession(id = 7, serverSessionId = "server-1")
+                coEvery { getSessionByServerId("server-1") } returns RouteSession(
+                    id = 7,
+                    serverSessionId = "server-1"
+                )
             }
             every { routePosHistoryDao() } returns mockk {
                 every { getHistoryForSession(7) } returns history
@@ -137,7 +143,8 @@ class PlannedTourViewModelTest {
         assertEquals(rynek, viewModel.stateFlow.value.currentStop)
         assertEquals(barbakan, viewModel.stateFlow.value.nextStop)
 
-        history.value = history.value + RoutePositionHistory(sessionId = 7, lat = 50.0655, lng = 19.9418)
+        history.value =
+            history.value + RoutePositionHistory(sessionId = 7, lat = 50.0655, lng = 19.9418)
         advanceUntilIdle()
 
         assertEquals(barbakan, viewModel.stateFlow.value.currentStop)

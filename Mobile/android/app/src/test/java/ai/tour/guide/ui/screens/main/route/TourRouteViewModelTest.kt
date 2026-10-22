@@ -12,8 +12,8 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.coVerify
 import io.mockk.every
-import io.mockk.verify
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -61,7 +61,9 @@ class TourRouteViewModelTest {
 
         every { routeAudioService.isPlayingFlow } returns MutableStateFlow(false)
         every { routeAudioService.playbackStateFlow } returns MutableStateFlow(RoutePlaybackState())
-        every { routeAudioService.navigationStateFlow } returns MutableStateFlow(RouteNavigationState())
+        every { routeAudioService.navigationStateFlow } returns MutableStateFlow(
+            RouteNavigationState()
+        )
         every { routeService.currentSessionIdFlow } returns MutableStateFlow(null)
         every { appEventBus.eventsFlow } returns MutableSharedFlow()
         every { appDatabase.routeStopDao() } returns routeStopDao

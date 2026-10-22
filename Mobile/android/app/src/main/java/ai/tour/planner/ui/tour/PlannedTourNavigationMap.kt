@@ -19,8 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -137,7 +137,10 @@ private fun fitStops(navigationView: NavigationView, stops: List<SavedStop>) {
     navigationView.getMapAsync { map ->
         navigationView.post {
             val update = if (stops.size == 1) {
-                CameraUpdateFactory.newLatLngZoom(LatLng(stops[0].lat, stops[0].lng), SINGLE_STOP_ZOOM)
+                CameraUpdateFactory.newLatLngZoom(
+                    LatLng(stops[0].lat, stops[0].lng),
+                    SINGLE_STOP_ZOOM
+                )
             } else {
                 val bounds = LatLngBounds.builder().apply {
                     stops.forEach { include(LatLng(it.lat, it.lng)) }

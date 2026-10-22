@@ -116,7 +116,10 @@ class OnboardingPreferencesStepViewModelTest {
         viewModel.onMultipleOptionToggled("genre", "jazz")
         advanceUntilIdle()
 
-        assertEquals(setOf("jazz"), viewModel.viewStateFlow.value.data.selectedMultipleOptions["genre"])
+        assertEquals(
+            setOf("jazz"),
+            viewModel.viewStateFlow.value.data.selectedMultipleOptions["genre"]
+        )
     }
 
     @Test
@@ -125,7 +128,10 @@ class OnboardingPreferencesStepViewModelTest {
         viewModel.onMultipleOptionToggled("genre", "jazz")
         advanceUntilIdle()
 
-        assertEquals(emptySet<String>(), viewModel.viewStateFlow.value.data.selectedMultipleOptions["genre"])
+        assertEquals(
+            emptySet<String>(),
+            viewModel.viewStateFlow.value.data.selectedMultipleOptions["genre"]
+        )
     }
 
     @Test

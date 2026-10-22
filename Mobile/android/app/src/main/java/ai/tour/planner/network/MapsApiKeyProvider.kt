@@ -47,7 +47,10 @@ class MapsApiKeyProvider(private val context: Context) {
             }
         } else {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures
+            packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.GET_SIGNATURES
+            ).signatures
         }
         signatures?.firstOrNull()?.toByteArray()?.let { bytes ->
             MessageDigest.getInstance("SHA-1").digest(bytes).joinToString("") { "%02X".format(it) }

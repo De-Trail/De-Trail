@@ -12,7 +12,7 @@ import org.koin.plugin.module.dsl.startKoin
 class TourGuideApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        
+
         startKoin<TourGuideApplication> {
             androidLogger()
             androidContext(this@TourGuideApplication)

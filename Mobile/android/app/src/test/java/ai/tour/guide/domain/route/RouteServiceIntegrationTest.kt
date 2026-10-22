@@ -105,26 +105,32 @@ class RouteServiceIntegrationTest {
     }
 
     @Test
-    fun `narration_transcript WS event creates RouteStop with narration text in database`() = runTest {
-        val sessionSlot = slot<suspend (ServerEvent.SessionUpdated) -> Unit>()
-        every { wsClient.onSessionUpdated(capture(sessionSlot)) } just Runs
-        val transcriptSlot = slot<suspend (NarrationResponseDto) -> Unit>()
-        every { wsClient.onNarrationTranscript(capture(transcriptSlot)) } just Runs
+    fun `narration_transcript WS event creates RouteStop with narration text in database`() =
+        runTest {
+            val sessionSlot = slot<suspend (ServerEvent.SessionUpdated) -> Unit>()
+            every { wsClient.onSessionUpdated(capture(sessionSlot)) } just Runs
+            val transcriptSlot = slot<suspend (NarrationResponseDto) -> Unit>()
+            every { wsClient.onNarrationTranscript(capture(transcriptSlot)) } just Runs
 
-        service.onStart()
-        sessionSlot.captured.invoke(ServerEvent.SessionUpdated("sess-1"))
-        transcriptSlot.captured.invoke(
-            NarrationResponseDto(
-                type = "narration_transcript",
-                narrationId = "narr-1",
-                transcript = listOf(NarrationTranscriptChunkDto(chunkId = 1, text = "Hello World"))
+            service.onStart()
+            sessionSlot.captured.invoke(ServerEvent.SessionUpdated("sess-1"))
+            transcriptSlot.captured.invoke(
+                NarrationResponseDto(
+                    type = "narration_transcript",
+                    narrationId = "narr-1",
+                    transcript = listOf(
+                        NarrationTranscriptChunkDto(
+                            chunkId = 1,
+                            text = "Hello World"
+                        )
+                    )
+                )
             )
-        )
 
-        val stop = db.routeStopDao().getByServerId("narr-1")
-        assertNotNull(stop)
-        assertEquals("Hello World", stop!!.narrationString)
-    }
+            val stop = db.routeStopDao().getByServerId("narr-1")
+            assertNotNull(stop)
+            assertEquals("Hello World", stop!!.narrationString)
+        }
 
     @Test
     fun `pois WS event inserts RoutePOIs into database`() = runTest {
@@ -140,8 +146,20 @@ class RouteServiceIntegrationTest {
                 type = "pois",
                 narrationId = "narr-2",
                 data = listOf(
-                    ReceivedRoutePOI(name = "Tower", desc = "Old tower", lat = 1.0, lng = 2.0, photos = listOf("url1")),
-                    ReceivedRoutePOI(name = "Museum", desc = "Art museum", lat = 3.0, lng = 4.0, photos = emptyList())
+                    ReceivedRoutePOI(
+                        name = "Tower",
+                        desc = "Old tower",
+                        lat = 1.0,
+                        lng = 2.0,
+                        photos = listOf("url1")
+                    ),
+                    ReceivedRoutePOI(
+                        name = "Museum",
+                        desc = "Art museum",
+                        lat = 3.0,
+                        lng = 4.0,
+                        photos = emptyList()
+                    )
                 )
             )
         )

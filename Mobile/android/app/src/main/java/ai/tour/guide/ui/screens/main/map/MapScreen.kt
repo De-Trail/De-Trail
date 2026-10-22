@@ -171,7 +171,8 @@ private fun TourGoogleMap(
                 Marker(
                     state = markerState,
                     title = poi.title ?: stringResource(R.string.map_visited_stop_title_default),
-                    snippet = poi.snippet ?: stringResource(R.string.map_visited_stop_snippet_default)
+                    snippet = poi.snippet
+                        ?: stringResource(R.string.map_visited_stop_snippet_default)
                 )
             }
         }

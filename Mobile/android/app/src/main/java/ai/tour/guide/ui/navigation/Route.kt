@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 
 sealed interface Route : NavKey {
     interface OpensOnTop
+
     @Serializable
     data object Dashboard : Route, NavKey
 

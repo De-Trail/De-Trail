@@ -134,7 +134,8 @@ class PlannedTourViewModel(
                     .map { history -> history.map { GeoPoint(it.lat, it.lng) } }
             }
         }
-        val stops = _state.map { state -> state.stops.map { GeoPoint(it.lat, it.lng) } }.distinctUntilChanged()
+        val stops = _state.map { state -> state.stops.map { GeoPoint(it.lat, it.lng) } }
+            .distinctUntilChanged()
 
         combine(stops, positions) { stopPoints, positionPoints -> stopPoints to positionPoints }
             .collect { (stopPoints, positionPoints) ->

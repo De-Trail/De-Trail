@@ -97,19 +97,20 @@ class OnboardingPreferenceRepositoryTest {
     }
 
     @Test
-    fun `fetchPreferencesIfEmpty does not fetch when flow is not empty and lang unchanged`() = runTest {
-        val json = Json.encodeToString(
-            OnboardingPreferencesResponseDto(items = listOf(OnboardingPreferencesDto(key = "pref1")))
-        )
-        var callCount = 0
-        val repository = OnboardingPreferenceRepository(createMockClient(json) { callCount++ })
+    fun `fetchPreferencesIfEmpty does not fetch when flow is not empty and lang unchanged`() =
+        runTest {
+            val json = Json.encodeToString(
+                OnboardingPreferencesResponseDto(items = listOf(OnboardingPreferencesDto(key = "pref1")))
+            )
+            var callCount = 0
+            val repository = OnboardingPreferenceRepository(createMockClient(json) { callCount++ })
 
-        repository.fetchPreferencesIfEmpty()
-        assertEquals(1, callCount)
+            repository.fetchPreferencesIfEmpty()
+            assertEquals(1, callCount)
 
-        repository.fetchPreferencesIfEmpty()
-        assertEquals(1, callCount)
-    }
+            repository.fetchPreferencesIfEmpty()
+            assertEquals(1, callCount)
+        }
 
     @Test
     fun `fetchPreferencesIfEmpty refetches when device language changes`() = runTest {
@@ -139,7 +140,8 @@ class OnboardingPreferenceRepositoryTest {
         Locale.setDefault(Locale.forLanguageTag("pl"))
         val json = Json.encodeToString(OnboardingPreferencesResponseDto())
         var capturedUrl = ""
-        val repository = OnboardingPreferenceRepository(createMockClient(json) { url -> capturedUrl = url })
+        val repository =
+            OnboardingPreferenceRepository(createMockClient(json) { url -> capturedUrl = url })
 
         repository.fetchPreferencesIfEmpty()
 

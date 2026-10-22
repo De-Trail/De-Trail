@@ -11,7 +11,7 @@ data class SaveAppSettingsRequestDto(
 
     val pitch: Int? = null,
 
-   val speed: Int? = null,
+    val speed: Int? = null,
 
     @SerialName("detail_level")
     val detailLevel: AppSettingsDetailLevelType? = null,

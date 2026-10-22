@@ -6,16 +6,20 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val dotEnv: Map<String, String> = providers.fileContents(rootProject.layout.projectDirectory.file(".env"))
-    .asText.orNull
-    ?.lines()
-    ?.map { it.trim() }
-    ?.filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("=") }
-    ?.associate { it.substringBefore("=").trim() to it.substringAfter("=").trim().removeSurrounding("\"") }
-    .orEmpty()
+val dotEnv: Map<String, String> =
+    providers.fileContents(rootProject.layout.projectDirectory.file(".env"))
+        .asText.orNull
+        ?.lines()
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("=") }
+        ?.associate {
+            it.substringBefore("=").trim() to it.substringAfter("=").trim().removeSurrounding("\"")
+        }
+        .orEmpty()
 
-val mapsApiKey: String? = (dotEnv["MAPS_API_KEY"] ?: providers.environmentVariable("MAPS_API_KEY").orNull)
-    ?.takeIf { it.isNotBlank() }
+val mapsApiKey: String? =
+    (dotEnv["MAPS_API_KEY"] ?: providers.environmentVariable("MAPS_API_KEY").orNull)
+        ?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "ai.tour.guide"

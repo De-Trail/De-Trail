@@ -7,7 +7,6 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.decodeFromString
 
 @Entity(
     tableName = "pois",

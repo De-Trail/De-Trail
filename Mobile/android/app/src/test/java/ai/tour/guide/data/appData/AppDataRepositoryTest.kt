@@ -95,11 +95,12 @@ class AppDataRepositoryTest {
     }
 
     @Test
-    fun `shouldRefreshBearerToken returns true when token missing and onboarding complete`() = runTest {
-        repository.updateOnboardingCompleted(true)
+    fun `shouldRefreshBearerToken returns true when token missing and onboarding complete`() =
+        runTest {
+            repository.updateOnboardingCompleted(true)
 
-        assertTrue(repository.shouldRefreshBearerToken())
-    }
+            assertTrue(repository.shouldRefreshBearerToken())
+        }
 
     @Test
     fun `shouldRefreshBearerToken returns false when bearer token is already set`() = runTest {

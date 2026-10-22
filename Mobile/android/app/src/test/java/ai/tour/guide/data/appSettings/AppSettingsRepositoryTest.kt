@@ -40,7 +40,10 @@ class AppSettingsRepositoryTest {
             respond(
                 content = jsonResponse,
                 status = status,
-                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                headers = headersOf(
+                    HttpHeaders.ContentType,
+                    ContentType.Application.Json.toString()
+                )
             )
         }
         val httpClient = HttpClient(mockEngine) {
@@ -74,7 +77,8 @@ class AppSettingsRepositoryTest {
     fun `fetchSettingsIfEmpty skips API call when cache is already populated`() = runTest {
         val response = AppSettingsResponseDto(language = "en")
         var callCount = 0
-        val repository = AppSettingsRepository(createMockClient(Json.encodeToString(response)) { callCount++ })
+        val repository =
+            AppSettingsRepository(createMockClient(Json.encodeToString(response)) { callCount++ })
 
         repository.fetchSettingsIfEmpty()
         assertEquals(1, callCount)

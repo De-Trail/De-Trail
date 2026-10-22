@@ -42,7 +42,11 @@ fun PlannedTourScreen(
     routeId: Int,
     modifier: Modifier = Modifier,
     backStack: NavBackStack<NavKey>? = null,
-    viewModel: PlannedTourViewModel = koinViewModel(key = "planned_tour_$routeId") { parametersOf(routeId) }
+    viewModel: PlannedTourViewModel = koinViewModel(key = "planned_tour_$routeId") {
+        parametersOf(
+            routeId
+        )
+    }
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
     val isPlaying by viewModel.isPlayingFlow.collectAsStateWithLifecycle()
@@ -57,7 +61,10 @@ fun PlannedTourScreen(
         if (playbackState.durationMs <= 0L) {
             0f
         } else {
-            (playbackState.positionMs.toFloat() / playbackState.durationMs.toFloat()).coerceIn(0f, 1f)
+            (playbackState.positionMs.toFloat() / playbackState.durationMs.toFloat()).coerceIn(
+                0f,
+                1f
+            )
         }
     }
 
@@ -159,7 +166,11 @@ private fun StopsOverview(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             OverviewRow(
-                label = stringResource(R.string.planned_tour_current_stop, currentIndex + 1, stopsCount),
+                label = stringResource(
+                    R.string.planned_tour_current_stop,
+                    currentIndex + 1,
+                    stopsCount
+                ),
                 value = currentStop.name,
                 emphasized = true
             )

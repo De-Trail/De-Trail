@@ -22,8 +22,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -47,7 +47,10 @@ class AppSettingsServiceTest {
             respond(
                 content = Json.encodeToString(EmptyAPIResponse()),
                 status = status,
-                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                headers = headersOf(
+                    HttpHeaders.ContentType,
+                    ContentType.Application.Json.toString()
+                )
             )
         }
         val httpClient = HttpClient(mockEngine) {
@@ -68,7 +71,8 @@ class AppSettingsServiceTest {
         val appDataRepository = mockk<AppDataRepository>(relaxed = true)
         every { appDataRepository.appThemeFlow } returns flowOf(localTheme)
 
-        val service = AppSettingsService(repository, appDataRepository, createApiClient(apiStatus, onRequest))
+        val service =
+            AppSettingsService(repository, appDataRepository, createApiClient(apiStatus, onRequest))
         return Triple(service, repository, appDataRepository)
     }
 
@@ -81,7 +85,10 @@ class AppSettingsServiceTest {
     @Test
     fun `fetchSettingsIfEmpty merges local DARK theme into returned AppSettingsState`() = runTest {
         val serverResponse = AppSettingsResponseDto(language = "pl", pitch = 60, speed = 8)
-        val (service) = createService(serverResponse = serverResponse, localTheme = AppSettingsAppThemeType.DARK)
+        val (service) = createService(
+            serverResponse = serverResponse,
+            localTheme = AppSettingsAppThemeType.DARK
+        )
 
         val state = service.fetchSettingsIfEmpty()
 
@@ -110,13 +117,15 @@ class AppSettingsServiceTest {
         var requestBody = ""
         val (service) = createService(onRequest = { requestBody = it })
 
-        service.saveSettings(AppSettingsState(
-            language = "pl",
-            pitch = 60f,
-            speed = 8f,
-            detailLevel = AppSettingsDetailLevelType.HIGH,
-            autoPlay = false
-        ))
+        service.saveSettings(
+            AppSettingsState(
+                language = "pl",
+                pitch = 60f,
+                speed = 8f,
+                detailLevel = AppSettingsDetailLevelType.HIGH,
+                autoPlay = false
+            )
+        )
 
         assertTrue(requestBody.contains("\"language\":\"pl\""))
         assertTrue(requestBody.contains("\"pitch\":60"))

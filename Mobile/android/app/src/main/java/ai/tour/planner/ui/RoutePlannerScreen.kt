@@ -15,16 +15,15 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,11 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -103,7 +100,8 @@ fun RoutePlannerScreen(
                 }
 
                 RoutePlannerEvent.PlanSaveFailed ->
-                    Toast.makeText(context, R.string.route_planner_save_failed, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.route_planner_save_failed, Toast.LENGTH_SHORT)
+                        .show()
             }
         }
     }
@@ -125,7 +123,8 @@ fun RoutePlannerScreen(
     }
 
     var sheetValue by rememberSaveable { mutableStateOf(PlannerSheetValue.PARTIAL) }
-    val bodyVisibleState = remember { MutableTransitionState(sheetValue != PlannerSheetValue.COLLAPSED) }
+    val bodyVisibleState =
+        remember { MutableTransitionState(sheetValue != PlannerSheetValue.COLLAPSED) }
     bodyVisibleState.targetState = sheetValue != PlannerSheetValue.COLLAPSED
 
     BoxWithConstraints(
@@ -298,7 +297,10 @@ private fun MoveToInitialTarget(
     LaunchedEffect(target, isMapLoaded) {
         if (hasMoved || !isMapLoaded || target == null) return@LaunchedEffect
         cameraPositionState.move(
-            CameraUpdateFactory.newLatLngZoom(LatLng(target.lat, target.lng), PlannerMapConfig.LocationZoom)
+            CameraUpdateFactory.newLatLngZoom(
+                LatLng(target.lat, target.lng),
+                PlannerMapConfig.LocationZoom
+            )
         )
         hasMoved = true
     }

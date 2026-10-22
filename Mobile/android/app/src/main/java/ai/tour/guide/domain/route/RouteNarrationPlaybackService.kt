@@ -311,7 +311,10 @@ class RouteNarrationPlaybackService(
         }
     }
 
-    private fun advanceStopWhenRequestedChunkArrives(latestStopId: Int?, requestedAfterStopId: Int?) {
+    private fun advanceStopWhenRequestedChunkArrives(
+        latestStopId: Int?,
+        requestedAfterStopId: Int?
+    ) {
         if (latestStopId == null || requestedAfterStopId == null || latestStopId == requestedAfterStopId) {
             return
         }

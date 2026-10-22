@@ -130,7 +130,12 @@ private fun TripHistoryListItem(trip: TripHistoryItem, onClick: () -> Unit) {
         ListItem(
             modifier = Modifier.clickable(onClick = onClick),
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-            leadingContent = { Icon(imageVector = Icons.Outlined.Route, contentDescription = null) },
+            leadingContent = {
+                Icon(
+                    imageVector = Icons.Outlined.Route,
+                    contentDescription = null
+                )
+            },
             headlineContent = {
                 Text(
                     text = trip.title ?: stringResource(R.string.trip_history_item_default_title),

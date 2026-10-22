@@ -41,7 +41,8 @@ class AuthServiceIntegrationTest {
 
     @Test
     fun `login success persists access token and refresh token to DataStore`() = runTest {
-        val tokenResponse = TokenResponseDto(accessToken = "access-token", refreshToken = "refresh-token")
+        val tokenResponse =
+            TokenResponseDto(accessToken = "access-token", refreshToken = "refresh-token")
         val service = AuthService(
             apiClient = createApiClient(Json.encodeToString(tokenResponse)),
             appDataRepository = appDataRepository
@@ -72,7 +73,8 @@ class AuthServiceIntegrationTest {
 
     @Test
     fun `register success persists access token and refresh token to DataStore`() = runTest {
-        val tokenResponse = TokenResponseDto(accessToken = "new-access", refreshToken = "new-refresh")
+        val tokenResponse =
+            TokenResponseDto(accessToken = "new-access", refreshToken = "new-refresh")
         val service = AuthService(
             apiClient = createApiClient(Json.encodeToString(tokenResponse)),
             appDataRepository = appDataRepository
@@ -93,7 +95,10 @@ class AuthServiceIntegrationTest {
             respond(
                 content = jsonResponse,
                 status = status,
-                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                headers = headersOf(
+                    HttpHeaders.ContentType,
+                    ContentType.Application.Json.toString()
+                )
             )
         }
         val httpClient = HttpClient(mockEngine) {

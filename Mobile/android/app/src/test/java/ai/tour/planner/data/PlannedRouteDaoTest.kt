@@ -41,7 +41,13 @@ class PlannedRouteDaoTest {
             PlannedRouteEntity(name = "Kraków", distanceMeters = 2500),
             listOf(
                 PlannedRouteStopEntity(position = 1, name = "Rynek", lat = 50.06, lng = 19.94),
-                PlannedRouteStopEntity(position = 0, name = "Wawel", lat = 50.05, lng = 19.93, description = "Castle")
+                PlannedRouteStopEntity(
+                    position = 0,
+                    name = "Wawel",
+                    lat = 50.05,
+                    lng = 19.93,
+                    description = "Castle"
+                )
             )
         ).toInt()
 

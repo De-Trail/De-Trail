@@ -94,7 +94,10 @@ class AppSettingsViewModelTest {
     fun `updateDetailLevel updates state`() = runTest {
         viewModel.updateDetailLevel(AppSettingsDetailLevelType.HIGH)
         advanceUntilIdle()
-        assertEquals(AppSettingsDetailLevelType.HIGH, viewModel.viewStateFlow.value.data.detailLevel)
+        assertEquals(
+            AppSettingsDetailLevelType.HIGH,
+            viewModel.viewStateFlow.value.data.detailLevel
+        )
     }
 
     @Test

@@ -168,8 +168,20 @@ class MapViewModelTest {
         )
 
         val stopsList = listOf(
-            RouteStopDto(stopId = 1, title = "ValidStopTitle", snippet = "ValidStopSnippet", latitude = 50.0, longitude = 20.0),
-            RouteStopDto(stopId = 2, title = "InvalidStopTitle", snippet = "InvalidStopSnippet", latitude = null, longitude = null)
+            RouteStopDto(
+                stopId = 1,
+                title = "ValidStopTitle",
+                snippet = "ValidStopSnippet",
+                latitude = 50.0,
+                longitude = 20.0
+            ),
+            RouteStopDto(
+                stopId = 2,
+                title = "InvalidStopTitle",
+                snippet = "InvalidStopSnippet",
+                latitude = null,
+                longitude = null
+            )
         )
 
         every { historyDao.getHistoryForSession(sessionId) } returns flowOf(historyList)

@@ -97,36 +97,47 @@ class TourRouteSummaryViewModelTest {
     }
 
     @Test
-    fun `buildSummaryState freezes duration and nullifies activeStopId when session is ended`() = runTest {
-        val serverSessionId = "server123"
-        val sessionId = 1
+    fun `buildSummaryState freezes duration and nullifies activeStopId when session is ended`() =
+        runTest {
+            val serverSessionId = "server123"
+            val sessionId = 1
 
-        val mockSession = RouteSession(id = sessionId, serverSessionId = serverSessionId, createdAt = 10000L, endedAt = 70000L)
+            val mockSession = RouteSession(
+                id = sessionId,
+                serverSessionId = serverSessionId,
+                createdAt = 10000L,
+                endedAt = 70000L
+            )
 
-        val sessionFlow = MutableStateFlow<RouteSession?>(mockSession)
-        every { sessionDao.getLatestSessionFlow() } returns sessionFlow
+            val sessionFlow = MutableStateFlow<RouteSession?>(mockSession)
+            every { sessionDao.getLatestSessionFlow() } returns sessionFlow
 
-        every { historyDao.getHistoryForSession(sessionId) } returns flowOf(emptyList())
-        every { stopDao.getStopMarkersForSession(sessionId) } returns flowOf(emptyList())
+            every { historyDao.getHistoryForSession(sessionId) } returns flowOf(emptyList())
+            every { stopDao.getStopMarkersForSession(sessionId) } returns flowOf(emptyList())
 
-        every { stopDao.getLatestStopIdForServerSession(serverSessionId) } returns flowOf(5)
+            every { stopDao.getLatestStopIdForServerSession(serverSessionId) } returns flowOf(5)
 
-        viewModel.onStart()
-        advanceUntilIdle()
+            viewModel.onStart()
+            advanceUntilIdle()
 
-        val state = viewModel.viewStateFlow.value.data
+            val state = viewModel.viewStateFlow.value.data
 
-        assertEquals("1 min", state.durationText)
+            assertEquals("1 min", state.durationText)
 
-        assertNull(state.activeStopId)
-    }
+            assertNull(state.activeStopId)
+        }
 
     @Test
     fun `buildSummaryState calculates running duration when session is ongoing`() = runTest {
         val sessionId = 1
         val fiveMinutesAgo = System.currentTimeMillis() - (5 * 60000)
 
-        val mockSession = RouteSession(id = sessionId, serverSessionId = "server123", createdAt = fiveMinutesAgo, endedAt = null)
+        val mockSession = RouteSession(
+            id = sessionId,
+            serverSessionId = "server123",
+            createdAt = fiveMinutesAgo,
+            endedAt = null
+        )
 
         val sessionFlow = MutableStateFlow<RouteSession?>(mockSession)
         every { sessionDao.getLatestSessionFlow() } returns sessionFlow

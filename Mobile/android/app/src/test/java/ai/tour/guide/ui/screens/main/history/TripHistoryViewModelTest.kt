@@ -63,7 +63,13 @@ class TripHistoryViewModelTest {
         val start = 1_700_000_000_000L
         every { sessionDao.getSessionHistoryFlow() } returns flowOf(
             listOf(
-                RouteSessionHistoryDto(2, start + 86_400_000, start + 86_400_000 + 30 * 60_000, 3, "Wawel"),
+                RouteSessionHistoryDto(
+                    2,
+                    start + 86_400_000,
+                    start + 86_400_000 + 30 * 60_000,
+                    3,
+                    "Wawel"
+                ),
                 RouteSessionHistoryDto(1, start, start + 90 * 60_000, 2, null)
             )
         )

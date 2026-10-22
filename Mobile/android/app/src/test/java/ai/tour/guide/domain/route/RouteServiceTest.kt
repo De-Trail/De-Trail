@@ -65,16 +65,17 @@ class RouteServiceTest {
     }
 
     @Test
-    fun `sendLastKnownLocation sends lat-lng payload via wsClient when location is available`() = runTest {
-        val location = mockk<Location>()
-        every { location.latitude } returns 51.5
-        every { location.longitude } returns -0.1
-        coEvery { locationService.getLastKnownLocation() } returns location
+    fun `sendLastKnownLocation sends lat-lng payload via wsClient when location is available`() =
+        runTest {
+            val location = mockk<Location>()
+            every { location.latitude } returns 51.5
+            every { location.longitude } returns -0.1
+            coEvery { locationService.getLastKnownLocation() } returns location
 
-        service.sendLastKnownLocation()
+            service.sendLastKnownLocation()
 
-        coVerify(exactly = 1) { wsClient.send(any()) }
-    }
+            coVerify(exactly = 1) { wsClient.send(any()) }
+        }
 
     @Test
     fun `sendLastKnownLocation does not call wsClient when location is null`() = runTest {
@@ -132,13 +133,14 @@ class RouteServiceTest {
     }
 
     @Test
-    fun `onStart does not call locationService startTracking when permission is not granted`() = runTest {
-        every { locationService.hasLocationPermission() } returns false
+    fun `onStart does not call locationService startTracking when permission is not granted`() =
+        runTest {
+            every { locationService.hasLocationPermission() } returns false
 
-        service.onStart()
+            service.onStart()
 
-        verify(exactly = 0) { locationService.startTracking() }
-    }
+            verify(exactly = 0) { locationService.startTracking() }
+        }
 
     @Test
     fun `onStart calls wsClient connect`() = runTest {

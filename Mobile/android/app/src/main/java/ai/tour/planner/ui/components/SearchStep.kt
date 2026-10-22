@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Close
@@ -39,7 +40,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 
 private enum class SearchPane { LOADING, HINT, EMPTY, RESULTS }
@@ -95,7 +95,9 @@ fun SearchStep(
             targetState = pane,
             modifier = Modifier.weight(1f, fill = fillHeight),
             transitionSpec = {
-                (fadeIn(tween(PaneFadeMillis, delayMillis = PaneFadeMillis)) togetherWith fadeOut(tween(PaneFadeMillis)))
+                (fadeIn(tween(PaneFadeMillis, delayMillis = PaneFadeMillis)) togetherWith fadeOut(
+                    tween(PaneFadeMillis)
+                ))
                     .using(SizeTransform(clip = false) { _, _ -> snap() })
             },
             contentAlignment = Alignment.TopStart,
@@ -104,10 +106,16 @@ fun SearchStep(
             when (currentPane) {
                 SearchPane.LOADING -> LoadingRow(stringResource(R.string.route_planner_searching))
                 SearchPane.HINT ->
-                    PlannerHint(Icons.Outlined.TravelExplore, stringResource(R.string.route_planner_search_hint))
+                    PlannerHint(
+                        Icons.Outlined.TravelExplore,
+                        stringResource(R.string.route_planner_search_hint)
+                    )
 
                 SearchPane.EMPTY ->
-                    PlannerHint(Icons.Outlined.SearchOff, stringResource(R.string.route_planner_no_results))
+                    PlannerHint(
+                        Icons.Outlined.SearchOff,
+                        stringResource(R.string.route_planner_no_results)
+                    )
 
                 SearchPane.RESULTS -> LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(state.searchResults, key = { "${it.key}-${it.name}" }) { place ->

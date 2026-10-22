@@ -144,14 +144,18 @@ private fun LocationPermissionRequiredModal(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = if (hasPermission) stringResource(R.string.location_services_disabled_title) else stringResource(R.string.location_permission_required_title),
+                    text = if (hasPermission) stringResource(R.string.location_services_disabled_title) else stringResource(
+                        R.string.location_permission_required_title
+                    ),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(top = 24.dp)
                 )
                 Text(
-                    text = if (hasPermission) stringResource(R.string.location_services_disabled_body) else stringResource(R.string.location_permission_required_body),
+                    text = if (hasPermission) stringResource(R.string.location_services_disabled_body) else stringResource(
+                        R.string.location_permission_required_body
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -172,7 +176,11 @@ private fun LocationPermissionRequiredModal(
                         .padding(top = 8.dp)
                         .fillMaxWidth()
                 ) {
-                    Text(text = if (hasPermission) stringResource(R.string.location_services_enable_button) else stringResource(R.string.location_permission_settings_button))
+                    Text(
+                        text = if (hasPermission) stringResource(R.string.location_services_enable_button) else stringResource(
+                            R.string.location_permission_settings_button
+                        )
+                    )
                 }
             }
         }
@@ -187,11 +195,12 @@ private fun Context.hasLocationPermission(): Boolean {
 }
 
 private fun Context.isLocationEnabled(): Boolean {
-    val locationManager = getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+    val locationManager =
+        getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
     return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
         locationManager.isLocationEnabled
     } else {
         locationManager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ||
-        locationManager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
+                locationManager.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
     }
 }

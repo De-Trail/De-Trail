@@ -47,7 +47,12 @@ fun PlanNameStep(
                 .testTag("route_planner_name_input"),
             label = { Text(stringResource(R.string.route_planner_name_label)) },
             placeholder = { Text(stringResource(R.string.route_planner_name_placeholder)) },
-            leadingIcon = { Icon(imageVector = Icons.Outlined.EditRoad, contentDescription = null) },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Outlined.EditRoad,
+                    contentDescription = null
+                )
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,

@@ -90,7 +90,11 @@ fun SingleSummarySection(
                     modifier = Modifier.size(32.dp),
                     tint = MaterialTheme.colorScheme.onPrimary
                 )
-                Text(text = sectionName, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmallEmphasized)
+                Text(
+                    text = sectionName,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    style = MaterialTheme.typography.labelSmallEmphasized
+                )
             }
         }
         Text(

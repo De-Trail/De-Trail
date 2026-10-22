@@ -259,7 +259,14 @@ class RoutePlannerViewModel(
         } catch (e: SecurityException) {
             null
         } ?: return
-        dispatch(PlannerAction.CameraTargetResolved(GeoPoint(location.latitude, location.longitude)))
+        dispatch(
+            PlannerAction.CameraTargetResolved(
+                GeoPoint(
+                    location.latitude,
+                    location.longitude
+                )
+            )
+        )
     }
 
     override fun onCleared() {

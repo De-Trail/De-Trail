@@ -55,7 +55,7 @@ fun OnboardingAnimation(modifier: Modifier = Modifier) {
             LottieAnimation(
                 composition = composition,
                 progress = { progress },
-                modifier =Modifier
+                modifier = Modifier
                     .scale(scale = 3.5F)
             )
         }

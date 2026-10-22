@@ -107,7 +107,13 @@ class PlannerSocket(
         val type = message["type"]?.jsonPrimitive?.content
         val detail = message["detail"]?.jsonPrimitive?.content
         when {
-            type == SESSION_START -> sendJson(buildJsonObject { put("type", START_PLANNING) }.toString())
+            type == SESSION_START -> sendJson(buildJsonObject {
+                put(
+                    "type",
+                    START_PLANNING
+                )
+            }.toString())
+
             type == PLANNING_STARTED -> _events.emit(PlannerSocketEvent.Ready)
             type == POIS -> {
                 val pois = plannerJson.decodeFromJsonElement<PlannerPoisMessage>(message)

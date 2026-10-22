@@ -49,14 +49,15 @@ class PlannedRoutesViewModelTest {
     }
 
     @Test
-    fun `starts loading and shows an empty list when nothing is planned`() = runTest(testDispatcher) {
-        assertTrue(viewModel.stateFlow.value.isLoading)
-        backgroundScope.launch { viewModel.stateFlow.collect {} }
-        advanceUntilIdle()
+    fun `starts loading and shows an empty list when nothing is planned`() =
+        runTest(testDispatcher) {
+            assertTrue(viewModel.stateFlow.value.isLoading)
+            backgroundScope.launch { viewModel.stateFlow.collect {} }
+            advanceUntilIdle()
 
-        assertFalse(viewModel.stateFlow.value.isLoading)
-        assertTrue(viewModel.stateFlow.value.routes.isEmpty())
-    }
+            assertFalse(viewModel.stateFlow.value.isLoading)
+            assertTrue(viewModel.stateFlow.value.routes.isEmpty())
+        }
 
     @Test
     fun `maps summaries to list items and follows database updates`() = runTest(testDispatcher) {
@@ -76,7 +77,8 @@ class PlannedRoutesViewModelTest {
         assertEquals("Wawel", routes[0].firstStopName)
         assertEquals("Rynek", routes[0].lastStopName)
 
-        summaries.value = summaries.value.take(1) + PlannedRouteSummary(3, "No distance", 1L, null, 1, "X", "X")
+        summaries.value =
+            summaries.value.take(1) + PlannedRouteSummary(3, "No distance", 1L, null, 1, "X", "X")
         advanceUntilIdle()
         assertEquals(listOf(2, 3), viewModel.stateFlow.value.routes.map { it.routeId })
         assertNull(viewModel.stateFlow.value.routes[1].distanceText)

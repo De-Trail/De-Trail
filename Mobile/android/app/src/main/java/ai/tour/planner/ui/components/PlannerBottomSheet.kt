@@ -17,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -61,7 +60,10 @@ fun PlannerBottomSheet(
             .then(
                 if (animateSize) {
                     Modifier.animateContentSize(
-                        animationSpec = tween(durationMillis = SheetAnimationMillis, easing = FastOutSlowInEasing),
+                        animationSpec = tween(
+                            durationMillis = SheetAnimationMillis,
+                            easing = FastOutSlowInEasing
+                        ),
                         alignment = Alignment.BottomCenter
                     )
                 } else {

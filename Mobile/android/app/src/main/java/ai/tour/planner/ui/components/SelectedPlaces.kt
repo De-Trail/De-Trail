@@ -13,8 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.WrongLocation
 import androidx.compose.material3.AssistChip
@@ -90,7 +90,11 @@ fun SelectedPlacesSheet(
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text(
-                        text = pluralStringResource(R.plurals.route_planner_stops_count, stops.size, stops.size),
+                        text = pluralStringResource(
+                            R.plurals.route_planner_stops_count,
+                            stops.size,
+                            stops.size
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -129,7 +133,10 @@ fun SelectedPlacesSheet(
                         stops,
                         key = { index, stop -> "$index-${stop.name}-${stop.lat}-${stop.lng}" }
                     ) { index, stop ->
-                        SelectedPlaceItem(index = index, stop = stop, onRemove = { onRemove(index) })
+                        SelectedPlaceItem(
+                            index = index,
+                            stop = stop,
+                            onRemove = { onRemove(index) })
                     }
                 }
             }

@@ -103,14 +103,23 @@ fun PlannedRoutesScreen(
 private fun PlannedRouteCard(route: PlannedRouteItem, onClick: () -> Unit) {
     val details = listOfNotNull(
         route.dateText,
-        pluralStringResource(R.plurals.route_planner_stops_count, route.stopsCount, route.stopsCount),
+        pluralStringResource(
+            R.plurals.route_planner_stops_count,
+            route.stopsCount,
+            route.stopsCount
+        ),
         route.distanceText
     ).joinToString(" · ")
-    val endpoints = if (route.firstStopName != null && route.lastStopName != null && route.stopsCount > 1) {
-        stringResource(R.string.planned_routes_endpoints, route.firstStopName, route.lastStopName)
-    } else {
-        route.firstStopName
-    }
+    val endpoints =
+        if (route.firstStopName != null && route.lastStopName != null && route.stopsCount > 1) {
+            stringResource(
+                R.string.planned_routes_endpoints,
+                route.firstStopName,
+                route.lastStopName
+            )
+        } else {
+            route.firstStopName
+        }
 
     Card(
         modifier = Modifier
@@ -120,7 +129,12 @@ private fun PlannedRouteCard(route: PlannedRouteItem, onClick: () -> Unit) {
         ListItem(
             modifier = Modifier.clickable(onClick = onClick),
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-            leadingContent = { Icon(imageVector = Icons.Outlined.Directions, contentDescription = null) },
+            leadingContent = {
+                Icon(
+                    imageVector = Icons.Outlined.Directions,
+                    contentDescription = null
+                )
+            },
             overlineContent = endpoints?.let {
                 { Text(text = it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },

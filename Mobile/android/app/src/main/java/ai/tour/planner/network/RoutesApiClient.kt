@@ -40,7 +40,9 @@ class RoutesApiClient(
             WalkingRoute(
                 distanceMeters = route.distanceMeters,
                 path = route.polyline?.encodedPolyline
-                    ?.let { encoded -> PolyUtil.decode(encoded).map { GeoPoint(it.latitude, it.longitude) } }
+                    ?.let { encoded ->
+                        PolyUtil.decode(encoded).map { GeoPoint(it.latitude, it.longitude) }
+                    }
                     .orEmpty()
             )
         } catch (e: CancellationException) {

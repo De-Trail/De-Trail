@@ -34,7 +34,13 @@ fun PlannerListRow(
             Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         supportingContent = if (showSubtitle) {
-            { Text(text = subtitle.orEmpty(), maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis) }
+            {
+                Text(
+                    text = subtitle.orEmpty(),
+                    maxLines = subtitleMaxLines,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         } else {
             null
         },

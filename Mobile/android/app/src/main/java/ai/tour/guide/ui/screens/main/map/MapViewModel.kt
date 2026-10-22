@@ -43,7 +43,14 @@ class MapViewModel(
         viewModelScope.launch {
             try {
                 locationService.getLastKnownLocation()?.let { location ->
-                    updateData { copy(lastKnownLocation = LatLng(location.latitude, location.longitude)) }
+                    updateData {
+                        copy(
+                            lastKnownLocation = LatLng(
+                                location.latitude,
+                                location.longitude
+                            )
+                        )
+                    }
                 }
             } catch (e: SecurityException) {
                 Log.e("MapViewModel", "Failed to get last known location. missing permission: $e")
@@ -60,7 +67,8 @@ class MapViewModel(
                     return@collectLatest
                 }
 
-                val session = sessionDao.getSessionByServerId(serverSessionId) ?: return@collectLatest
+                val session =
+                    sessionDao.getSessionByServerId(serverSessionId) ?: return@collectLatest
 
                 combine(
                     historyDao.getHistoryForSession(session.id),

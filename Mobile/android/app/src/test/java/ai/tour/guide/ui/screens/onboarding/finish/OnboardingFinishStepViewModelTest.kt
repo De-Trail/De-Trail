@@ -37,7 +37,7 @@ class OnboardingFinishStepViewModelTest {
     fun `onFinishClicked updates repository and state`() = runTest {
         viewModel.onFinishClicked()
         advanceUntilIdle()
-        
+
         assertTrue(viewModel.completedStateFlow.value)
         coVerify { appDataRepository.updateOnboardingCompleted(true) }
     }

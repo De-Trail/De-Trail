@@ -71,7 +71,10 @@ class AppDataRepository(private val context: Context) {
 
         if (refreshToken.isNullOrEmpty()) {
             clearSessionData()
-            Log.e("AppDataRepository", "Trying to refresh bearer token with a null or empty refresh token")
+            Log.e(
+                "AppDataRepository",
+                "Trying to refresh bearer token with a null or empty refresh token"
+            )
             return ""
         }
         return refreshToken

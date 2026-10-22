@@ -26,7 +26,8 @@ interface RouteSessionDao {
     @Query("SELECT * FROM sessions WHERE id = :sessionId")
     fun getSessionByIdFlow(sessionId: Int): Flow<RouteSession?>
 
-    @Query("""
+    @Query(
+        """
         SELECT
             s.id AS sessionId,
             s.created_at AS createdAt,
@@ -36,7 +37,8 @@ interface RouteSessionDao {
         FROM sessions s
         WHERE EXISTS(SELECT 1 FROM stops WHERE session_id = s.id)
         ORDER BY s.created_at DESC
-    """)
+    """
+    )
     fun getSessionHistoryFlow(): Flow<List<RouteSessionHistoryDto>>
 
     @Query("SELECT * FROM sessions WHERE server_session_id = :serverId LIMIT 1")
