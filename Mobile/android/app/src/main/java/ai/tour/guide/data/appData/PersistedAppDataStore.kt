@@ -7,6 +7,5 @@ import kotlinx.serialization.Serializable
 data class PersistedAppData(
     val onboardingCompleted: Boolean = false,
     val refreshToken: String? = null,
-    // App theme must be stored locally
     val appTheme: AppSettingsAppThemeType = AppSettingsAppThemeType.SYSTEM
 )

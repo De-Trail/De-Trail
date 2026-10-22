@@ -34,11 +34,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Integration tests for RouteService that use a real in-memory Room database.
- * WS callbacks are captured from the mocked WSClient and invoked directly,
- * verifying that service logic correctly persists data to the real DB.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)

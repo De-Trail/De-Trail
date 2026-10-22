@@ -11,7 +11,7 @@ DEFAULT_POI_SEEN_PREFIX = str(os.getenv("POI_SEEN_PREFIX", "poi:seen:"))
 DEFAULT_POI_SEEN_TTL = int(os.getenv("POI_SEEN_TTL", "7200"))
 
 
-@dataclass(frozen=True) # immutable
+@dataclass(frozen=True)
 class RedisWorkerConfig:
 
     stream_key: str = DEFAULT_STREAM_KEY

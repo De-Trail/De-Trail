@@ -32,10 +32,6 @@ class MinioImageStorage:
             self.client.make_bucket(self.bucket)
 
     def _ensure_public_read_policy(self):
-        """
-        Sets a bucket policy to allow public read access to all objects in the bucket.
-        TODO: In production, consider more restrictive policies and proper authentication instead of public access.
-        """
         policy = {
             "Version": "2012-10-17",
             "Statement": [

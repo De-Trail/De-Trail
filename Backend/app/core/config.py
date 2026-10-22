@@ -2,7 +2,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
-    # JWT
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 9999
@@ -10,11 +9,9 @@ class Settings(BaseSettings):
 
     MAX_REFRESH_TOKENS_PER_USER: int = 1
 
-#     #Google
     GOOGLE_CLIENT_ID: str
     GOOGLE_PLACES_API_KEY: str = ""
 
-    # Keycloak SSO
     KEYCLOAK_SERVER_URL: str = "http://localhost:8080"
     KEYCLOAK_INTERNAL_URL: str = "http://keycloak:8080"
     KEYCLOAK_REALM: str = "tourguide"
@@ -23,35 +20,28 @@ class Settings(BaseSettings):
     KEYCLOAK_REDIRECT_URI: str = "http://localhost:8000/auth/keycloak/callback"
     FRONTEND_URL: str = "http://localhost:3000"
 
-    # CORS (comma-separated origins)
     CORS_ORIGINS: str = "http://localhost,http://localhost:80,http://localhost:5173,http://127.0.0.1,http://127.0.0.1:5173"
  
 
-#    # PostgreSQL (asyncpg)
     DATABASE_URL: str
 
 
-#     # Redis
     REDIS_URL: str
 
-    # TTS
-    TTS_PROVIDER: str = "edge"                    # "edge" or "google"
-    TTS_SPEAKER_WAV: str = ""                      # reserved for future use
+    TTS_PROVIDER: str = "edge"
+    TTS_SPEAKER_WAV: str = ""
     AUDIO_DIR: str = "audio_files"
     AUDIO_FILE_TTL_SECONDS: int = 3600
 
 
 
-    #Streaming
-    STREAM_TIMEOUT_SECONDS: int = 120  #TODO: do ustalenia na pozniej
-    AUDIO_TTL_SECONDS: int = 600  # 10 minutes — HLS temp dirs live this long
+    STREAM_TIMEOUT_SECONDS: int = 120
+    AUDIO_TTL_SECONDS: int = 600
     RESULT_TTL: int = 60
 
 
-    # Seed
     SEED_USER_PASSWORD: str = "Testpass1"
 
-    # Testing
     TEST_DATABASE_URL: str
 
 settings = Settings()

@@ -65,10 +65,8 @@ class RedisStreamWorker:
 
                 for entry_id, payload in entries:
                     try:
-                        # Validate correctness of the message
                         session_id, event = self.processor.validate(entry_id, payload)
 
-                        # Get Cached preferences for the session, if any
                         prefs_json = self.client.get(f"{self.config.pref_cache}{session_id}")
                         prefs = json.loads(prefs_json) if prefs_json else {}
                         logger.info("Validated stream event %s for session %s", entry_id, session_id)
@@ -76,7 +74,6 @@ class RedisStreamWorker:
                         prefs_event = self.processor.validate_prefs(prefs)
                         logger.info("Validated preferences event for session %s", session_id)
 
-                        # Process into narration and pois messages
                         session_id, narration_msg, pois_msg = self.processor.process(event, prefs_event)
 
                         if pois_msg:
@@ -87,7 +84,6 @@ class RedisStreamWorker:
                     except Exception:
                         logger.exception("Failed to process stream event %s; skipping", entry_id)
                     finally:
-                        # Always move stream cursor forward to avoid poison-message loops.
                         self.last_id = entry_id
             except KeyboardInterrupt:
                 logger.info("Stream worker stopped by user")

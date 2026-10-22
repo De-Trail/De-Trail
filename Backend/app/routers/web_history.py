@@ -95,7 +95,7 @@ async def get_dashboard(
             total_distance_km=round(total_distance_m / 1000, 2),
             total_duration_minutes=total_duration_s // 60,
         ),
-        recent_expeditions=[ #TODO: add limit later
+        recent_expeditions=[
             WebDashboardExpedition(
                 id=str(r.id),
                 name=r.name,

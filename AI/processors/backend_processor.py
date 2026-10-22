@@ -26,14 +26,9 @@ class BackendProcessor:
         )
 
     def _start_narration_pipeline(self, event: LocationEvent, preferences: PreferencesEvent):
-        """
-        Starts the narration pipeline for the given location event and user preferences.
-        """
 
-        # Validate Narration Settings
         narration_settings = self.narration_processor.validate(event, preferences)
 
-        # Generate Narration
         narration_msg, poi_msg = self.narration_processor.process(event.session_id, narration_settings)
 
         return narration_msg, poi_msg
@@ -41,9 +36,6 @@ class BackendProcessor:
 
 
     def process(self, event: LocationEvent, preferences: PreferencesEvent) -> tuple[str, NarrationMessage, PoisMessage]:
-        """
-        Returns session_id, narration_message, pois_message
-        """
         if not isinstance(event, LocationEvent) or not isinstance(preferences, PreferencesEvent):
             logger.warning("Invalid event or preferences type: %s, %s", type(event), type(preferences))
             raise ValueError("Expected LocationEvent and PreferencesEvent instances")
@@ -70,9 +62,6 @@ class BackendProcessor:
             return event.session_id, _model_to_json(narration), _model_to_json(poi)
 
     def validate(self, entry_id, payload, **kwargs):
-        """
-        Validates and return session_id, LocationEvent
-        """
         try:
             event = LocationEvent.model_validate(payload)
         except ValidationError as exc:
@@ -83,9 +72,6 @@ class BackendProcessor:
         return event.session_id, event
 
     def validate_prefs(self, prefs):
-        """
-        Validates Preferences and return PreferencesEvent
-        """
         if not prefs:
             logger.warning("No preferences found")
 

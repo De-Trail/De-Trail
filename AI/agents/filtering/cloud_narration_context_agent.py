@@ -9,9 +9,6 @@ logger = logging.getLogger(__name__)
 
 
 class CloudNarrationContextAgent:
-    """
-    Builds narration context for the cloud narrative model.
-    """
 
     def __init__(
         self,

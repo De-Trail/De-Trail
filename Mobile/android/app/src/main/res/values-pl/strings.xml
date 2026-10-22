@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">AiTourGuide</string>
 
-    <!-- Onboarding steps  -->
     <string name="onboarding_header_text_header">Hej!</string>
     <string name="onboarding_step1_header_text_body">Na początek spersonalizujemy twoje doświadczenie</string>
     <string name="onboarding_step1_get_started_btn_content">Zaczynajmy!</string>
@@ -43,7 +42,6 @@
     <string name="onboarding_step5_header_text_body">Konfiguracja zakończona pomyślnie!</string>
     <string name="onboarding_step5_get_started_btn_content">Przejdź do aplikacji</string>
 
-    <!-- Navigation  -->
     <string name="navigation_drawer_item_dashboard">Dashboard</string>
     <string name="navigation_drawer_header">Menu</string>
     <string name="navigation_drawer_item_profile">Profil</string>
@@ -56,11 +54,9 @@
     <string name="navigation_map_user_position_route_title">Mapa</string>
 
     <string name="navigation_route_dashboard_name">Dashboard</string>
-    <!-- Content descriptions  -->
     <string name="app_bar_hamburger_menu_content_description">Menu aplikacji</string>
     <string name="app_bar_map_icon_tour_content_description">Przejdź do mapy</string>
 
-    <!-- Screen content -->
     <string name="dashboard_header_text_content_part1">Jakie miejsca</string>
     <string name="dashboard_header_text_content_part2">odwiedzimy dzisiaj?</string>
     <string name="dashboard_main_section_header">Ostatnie odwiedzone miejsce</string>
@@ -133,7 +129,6 @@
     <string name="app_settings_account_section_body">Ustawienia konta</string>
     <string name="app_settings_account_section_cta">Przejdź do ustawień konta</string>
 
-    <!-- Component-specific -->
     <string name="audio_player_widget_header_text">Odtwarzacz</string>
     <string name="tour_summary_bottom_sheet_header_text">Przegląd trasy</string>
     <string name="tour_summary_bottom_sheet_places_section">Atrakcje</string>
@@ -145,10 +140,8 @@
     <string name="location_services_disabled_body">Aplikacja potrzebuje włączonych usług lokalizacji. Włącz je w ustawieniach urządzenia.</string>
     <string name="location_services_enable_button">Włącz usługi lokalizacji</string>
 
-    <!-- Validation errors -->
     <string name="validation_error_password_mismatch">Hasła są różne</string>
 
-    <!-- Misc messages -->
     <string name="settings_saved_success">Zapisano pomyślnie</string>
     <string name="map_visited_stop_title_default">Odwiedzone miejsce</string>
     <string name="map_visited_stop_snippet_default">Miejsce odwiedzone podczas podróży</string>

@@ -26,11 +26,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Integration tests for AuthService that use a real AppDataRepository (backed by DataStore).
- * These verify the full flow from HTTP response → DTO deserialization → DataStore persistence,
- * unlike unit tests which mock AppDataRepository.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class AuthServiceIntegrationTest {

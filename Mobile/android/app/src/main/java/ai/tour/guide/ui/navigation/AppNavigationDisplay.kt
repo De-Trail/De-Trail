@@ -54,7 +54,6 @@ fun AppNavigationDisplay(modifier: Modifier = Modifier, initialRoute: Route = Ro
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
         entryProvider = entryProvider {
-            // Dashboard
             entry<Route.Dashboard>(
                 metadata = NavDisplay.transitionSpec { EnterTransition.None togetherWith ExitTransition.None }
             ) {
@@ -141,7 +140,6 @@ fun AppNavigationDisplay(modifier: Modifier = Modifier, initialRoute: Route = Ro
                 ) { AccountSettingsScreen() }
             }
 
-            // Main navigation flow
             entry<Route.TourAudioPlayer> {
                 WithScreenTopBar(
                     backStack = backStack,
@@ -186,7 +184,6 @@ fun AppNavigationDisplay(modifier: Modifier = Modifier, initialRoute: Route = Ro
                 }
             }
 
-            // Onboarding
             entry<Route.OnboardingFinishStepScreen> {
                 OnboardingFinishStepScreen(
                     backStack = backStack

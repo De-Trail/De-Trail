@@ -114,7 +114,6 @@ class RouteNarrationPlaybackServiceTest {
 
     @Test
     fun `pauseNarration works before player is initialized`() = runTest {
-        // No playAudioFile called — player is null; pauseNarration must not crash
         service.pauseNarration()
         advanceUntilIdle()
 

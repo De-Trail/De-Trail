@@ -17,7 +17,6 @@ data class RouteSession(
     val endedAt: Long? = null
 )
 
-// TODO: Add repository
 fun RouteSession.toDto(): RouteSessionDto = RouteSessionDto(
     sessionId = this.id,
     serverSessionId = this.serverSessionId,

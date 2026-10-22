@@ -38,10 +38,8 @@ interface RouteStopDao {
     @Transaction
     suspend fun updateLocationTitleAndImage(stopId: Int, title: String, image: String?) {
         if (image.isNullOrBlank()) {
-            // Only update title if image is null or empty
             updateLocationTitle(stopId, title)
         } else {
-            // Update both title and image
             updateLocationTitleAndImageQuery(stopId, title, image)
         }
     }

@@ -32,7 +32,7 @@ async def handle_dashboard_ws(websocket: WebSocket, db: AsyncSession, redis) -> 
 
     try:
         raw = await websocket.receive_text()
-        data = json.loads(raw) # {"token": "...", "session_id": "..."} session_id is optional, only for reconnecting to an existing tour session
+        data = json.loads(raw)
         req = WsConnectRequest(**data)
         user_id = token_service.verify_access_token(req.token)
         incoming_session_id = req.session_id
@@ -127,7 +127,6 @@ async def handle_dashboard_ws(websocket: WebSocket, db: AsyncSession, redis) -> 
             await teardown_tour_session(redis, session_svc, session_id, pubsub)
 
 
-# same as before
 async def _try_reconnect(redis, user_id: str, session_id: str):
     session_svc = SessionService(redis)
     meta = await session_svc.get_meta(session_id)
@@ -260,8 +259,7 @@ async def _handle_worker(websocket: WebSocket, pubsub, state: dict, narration_cf
                 await websocket.send_text(msg.model_dump_json())
                 if state["mode"] == "tour" and state["route_id"]:
                     await _save_pois(state["route_id"], poi_list)
-            # elif data.type == "narration" and state["mode"] == "tour":
-            elif data.type == "narration": # Allow narration to play even in preview mode
+            elif data.type == "narration":
                 await _stream_narration(websocket, data.text or "", narration_cfg, data.narration_id or "", session_id)
             elif data.type == "error":
                 await websocket.send_text(
@@ -282,7 +280,6 @@ async def _grace_cleanup(session_id: str, route_id: str) -> None:
         session_svc = SessionService(redis)
         await teardown_tour_session(redis, session_svc, session_id, pubsub=None)
 
-#same as before
 async def _save_pois(route_id: str, poi_list: list) -> None:
     async with AsyncSessionLocal() as db:
         try:
@@ -302,7 +299,6 @@ async def _save_pois(route_id: str, poi_list: list) -> None:
             await db.rollback()
 
 
-#same as before
 async def _stream_narration(websocket: WebSocket, text: str, narration_cfg: dict, narration_id: str, session_id: str = "") -> None:
     chunks = chunk_text(text)
     if not chunks:
@@ -361,7 +357,6 @@ async def _stream_narration(websocket: WebSocket, text: str, narration_cfg: dict
 
 
 
-# same as before
 async def _save_location(db: AsyncSession, route_id: str, lat: float, lng: float) -> None:
     try:
         result = await db.execute(
@@ -395,7 +390,6 @@ async def _save_location(db: AsyncSession, route_id: str, lat: float, lng: float
     except Exception:
         await db.rollback()
 
-#same as before
 async def _finalize_route(db: AsyncSession, route_id: str) -> None:
     try:
         result = await db.execute(

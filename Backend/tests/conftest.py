@@ -18,7 +18,6 @@ TestSessionLocal = async_sessionmaker(test_engine, class_=AsyncSession, expire_o
 
 @pytest.fixture(scope="session", autouse=True)
 async def setup_database():
-    """Drop and recreate all tables once per test session."""
     if IS_E2E:
         yield
         return

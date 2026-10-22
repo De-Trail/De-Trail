@@ -63,7 +63,6 @@ fun MapScreen(
     val viewState by viewModel.viewStateFlow.collectAsStateWithLifecycle()
     val state = viewState.data
 
-    // Map properties
     var isMapLoaded by remember { mutableStateOf(false) }
     var hasInitiallyFocused by remember { mutableStateOf(false) }
     val cameraPositionState = rememberCameraPositionState {
@@ -78,7 +77,6 @@ fun MapScreen(
         compassEnabled = true
     )
 
-    // Permission launcher
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -151,7 +149,6 @@ private fun TourGoogleMap(
     ) {
         if (state.userPath.isNotEmpty()) {
 
-            // User path
             Polyline(
                 points = state.userPath,
                 clickable = false,
@@ -159,7 +156,6 @@ private fun TourGoogleMap(
                 width = MapConfig.PathWidth
             )
 
-            // Starting point
             Circle(
                 center = state.userPath.first(),
                 fillColor = MapConfig.StartPointFillColor,

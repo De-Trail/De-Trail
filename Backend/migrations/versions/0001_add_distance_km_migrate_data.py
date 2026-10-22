@@ -1,10 +1,3 @@
-"""add distance_km column and migrate data from distance_m
-
-Revision ID: 0001
-Revises:
-Create Date: 2026-05-31
-
-"""
 from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
@@ -16,10 +9,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # 1. Dodaj nową kolumnę distance_km (nullable, bo dane zostaną uzupełnione w kroku 2)
     op.add_column("routes", sa.Column("distance_km", sa.Float(), nullable=True))
 
-    # 2. Przepisz dane: przelicz distance_m → distance_km dla istniejących wierszy
     op.execute(
         """
         UPDATE routes
@@ -28,7 +19,6 @@ def upgrade() -> None:
         """
     )
 
-    # 3. Ustaw NOT NULL teraz gdy dane są uzupełnione, z domyślną wartością 0 dla wierszy bez distance_m
     op.execute("UPDATE routes SET distance_km = 0 WHERE distance_km IS NULL")
     op.alter_column("routes", "distance_km", nullable=False)
 

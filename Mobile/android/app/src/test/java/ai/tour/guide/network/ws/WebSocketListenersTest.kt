@@ -61,7 +61,6 @@ class WebSocketListenersTest {
         val listeners = WebSocketListeners()
         val payload = buildAudioPayload(1L, 2L, 1, byteArrayOf(9))
         listeners.handleAudioChunkReceived(payload)
-        // no assertion needed — must not throw
     }
 
     @Test

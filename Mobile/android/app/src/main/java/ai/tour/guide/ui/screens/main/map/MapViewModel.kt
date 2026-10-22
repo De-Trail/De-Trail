@@ -38,7 +38,7 @@ class MapViewModel(
         val hasPermission = locationService.hasLocationPermission()
         updateData { copy(isLocationPermissionGranted = hasPermission) }
 
-        if (!hasPermission) return //
+        if (!hasPermission) return
 
         viewModelScope.launch {
             try {
@@ -55,14 +55,14 @@ class MapViewModel(
         viewModelScope.launch {
             routeService.currentSessionIdFlow.collectLatest { serverSessionId ->
 
-                if (serverSessionId == null) { // No active session - clean map: path and stops
+                if (serverSessionId == null) {
                     updateData { copy(userPath = emptyList(), visitedStops = emptyList()) }
                     return@collectLatest
                 }
 
-                val session = sessionDao.getSessionByServerId(serverSessionId) ?: return@collectLatest // Invalid session (no session ID in database)
+                val session = sessionDao.getSessionByServerId(serverSessionId) ?: return@collectLatest
 
-                combine( // Synchronize two independent flows: HistoryFlow and StopMarkersFlow, to constantly update map
+                combine(
                     historyDao.getHistoryForSession(session.id),
                     stopDao.getStopMarkersForSession(session.id)
                 ) { history, markersData ->

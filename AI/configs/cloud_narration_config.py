@@ -1,16 +1,8 @@
-"""Cloud narration configuration settings."""
-
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class CloudFilteringSettings(BaseSettings):
-	"""
-	Configuration settings for cloud filtering prompt composition.
-
-	This class keeps cloud filtering lightweight: it does not configure an LLM,
-	only the prompt composition details used by CloudFilteringAgent.
-	"""
 
 	model_config = SettingsConfigDict(
 		env_prefix="CLOUD_FILTERING_",
@@ -25,12 +17,6 @@ class CloudFilteringSettings(BaseSettings):
 
 
 class CloudNarrativeSettings(BaseSettings):
-	"""
-	Configuration settings for the cloud narrative generation agent.
-
-	This class mirrors the existing Ollama-based narration settings, but keeps
-	the configuration focused on the CloudNarrativeAgent model parameters.
-	"""
 
 	model_config = SettingsConfigDict(
 		env_prefix="CLOUD_NARRATIVE_",

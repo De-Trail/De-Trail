@@ -4,19 +4,16 @@ from pydantic import BaseModel, EmailStr, Field
 
 
 
-# ----------------WORKER MESSAGE SCHEMA----------------
 class WorkerMessage(BaseModel):
     type: str
     data: Optional[Any] = None
     text: Optional[str] = None
     narration_id: Optional[str] = None
 
-# ----------------ERROR RESPONSE SCHEMA----------------
 class ErrorResponse(BaseModel):
     detail: str
 
 
-# ----------------AUTH SCHEMAS----------------
 class RegisterRequest(BaseModel): 
     email: EmailStr
     password: str
@@ -43,7 +40,6 @@ class KeycloakLoginResponse(BaseModel):
     login_url: str
 
 
-# ----------------ROUTE SCHEMAS----------------
 class Location(BaseModel):
     lat: float
     lng: float
@@ -59,7 +55,6 @@ class PlanningStartedMessage(BaseModel):
     session_id: str
 
 
-# ----------------ONBOARDING SCHEMAS----------------
 class OnboardingOption(BaseModel):
     key: str
     title: str
@@ -78,7 +73,6 @@ class OnboardingQuestion(BaseModel):
     type: Literal["single_choice", "multi_choice"]
     options: list[OnboardingOption] = []
 
-# ----------------ONBOARDING WRAPPED REQUEST----------------
 class OnboardingAnswersRequest(BaseModel):
     items: list[OnboardingAnswerRequest]
     detail: str | None = None
@@ -93,18 +87,15 @@ class OnboardingQuestionsResponse(BaseModel):
 
 
 
-# ----------------NARRATION SETTINGS SCHEMAS----------------
 class NarrationSettingsRequest(BaseModel):
     language: str
     pitch: int = Field(..., ge=0, le=100)
     speed: int = Field(..., ge=0, le=10)
-    # volume: int = Field(..., ge=0, le=100)
     detail_level: str
     auto_play: bool
 
 
 
-# ----------------USER SETTINGS SCHEMAS----------------
 class UpdateUserParamsRequest(BaseModel):
     name: str | None = None
     new_email: EmailStr | None = None
@@ -117,23 +108,19 @@ class AdminUpdateUserRequest(BaseModel):
     is_active: bool | None = None
 
 
-# ----------------SESSION SCHEMAS----------------
 class SessionMeta(BaseModel):
     user_id: str
     route_id: str
 
 
-# ----------------USER PARAMS RESPONSE SCHEMA----------------
 class UserParamsResponse(BaseModel):
     email: str
     name: str
 
-# ----------------PREFERENCES CACHE SCHEMA----------------
 class UserPreferencesCache(BaseModel):
     interests: list[str]
 
 
-# ----------------ROUTE STATS SCHEMAS----------------
 class RoutePoiResponse(BaseModel):
     id: str
     poi_id: str | None
@@ -157,7 +144,6 @@ class RouteStatsResponse(BaseModel):
     pois: list[RoutePoiResponse]
 
 
-# ----------------WEB HISTORY SCHEMAS----------------
 class AdminStatsResponse(BaseModel):
     active_users: int
     token_spent: int
@@ -226,12 +212,10 @@ class RouteHistoryResponse(BaseModel):
     routes: list[RouteHistoryItem]
 
 
-# ----------------DASHBOARD SCHEMAS----------------
 class DashboardJobResponse(BaseModel):
     session_id: str
 
 
-# ----------------POI DATA SCHEMA----------------
 class PoiData(BaseModel):
     name: str
     photos: list[str]
@@ -240,7 +224,6 @@ class PoiData(BaseModel):
     lng: float
 
 
-# ----------------WEBSOCKET MESSAGE SCHEMAS----------------
 class WsPreviewReadyMessage(BaseModel):
     type: Literal["session_start"] = "session_start"
     session_id: str
@@ -259,12 +242,10 @@ class PoisMessage(BaseModel):
     narration_id: Optional[str] = None
     data: list[PoiData]
 
-# ----------------WS CONNECT SCHEMA----------------
 class WsConnectRequest(BaseModel):
     token: str
     session_id: str | None = None
 
-# ----------------NARRATION SCHEMAS----------------
 class NarrationTranscriptChunk(BaseModel):
     chunk_id: int
     text: str
@@ -286,7 +267,6 @@ class NarrationDone(BaseModel):
     narration_id: str
 
 
-# ----------------REDIS LOCATION EVENT SCHEMA----------------
 class LocationEvent(BaseModel):
     session_id: str
     lat: float
@@ -300,7 +280,6 @@ class RoutePoints(BaseModel):
     points: list[Location]
 
 
-# ----------------PLANER SCHEMAS----------------
 class PlanerPoiInput(BaseModel):
     poi_id: str | None = None
     name: str | None = None

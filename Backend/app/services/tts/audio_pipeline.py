@@ -15,7 +15,7 @@ from app.services.tts.chunker import split as chunk_text
 
 @dataclass
 class SynthesisResult:
-    transcript: list[dict]  # [{text, start, end}]
+    transcript: list[dict]
     mp3_bytes: bytes
 
 

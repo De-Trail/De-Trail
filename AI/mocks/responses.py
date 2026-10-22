@@ -40,5 +40,5 @@ def mock_image_url(poi_name: str, filepath: str) -> str:
 
     storage_name = poi_name.replace(" ", "_").lower() + ".jpg"
 
-    result = storage.upload_bytes(storage_name, image_bytes)  # WARNING: switch to poi_id in production to avoid duplicates
+    result = storage.upload_bytes(storage_name, image_bytes)
     return result["image_url"]

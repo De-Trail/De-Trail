@@ -150,7 +150,6 @@ class RouteServiceTest {
     @Test
     fun `onStart sends bearer token payload via wsClient when token is available`() = runTest {
         every { appDataRepository.bearerTokenFlow } returns MutableStateFlow("my-token")
-        // Recreate service so it picks up the new stub for bearerTokenFlow
         service = RouteService(
             appDataRepository = appDataRepository,
             apiClient = apiClient,

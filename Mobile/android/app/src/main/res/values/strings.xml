@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">AiTourGuide</string>
 
-    <!-- Onboarding steps  -->
     <string name="onboarding_header_text_header">Hey!</string>
     <string name="onboarding_step1_header_text_body">First, let\'s personalize your experience</string>
     <string name="onboarding_step1_get_started_btn_content">Let\'s go!</string>
@@ -43,7 +42,6 @@
     <string name="onboarding_step5_header_text_body">Setup completed successfully!</string>
     <string name="onboarding_step5_get_started_btn_content">Go to the app</string>
 
-    <!-- Navigation  -->
     <string name="navigation_drawer_item_dashboard">Dashboard</string>
     <string name="navigation_drawer_header">Menu</string>
     <string name="navigation_drawer_item_profile">Profile</string>
@@ -56,11 +54,9 @@
     <string name="navigation_map_user_position_route_title">Map</string>
 
     <string name="navigation_route_dashboard_name">Dashboard</string>
-    <!-- Content descriptions  -->
     <string name="app_bar_hamburger_menu_content_description">App menu</string>
     <string name="app_bar_map_icon_tour_content_description">Go to map</string>
 
-    <!-- Screen content -->
     <string name="dashboard_header_text_content_part1">What places</string>
     <string name="dashboard_header_text_content_part2">shall we visit today?</string>
     <string name="dashboard_main_section_header">Last visited place</string>
@@ -133,7 +129,6 @@
     <string name="app_settings_account_section_body">Account settings</string>
     <string name="app_settings_account_section_cta">Go to account settings</string>
 
-    <!-- Component-specific -->
     <string name="audio_player_widget_header_text">Player</string>
     <string name="tour_summary_bottom_sheet_header_text">Route overview</string>
     <string name="tour_summary_bottom_sheet_places_section">Attractions</string>
@@ -145,10 +140,8 @@
     <string name="location_services_disabled_body">The app needs location services to be enabled. Please turn them on in your device settings.</string>
     <string name="location_services_enable_button">Enable location services</string>
 
-    <!-- Validation errors -->
     <string name="validation_error_password_mismatch">Passwords do not match</string>
 
-    <!-- Misc messages -->
     <string name="settings_saved_success">Saved successfully</string>
     <string name="map_visited_stop_title_default">Visited POI</string>
     <string name="map_visited_stop_snippet_default">POI visited during your trip</string>

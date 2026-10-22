@@ -97,15 +97,12 @@ class TourRouteSummaryViewModel(
         return playback.positionMs.toFloat() / playback.durationMs.toFloat()
     }
 
-    // TODO: Optimize
-    // Avoid checking each user position every time calculateTotalDistance is called
-    // Store user history on the server
     private fun calculateTotalDistance(history: List<RoutePositionHistory>): Double {
         if (history.size < 2) return 0.0
         var total = 0.0
         for (i in 0 until history.size - 1) {
             val results = FloatArray(1)
-            Location.distanceBetween( // Calculate distance in meters
+            Location.distanceBetween(
                 history[i].lat, history[i].lng,
                 history[i+1].lat, history[i+1].lng,
                 results

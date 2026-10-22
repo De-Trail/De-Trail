@@ -26,7 +26,7 @@ data class AppSettingsDto(
 fun AppSettingsDto.toState(): AppSettingsState {
     return AppSettingsState(
         appTheme = this.appTheme ?: AppSettingsAppThemeType.SYSTEM,
-        language = this.language ?: "en", // TODO: Get available narration languages (tags + names) from backend API
+        language = this.language ?: "en",
         pitch = this.pitch?.toFloat() ?: 50f,
         speed = this.speed?.toFloat() ?: 5f,
         detailLevel = this.detailLevel ?: AppSettingsDetailLevelType.MEDIUM,

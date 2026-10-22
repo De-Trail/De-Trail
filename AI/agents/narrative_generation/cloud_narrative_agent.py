@@ -46,8 +46,6 @@ class CloudNarrativeAgent:
                 thinking_level=thinking_level, **model_kwargs
             )
         except TypeError:
-            # Older langchain-google-genai versions don't accept thinking_level as a
-            # constructor arg; pass it through the underlying generation config instead.
             self.model = ChatGoogleGenerativeAI(
                 model_kwargs={"thinking_level": thinking_level}, **model_kwargs
             )

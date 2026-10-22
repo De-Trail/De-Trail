@@ -97,7 +97,6 @@ fun AppSettingsScreen(
                 )
             }
 
-            // Save button component
             SaveButton(
                 onClick = { viewModel.onSaveSettingsClicked() }
             )
@@ -133,7 +132,6 @@ fun GeneralAppSettingsSection(
                 options = themeOptions,
                 selectedIndex = currentTheme.ordinal,
                 onOptionSelected = { index ->
-                    // Get theme type based on index of enum's item
                     onThemeChanged(AppSettingsAppThemeType.entries[index])
                 }
             )
@@ -159,7 +157,6 @@ fun TTSSettingsSection(
         SettingItemWithTitle(
             title = stringResource(R.string.app_settings_narration_language_header)
         ) {
-            // TODO: Get available narration languages (tags + names) from backend API
             val languageCodes = listOf("pl", "en")
             val languageLabels = listOf(
                 stringResource(R.string.app_settings_narration_language_option_polish),

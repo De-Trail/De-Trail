@@ -134,28 +134,20 @@ class WebSocketListeners {
     }
 
     suspend fun handleAudioChunkReceived(data: ByteArray) {
-        // Server binary layout (big-endian):
-        // [0..15]  — session UUID (16 bytes)
-        // [16..19] — chunk ID (4 bytes, uint32 big-endian)
-        // [20..]   — audio payload
-        val headerLength = 16 + 4  // UUID + chunk ID
+        val headerLength = 16 + 4
 
         if (data.size <= headerLength) {
             return
         }
 
-        // ByteBuffer is big-endian by default, matching Python's struct.pack(">...")
         val buffer = ByteBuffer.wrap(data)
 
-        // 1. Extract session UUID (Bytes 0–15)
         val mostSigBits = buffer.long
         val leastSigBits = buffer.long
         val sessionId = UUID(mostSigBits, leastSigBits).toString()
 
-        // 2. Extract chunk ID (Bytes 16–19)
         val chunkId = buffer.int
 
-        // 3. Extract audio payload (Bytes 20+)
         val audioBytes = data.copyOfRange(headerLength, data.size)
 
         val payload = AudioChunkReceivedResponseDto(

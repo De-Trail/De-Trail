@@ -41,7 +41,6 @@ fun ProfilePreferencesScreen(
                 viewModel = viewModel
             )
 
-            // Save button component
             SaveButton(
                 onClick = { viewModel.onSavePreferencesClicked() }
             )

@@ -6,9 +6,6 @@ from storage.contracts import ImageStorage
 logger = logging.getLogger(__name__)
 
 class PhotoProcessor:
-    """
-    Class for handling photo generation and processing.
-    """
     def __init__(self, storage: ImageStorage, photo_path="utils/assets/default_photos"):
         self.photo_path = photo_path
         self.mapping = {
@@ -17,9 +14,7 @@ class PhotoProcessor:
             "landscape": "def_landscape.jpg",
             "default": "def_default.jpg",
         }
-        # Map OpenStreetMap categories to image types
         self.poi_category_to_image_type = {
-            # Buildings and structures
             "museum": "building",
             "castle": "building",
             "fort": "landscape",
@@ -27,9 +22,7 @@ class PhotoProcessor:
             "monument": "building",
             "memorial": "district",
             "artwork": "default",
-            # Natural/scenic
             "viewpoint": "landscape",
-            # General attractions
             "attraction": "district",
         }
         self.storage = storage
@@ -51,6 +44,6 @@ class PhotoProcessor:
 
         storage_name = image
 
-        result = self.storage.upload_bytes(storage_name, image_bytes)  # WARNING: swithc to poi_id in production to avoid duplicates
+        result = self.storage.upload_bytes(storage_name, image_bytes)
         return result["image_url"]
 

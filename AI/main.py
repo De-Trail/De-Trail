@@ -14,7 +14,6 @@ from processors.backend_processor import BackendProcessor
 from schemas import NarrationDetailLevel, NarrationLanguage, NarrationSettings
 
 if __name__ == "__main__":
-    # Logging config (debug)
     logging.basicConfig(
         level=logging.INFO,
         format='%(asctime)s [%(levelname)s] (%(funcName)s): %(message)s',

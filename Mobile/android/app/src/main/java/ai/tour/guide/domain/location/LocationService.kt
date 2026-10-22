@@ -71,7 +71,6 @@ class LocationService(private val context: Context, private val appDatabase: App
     ) {
         if (!hasLocationPermission()) return
 
-        // Seed cache immediately from GMS Last Location
         fusedLocationClient.lastLocation.addOnSuccessListener { cached ->
             if (cached != null) {
                 val current = _lastLocation.value

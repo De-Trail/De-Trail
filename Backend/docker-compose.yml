@@ -98,23 +98,6 @@ services:
       redis:
         condition: service_healthy
 
-  # kokoro-fastapi:
-  #     image: ghcr.io/remsky/kokoro-fastapi-cpu:latest 
-  #     ports:
-  #       - "8880:8880"
-  #  kokoro-fastapi:
-  #    image: ghcr.io/remsky/kokoro-fastapi-gpu:latest 
-  #    ports:
-  #      - "9000:8880"
-  #    environment:
-  #    depends_on:
-  #      - redis
-  #    deploy:
-  #      resources:
-  #        reservations:
-  #          devices:
-  #            - capabilities: [gpu]
-  #    runtime: nvidia
   keycloak:
     image: quay.io/keycloak/keycloak:26.2
     environment:

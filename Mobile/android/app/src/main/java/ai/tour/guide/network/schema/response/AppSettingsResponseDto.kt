@@ -24,10 +24,9 @@ data class AppSettingsResponseDto(
     override val detail: String? = null
 ) : IAPIResponseDto
 
-// AppSettingsResponseDto needs conversion to AppSettingsDto before further usage
 fun AppSettingsResponseDto.toDto(currentTheme: AppSettingsAppThemeType? = null): AppSettingsDto {
     return AppSettingsDto(
-        appTheme = currentTheme, // Added from local storage
+        appTheme = currentTheme,
         language = this.language,
         pitch = this.pitch,
         speed = this.speed,

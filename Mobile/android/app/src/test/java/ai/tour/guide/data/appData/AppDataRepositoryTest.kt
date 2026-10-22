@@ -26,7 +26,6 @@ class AppDataRepositoryTest {
     fun setUp() = runTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         repository = AppDataRepository(context)
-        // Ensure clean state per test because DataStore instance might be shared in JVM
         repository.clearSessionData()
     }
 

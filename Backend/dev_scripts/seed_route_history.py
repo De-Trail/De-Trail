@@ -8,16 +8,11 @@ from geoalchemy2.elements import WKTElement
 from app.core.database import AsyncSessionLocal
 from app.models.models import User, Route, RoutePoi
 
-# ==========================================
-# SEEDER CONFIGURATION
-# ==========================================
 
 TARGET_EMAIL = "user@user.pl"
 
-# Toggle this flag to generate a completely random route
 GENERATE_RANDOM_ROUTE = True
 
-# --- 1. MANUAL CONFIGURATION (Used if GENERATE_RANDOM_ROUTE is False) ---
 MANUAL_ROUTE_CONFIG = {
     "name": "Wrocław City Walk",
     "country": "Poland",
@@ -52,7 +47,6 @@ MANUAL_ROUTE_CONFIG = {
     ]
 }
 
-# --- 2. RANDOM CONFIGURATION (Used if GENERATE_RANDOM_ROUTE is True) ---
 RANDOM_ROUTE_CONFIG = {
     "base_lat": 51.10,
     "base_lng": 17.06,
@@ -60,9 +54,6 @@ RANDOM_ROUTE_CONFIG = {
 }
 
 
-# ==========================================
-# EXECUTION LOGIC
-# ==========================================
 
 def get_random_string(length=6):
     return ''.join(random.choices(string.ascii_letters + string.digits, k=length))
@@ -117,7 +108,6 @@ async def seed_history():
             print("[ERROR] A route must have at least 2 POIs to generate a valid path line.")
             return
 
-        # Generate WKT LINESTRING (Format: "LINESTRING(lng1 lat1, lng2 lat2, ...)")
         linestring_points = ", ".join([f"{p['lng']} {p['lat']}" for p in pois_data])
         linestring = f"LINESTRING({linestring_points})"
 
@@ -155,5 +145,3 @@ async def seed_history():
 if __name__ == "__main__":
     asyncio.run(seed_history())
 
-# Command to run inside docker:
-# docker exec -it ai_tour_guide-api-1 python -m dev_scripts.seed_route_history

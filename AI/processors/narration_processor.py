@@ -22,23 +22,6 @@ class NarrationProcessor:
         self.redis_client = redis_client
 
     def validate(self, location: LocationEvent, prefs: PreferencesEvent, **kwargs) -> NarrationSettings:
-        """
-        Validates and returns narration settings based on the location event and user preferences.
-        
-        Parses LocationEvent and PreferencesEvent into NarrationSettings, using default values
-        from NarrationDefaultsConfig when specific fields are not provided in the preferences.
-        
-        Args:
-            location: LocationEvent containing latitude and longitude
-            prefs: PreferencesEvent containing optional configuration fields
-            **kwargs: Additional optional arguments
-            
-        Returns:
-            NarrationSettings: Configured narration settings with location and preferences data
-            
-        Raises:
-            ValueError: If location or prefs are not the expected types
-        """
         narration_settings = self.message_mapper.build_narration_settings(
             location=location,
             prefs=prefs,
@@ -49,9 +32,6 @@ class NarrationProcessor:
         return narration_settings
 
     def _generate_photo(self, category: str, count: int):
-        """
-        Generates narration photo for a given point of interest (POI).
-        """
         if self.photo_processor:
             return self.photo_processor.generate(category, count)
         return None
@@ -68,9 +48,6 @@ class NarrationProcessor:
         return photo_urls
 
     def process(self, session_id, narration_settings: NarrationSettings, **kwargs):
-        """
-        Runs narration pipeline
-        """
         is_planning = not narration_settings.include_narration
         pipeline = self.pipeline_factory.create(
             narration_settings,

@@ -1,5 +1,4 @@
 services:
-  # === BACKEND ===
 
   api:
     build: ./Backend
@@ -87,13 +86,6 @@ services:
     depends_on:
       redis:
         condition: service_healthy
-    #deploy:
-    #  resources:
-    #    reservations:
-    #      devices:
-    #        - driver: nvidia
-    #          capabilities: [gpu]
-    #runtime: nvidia
 
   celery-beat:
     build: ./Backend
@@ -128,7 +120,6 @@ services:
       - "8080:8080"  
 
 
-# === AI ===
 
   minio:
     image: minio/minio:latest

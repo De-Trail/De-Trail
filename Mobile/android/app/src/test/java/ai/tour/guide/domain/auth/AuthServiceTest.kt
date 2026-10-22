@@ -138,9 +138,6 @@ class AuthServiceTest {
         assertNull(result)
     }
 
-    // signInWithGoogle cannot be covered by unit tests: CredentialManager.create() is a
-    // Kotlin companion factory that cannot be intercepted by mockkStatic, and the method
-    // requires the platform credential store. Covered by instrumented (androidTest) tests.
 
     private fun createApiClient(
         appDataRepository: AppDataRepository,

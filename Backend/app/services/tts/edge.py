@@ -23,19 +23,19 @@ def _voice_for_language(language: str) -> str:
 
 
 def _map_rate(value: int) -> str:
-    pct = value - 50 # Map 0-100 to -50% to +50% speed (50 = +0% normal)
+    pct = value - 50
     sign = "+" if pct >= 0 else ""
     return f"{sign}{pct}%"
 
 
 def _map_pitch(value: int) -> str:
-    hz = value - 50 # Map 0-100 to -50Hz to +50Hz (50 = +0Hz normal)
+    hz = value - 50
     sign = "+" if hz >= 0 else ""
     return f"{sign}{hz}Hz"
 
 
 def _map_volume(value: int) -> str:
-    pct = value - 50 # Map 0-100 to -50% to +50% volume (50 = +0% normal)
+    pct = value - 50
     sign = "+" if pct >= 0 else ""
     return f"{sign}{pct}%"
 
