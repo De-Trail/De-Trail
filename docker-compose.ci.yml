@@ -11,12 +11,6 @@ services:
       JWT_ACCESS_TOKEN_EXPIRE_MINUTES: 9999
       JWT_REFRESH_TOKEN_EXPIRE_DAYS: 99999
       GOOGLE_CLIENT_ID: test-google-client
-      KEYCLOAK_SERVER_URL: http://localhost:8080
-      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
-      KEYCLOAK_REALM: tourguide
-      KEYCLOAK_CLIENT_ID: web-client
-      KEYCLOAK_CLIENT_SECRET: web-secret
-      KEYCLOAK_REDIRECT_URI: http://localhost:8000/auth/keycloak/callback
       FRONTEND_URL: http://localhost:3000
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/test_db
       TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/test_db

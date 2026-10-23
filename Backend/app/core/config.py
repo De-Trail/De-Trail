@@ -13,12 +13,6 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str
     GOOGLE_PLACES_API_KEY: str = ""
 
-    KEYCLOAK_SERVER_URL: str = "http://localhost:8080"
-    KEYCLOAK_INTERNAL_URL: str = "http://keycloak:8080"
-    KEYCLOAK_REALM: str = "tourguide"
-    KEYCLOAK_CLIENT_ID: str = "web-client"
-    KEYCLOAK_CLIENT_SECRET: str = "web-secret"
-    KEYCLOAK_REDIRECT_URI: str = "http://localhost:8000/auth/keycloak/callback"
     FRONTEND_URL: str = "http://localhost:3000"
 
     CORS_ORIGINS: str = (

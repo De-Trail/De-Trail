@@ -42,10 +42,6 @@ class TokenResponse(BaseModel):
     refresh_token: str
 
 
-class KeycloakLoginResponse(BaseModel):
-    login_url: str
-
-
 class Location(BaseModel):
     lat: float
     lng: float
