@@ -1,97 +1,58 @@
-# AI service (dev)
+# TourGuide AI
 
-##  Status
+Obecny prototyp zbiera informacje o miejscach do wspólnego magazynu wiedzy. Kod wykonawczy jest w `narration/` i `integrations/`; notebook [tourguide_pipeline_prototype.ipynb](experiments/tourguide_pipeline_prototype.ipynb) uruchamia go i pokazuje wyniki.
 
-Serwis AI jest **mockowany** i **gotowy do podłączenia**. Pracuje z `location:events` (Redis Stream z backendu) i publikuje wyniki na kanał `tour:{session_id}`. Opis dokładnych schematów danych znajduje się w folderze `schemas`.
+## Obecny przepływ
 
-**Domyślnie nie wymaga Ollamy ani instalacji modeli LLM** — wystarczy skopiować `.env.example` i uruchomić `docker compose up`.
+```text
+GPS -> Nominatim -> LocationContext
+                    ├── WikimediaWorker -> źródła i chunki obszarowe
+                    └── TavilyResearchWorker -> ranking -> ekstrakcje -> jeden wsad LLM
+                                                              -> model + narzędzia geokodowania PLACE
+                                                     -> Place i chunki PLACE
+```
 
-## Jak to działa (aktualne)
+- `narration/location_discovery/` tworzy kontekst lokalizacji po reverse geocodingu.
+- `narration/research/` zawiera workery Wikimedia i Tavily oraz kontrakty klientów.
+- `narration/knowledge/` zawiera modele, rozstrzyganie tożsamości miejsca i wspólny magazyn w pamięci.
+- `integrations/` zawiera używane adaptery Nominatim, Wikimedia, Tavily i NVIDIA.
+- `workers/redis_narration/` zachowuje transport Redis i mapowanie komunikatów backendu. Tryb mock jest dostępny; nowy pipeline live nie jest jeszcze podłączony do workera.
+- `photos/` i MinIO pozostają przy transporcie oraz demonstracyjnym trybie mock.
 
-1. Worker czyta ze streamu `location:events` (wysyłane przez backend)
-2. Przetwarza event w trybie mock: generuje mockowane `pois` i `narration`
-3. Publikuje wynik na kanał Redis `tour:{session_id}` (frontend/backend je odbiera)
+`Place` przechowuje punkt reprezentacyjny oraz wszystkie pasujące wyniki geokodowania w `locations`, każdy ze źródłem i identyfikatorem. Chunki `PLACE` odwołują się do `place_id`; chunki obszarowe pozostają przypisane nazwą i miastem.
 
-**Nie trzeba nic zmieniać w `.env`** — domyślnie `AI_MOCK=true` i serwis pracuje bez Ollamy.
+Notebook używa teraz dwóch narzędzi dla modelu: `geocode_address(address, city, country)` zwraca potwierdzone punkty adresowe GUS, a `search_place(name, aliases, city, country)` łączy kandydatów z Wikipedii, Overture Places i Nominatim. Wyniki zachowują nazwę, typ, współrzędne, źródło i własny `candidate_id`. Model wybiera identyfikatory, a kod przyjmuje tylko punkty rzeczywiście zwrócone przez narzędzia oraz zgodne z miastem i krajem. Kilka wybranych punktów trafia do jednego `Place.locations`. Krótki zakres numerów z tekstu źródłowego, np. 14-16, może dać kilka punktów adresowych. Pusta lista wyników jest odróżniana od błędu usługi.
 
-## Uruchomienie (domyślny tryb mock, bez zmian)
+Notebook ma osobne `RESEARCH_MODEL_NAME` i `GEOCODING_MODEL_NAME` w pierwszej komórce. Domyślne ustawienia modelu geokodowania są w `narration/research/config/geocoding_model_config.py`, a limity wywołań narzędzi i liczby punktów w `narration/knowledge/place_location_config.py`.
+
+Na końcu notebooka jest osobny eksperyment `UnifiedTavilyGlmExperiment`. Korzysta z tekstów już zebranych przez Tavily i przekazuje je w pierwszym żądaniu do GLM wraz z dwoma narzędziami geokodowania. Model może zażądać wyszukania wielu miejsc w jednej odpowiedzi, a po otrzymaniu wyników zwraca pełne chunki oraz identyfikatory wybranych punktów. Wynik trafia do oddzielnego store, więc można go porównać z obecnym przebiegiem bez mieszania danych. Pomiar eksperymentu obejmuje GLM i geokodery; nie obejmuje ponownie wyszukiwania i ekstrakcji Tavily. Limity eksperymentu są w `narration/research/config/unified_research_config.py`.
+Krótka próba live tool calling na GLM przez NVIDIA API zakończyła się timeoutem po 180 s; kolejna z `clear_thinking=true` po 60 s. Obsługa narzędzi jest zadeklarowana przez dostawcę, ale wydajność tego wariantu pozostaje niepotwierdzona.
+
+Poprzedni `PlaceLocationResolver` pozostaje dostępny jako alternatywny tryb workera. W nim Nominatim wymaga zgodności nazwy, miasta i kraju; spośród zgodnych punktów reprezentant jest wybierany według nazwy, a następnie odległości.
+
+Worker Tavily zbiera do dwóch udanych ekstrakcji w maksymalnie czterech próbach, łączy ich tekst i wywołuje model raz. Model tworzy samodzielne, parafrazowane chunki dla rozpoznanych miejsc i obszarów. Dosłowny cytat nie jest wymagany. Każdy chunk ma `source_ids` i `source_urls` wszystkich stron użytych we wsadzie; są to URL-e wejściowe, nie indywidualne potwierdzenie każdego faktu. Każde źródło zachowuje swój tekst wejściowy w `evidence_text` do diagnostyki. Miejsca poza bieżącą okolicą mogą trafić do store; chunk PLACE wymaga współrzędnych pasujących do nazwy i miasta.
+
+Model ekstrakcji zwraca też opcjonalne `address` dla każdego PLACE. PLACE bez miasta wskazanego przez model nie jest geokodowany na podstawie miasta bieżącego GPS. W trybie narzędziowym model może wywołać geokodowanie kilku adresów wskazanych w opisie miejsca. Punkt GUS ma `location_type="address"`, aby nie mylić adresu z tożsamością całego obiektu. Overture czyta dane tylko z obszaru wokół badanego GPS i pomija miejsca z innego miasta; dla nich pozostaje globalne wyszukiwanie Nominatim. Pierwsze zapytanie Overture pobiera wycinek danych i może potrwać dłużej. `overturemaps` jest zależnością z `requirements.txt`.
+
+Wyszukiwanie Tavily zbiera wyniki zapytań o osiedle, ulicę i miasto, deduplikuje URL-e i porządkuje je na podstawie tytułu oraz opisu wyniku. Wzmianki o bieżącej lokalizacji zwiększają priorytet, ale nie blokują zapisania odległego miejsca. Pusta ekstrakcja nie trafia do wsadu; worker próbuje kolejną stronę z rankingu. Przy braku współrzędnych diagnostyka podaje liczbę wyników Nominatim i reguły, które je odrzuciły.
+
+Adapter Tavily przed zastosowaniem limitu znaków usuwa wiersze złożone wyłącznie z linków Markdown oraz zamienia linki w zwykłych zdaniach na ich etykiety. Nie usuwa zwykłego tekstu menu ani komunikatów cookies bez składni linku; notebook pokazuje surowy i oczyszczony fragment, aby ocenić potrzebę dalszych reguł.
+
+Limity wyszukiwania, prób ekstrakcji, długości tekstu, liczby i długości chunków oraz wagi rankingu są w `narration/research/config/web_research_config.py`. Reguły dla modelu są w `narration/research/config/web_research_prompt.py`, parametry wywołania modelu w `research_model_config.py`, a limity klienta Tavily w `integrations/knowledge/tavily/config/tavily_config.py`.
+
+## Uruchomienie prototypu
+
+Zainstaluj zależności z `requirements.txt`, otwórz notebook i wpisz klucze w pierwszej komórce. Uruchom komórki od początku po zmianach kodu. Notebook korzysta z usług zewnętrznych i obecnie zapisuje dane wyłącznie w pamięci kernela.
+
+## Testy
+
+W środowisku Pythona z zależnościami projektu, z katalogu repozytorium:
 
 ```powershell
-Copy-Item .env.example .env
-docker compose up --build
+$env:PYTHONPATH = (Resolve-Path AI).Path
+python -m pytest AI/tests -q
 ```
 
-To wszystko. Worker podłączy się do Redisa, będzie czekać na `location:events` i publikować mock payload.
+## Transport Redis/Docker
 
-## Dostępne tryby
-
-- **`AI_MOCK=true`** (domyślnie) → mockowane `pois` + `narration`, bez Ollamy
-- **`AI_MOCK=false`** → live pipeline narracji (Nominatim + Overpass + Wikimedia + cloud LLM)
-
-## Przełączenie na live — opcjonalnie
-
-Jeśli chcesz później uruchomić pełny pipeline z LLM:
-
-1. Zmień w `.env`:
-
-```dotenv
-AI_MOCK=false
-NVIDIA_API_KEY=...
-```
-
-Opcjonalnie można ustawić:
-
-```dotenv
-WIKIMEDIA_USER_AGENT=AI-Tour-Guide/0.1 (contact: your-email@example.com)
-CLOUD_NARRATIVE_MODEL_NAME=meta/llama-3.3-70b-instruct
-CLOUD_NARRATIVE_REQUEST_TIMEOUT_SECONDS=30
-CLOUD_NARRATIVE_MAX_RETRIES=2
-CLOUD_NARRATIVE_RETRY_BACKOFF_SECONDS=2.0
-```
-
-2. Uruchom:
-
-```powershell
-docker compose up --build
-```
-
-Worker będzie czekać na `location:events`, uruchomi full pipeline (POI discovery → Wikimedia enrichment → filtering/context → cloud generation) i publikować rzeczywistą narrację.
-
-## Jak działa część AI (szczegóły)
-
-Poniżej krótki opis głównych kroków pipeline'u AI oraz ważne uwagi dotyczące zdjęć i generowania narracji:
-
-- Odbiór zdarzenia: worker czyta eventy z Redis Stream `location:events`. Event zawiera m.in. `session_id`, `lat`, `lng` i opcjonalnie flagi (np. `include_photos`).
-- Pobranie preferencji: przed generacją worker próbuje odczytać z Redisa klucz `preferences:{session_id}` (jeśli istnieje) i przekazać je dalej jako `UserPreferencesCache`.
-- Lokalizacja i POI: `LocationDiscoveryTask.get_location_details()` używa Nominatim (reverse geocoding) oraz Overpass (lub alternatywy), a następnie zwraca `LocationDiscoveryResult` z adresem oraz listą `PoiCandidate`.
-- Wybór POI: `PoiSelectionTask` ocenia listę POI przez scoring, który łączy odległość, kategorię oraz sygnały popularności (`wikipedia`, `wikidata`, `website`, `description`). Dzięki temu nie zawsze wygrywa najbliższy punkt; preferowane są obiekty bardziej rozpoznawalne i lepsze do narracji.
-- Enrichment i filtrowanie: `PoiEnrichmentTask` zbiera informacje o POI przez `WikimediaSearchClient`. Klient próbuje kolejno: tag `wikipedia` z OSM, tag `wikidata` z OSM, a potem wyszukiwanie w Wikipedia API po nazwie POI i lokalizacji. Jeśli Wikimedia nic nie zwróci, task buduje fallback context z metadanych OSM, żeby pipeline nadal mógł wygenerować ostrożną narrację.
-- Kontekst z Wikipedii: `WikimediaSearchClient` pobiera dłuższy extract z MediaWiki API (`prop=extracts`, plain text), limitowany domyślnie do ok. 2500 znaków. Krótkie `page/summary` jest używane tylko jako fallback, gdy dłuższy extract jest pusty albo niedostępny.
-- Generacja narracji: `CloudNarrativeAgent` generuje finalny tekst narracji przez NVIDIA/Cloud LLM. Wywołanie modelu ma timeout per próba oraz retry z backoffem, żeby chwilowe problemy serwera nie wieszały całego pipeline'u. W trybie mock zwracane są przykładowe teksty.
-- Zdjęcia (photos): na razie system używa zdjęć domyślnych przypisanych do kategorii POI (tzw. default photos). Oznacza to, że jeśli POI nie ma własnych zdjęć w zasobach projektu, zwracany jest obraz pasujący do kategorii (np. muzeum -> zdjęcie_muzeum.jpg). W przyszłości możliwe dodanie pobierania zdjęć z zasobów zewnętrznych lub generowania miniatur.
-- Publikacja: jeśli generacja powiodła się, worker publikuje dwa komunikaty na kanale Redis `tour:{session_id}`: jeden typu `pois` z listą POI oraz jeden typu `narration` z wygenerowanym tekstem (oraz ewentualnymi metadanymi i linkami do zdjęć).
-
-Ważne uwagi operacyjne:
-- Przy dużym obciążeniu publiczne endpointy Overpass mogą zwracać HTTP 429 lub timeouty — w takim przypadku warto rozważyć użycie alternatywnych usług (Google Places, własny Overpass dla regionu) lub cache'owanie wyników.
-- Wikimedia jest darmowym źródłem enrichmentu, ale wymaga sensownego `User-Agent`. Jeśli `WIKIMEDIA_USER_AGENT` nie jest ustawiony, aplikacja używa domyślnego `AI-Tour-Guide/0.1 (contact: unavailable)`.
-- DuckDuckGo searcher jest zachowany w repo jako niepodpięta klasa pomocnicza, ale domyślny live pipeline go nie używa.
-- Prefetch i cache: preferencje użytkownika są buforowane w Redisie pod kluczem `preferences:{session_id}` (format JSON z polem `interests: list[str]`). Dzięki temu dany session może mieć kontekst preferencji używany przy generacji.
-- Tryby pracy: w trybie `AI_MOCK=true` pipeline zwraca mockowane POI i narracje (szybkie do testów). W trybie `AI_MOCK=false` uruchamiany jest pełny flow z LLM i enrichmentiem Wikimedia.
-
-## Testowanie połączenia z Redisem
-
-Aby sprawdzić, czy worker prawidłowo odbiera wiadomości:
-
-```powershell
-# W jednym oknie terminala (subskrypcja na wynik)
-cd ..\..\Backend
-docker compose exec redis redis-cli SUBSCRIBE tour:test-session-1
-
-# W innym oknie (wysłanie testowego eventu)
-docker compose exec redis redis-cli XADD location:events "*" session_id test-session-1 lat 52.2297 lng 21.0122
-```
-
-Powinno pojawić się:
-- `{"type": "pois", "data": [...]}`
-- `{"type": "narration", "data": {...}}`
-
+`main.py` i `bootstrap.py` zachowują punkt wejścia workera Redis dla trybu mock. Przy `AI_MOCK=false` start zgłasza czytelny błąd, dopóki nowy pipeline nie zostanie połączony z transportem. Obrazy w `photos/` oraz adapter MinIO pozostały dla tego trybu. Stary pipeline oparty na Overpass, selekcji POI i bezpośrednim generowaniu narracji został usunięty.
