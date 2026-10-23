@@ -40,7 +40,7 @@ async def lifespan(app: FastAPI):
     await close_redis()
 
 
-app = FastAPI(lifespan=lifespan, title="AI Tour Guide API", version="1.0.0")
+app = FastAPI(lifespan=lifespan, title="De_Trail API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,

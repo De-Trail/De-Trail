@@ -154,7 +154,7 @@
 
     <string name="audio_player_preparing_tour_message">Preparing your tour...</string>
     <string name="audio_player_default_place_name">Narration</string>
-    <string name="audio_player_desc">AI Tour Guide</string>
+    <string name="audio_player_desc">De_Trail</string>
     <string name="audio_player_loading_next_stop">Loading next stop…</string>
     <string name="audio_player_loading_narration">Preparing narration…</string>
     <string name="navigation_drawer_item_trip_history">My trips</string>

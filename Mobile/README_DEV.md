@@ -1,4 +1,4 @@
-# ai.tour.guide Android app
+# De_Trail Android app
 
 ### Overview
 Android app built using following Android Jetpack libraries:
@@ -35,8 +35,8 @@ App was built with my attempt at MVVM and some sort of Clean architecture, as is
 - ViewModels have their dependencies (API client, repos, etc) injected to the primary constructor with DI
 
 
-### Main Source Code (`src/main/java/ai/tour/guide/`)
-#### `TourGuideApplication.kt`
+### Main Source Code (`src/main/java/de/trail/app/`)
+#### `DeTrailApplication.kt`
 Extends the `Application` class, used for global initialization.
 
 #### `activity/` Contains the host Activities
