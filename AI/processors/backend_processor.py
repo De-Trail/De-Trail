@@ -24,7 +24,7 @@ class BackendProcessor:
         self.is_mock = (
             is_mock
             if is_mock is not None
-            else os.getenv("AI_MOCK", False).lower() in ("true", "1", "t")
+            else os.getenv("AI_MOCK", "false").lower() in ("true", "1", "t")
         )
 
     def _start_narration_pipeline(
