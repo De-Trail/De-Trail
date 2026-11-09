@@ -6,7 +6,7 @@ services:
       - "8000:8000"
     volumes:
       - ./Backend:/app
-    env_file: ./.env
+    env_file: ./Backend/.env
     depends_on:
       db:
         condition: service_healthy
@@ -78,7 +78,7 @@ services:
   celery-worker:
     build: ./Backend
     command: celery -A app.core.celery_app worker -Q narrative -l info --concurrency 1
-    env_file: ./.env
+    env_file: ./Backend/.env
     volumes:
       - ./Backend:/app
       - tts_edge_cache:/root/.cache/edge-tts
@@ -90,7 +90,7 @@ services:
   celery-beat:
     build: ./Backend
     command: celery -A app.core.celery_app beat -l info
-    env_file: ./.env
+    env_file: ./Backend/.env
     volumes:
       - ./Backend:/app
     depends_on:
@@ -162,7 +162,7 @@ services:
   ai:
     build: ./AI
     container_name: ai-narration
-    env_file: ./.env
+    env_file: ./AI/.env
     depends_on:
       - minio
     environment:

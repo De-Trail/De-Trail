@@ -1,0 +1,620 @@
+{
+  "source_url": "https://docs.overturemaps.org/taxonomy/2026-09-23.0/taxonomy.csv",
+  "release": "2026-09-23.0",
+  "categories": {
+    "art_gallery": [
+      "arts_and_entertainment",
+      "arts_and_crafts_space",
+      "art_gallery"
+    ],
+    "street_art": [
+      "arts_and_entertainment",
+      "arts_and_crafts_space",
+      "street_art"
+    ],
+    "museum": [
+      "arts_and_entertainment",
+      "museum"
+    ],
+    "art_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "art_museum"
+    ],
+    "asian_art_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "art_museum",
+      "asian_art_museum"
+    ],
+    "cartooning_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "art_museum",
+      "cartooning_museum"
+    ],
+    "contemporary_art_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "art_museum",
+      "contemporary_art_museum"
+    ],
+    "costume_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "art_museum",
+      "costume_museum"
+    ],
+    "decorative_arts_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "art_museum",
+      "decorative_arts_museum"
+    ],
+    "design_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "art_museum",
+      "design_museum"
+    ],
+    "modern_art_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "art_museum",
+      "modern_art_museum"
+    ],
+    "photography_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "art_museum",
+      "photography_museum"
+    ],
+    "textile_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "art_museum",
+      "textile_museum"
+    ],
+    "aviation_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "aviation_museum"
+    ],
+    "childrens_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "childrens_museum"
+    ],
+    "history_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "history_museum"
+    ],
+    "civilization_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "history_museum",
+      "civilization_museum"
+    ],
+    "community_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "history_museum",
+      "community_museum"
+    ],
+    "military_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "military_museum"
+    ],
+    "national_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "national_museum"
+    ],
+    "science_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "science_museum"
+    ],
+    "computer_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "science_museum",
+      "computer_museum"
+    ],
+    "sports_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "sports_museum"
+    ],
+    "state_museum": [
+      "arts_and_entertainment",
+      "museum",
+      "state_museum"
+    ],
+    "theatre_venue": [
+      "arts_and_entertainment",
+      "performing_arts_venue",
+      "theatre_venue"
+    ],
+    "dinner_theater": [
+      "arts_and_entertainment",
+      "performing_arts_venue",
+      "theatre_venue",
+      "dinner_theater"
+    ],
+    "cultural_center": [
+      "cultural_and_historic",
+      "cultural_center"
+    ],
+    "historic_site": [
+      "cultural_and_historic",
+      "historic_site"
+    ],
+    "castle": [
+      "cultural_and_historic",
+      "historic_site",
+      "castle"
+    ],
+    "fort": [
+      "cultural_and_historic",
+      "historic_site",
+      "fort"
+    ],
+    "historic_mission": [
+      "cultural_and_historic",
+      "historic_site",
+      "historic_mission"
+    ],
+    "historic_tower": [
+      "cultural_and_historic",
+      "historic_site",
+      "historic_tower"
+    ],
+    "lighthouse": [
+      "cultural_and_historic",
+      "historic_site",
+      "lighthouse"
+    ],
+    "palace": [
+      "cultural_and_historic",
+      "historic_site",
+      "palace"
+    ],
+    "ruin": [
+      "cultural_and_historic",
+      "historic_site",
+      "ruin"
+    ],
+    "memorial_site": [
+      "cultural_and_historic",
+      "memorial_site"
+    ],
+    "cemetery": [
+      "cultural_and_historic",
+      "memorial_site",
+      "cemetery"
+    ],
+    "memorial_park": [
+      "cultural_and_historic",
+      "memorial_site",
+      "memorial_park"
+    ],
+    "monument": [
+      "cultural_and_historic",
+      "memorial_site",
+      "monument"
+    ],
+    "place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship"
+    ],
+    "buddhist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "buddhist_place_of_worship"
+    ],
+    "mahayana_buddhist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "buddhist_place_of_worship",
+      "mahayana_buddhist_place_of_worship"
+    ],
+    "nichiren_buddhist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "buddhist_place_of_worship",
+      "mahayana_buddhist_place_of_worship",
+      "nichiren_buddhist_place_of_worship"
+    ],
+    "pure_land_buddhist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "buddhist_place_of_worship",
+      "mahayana_buddhist_place_of_worship",
+      "pure_land_buddhist_place_of_worship"
+    ],
+    "zen_buddhist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "buddhist_place_of_worship",
+      "mahayana_buddhist_place_of_worship",
+      "zen_buddhist_place_of_worship"
+    ],
+    "theravada_buddhist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "buddhist_place_of_worship",
+      "theravada_buddhist_place_of_worship"
+    ],
+    "vajrayana_buddhist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "buddhist_place_of_worship",
+      "vajrayana_buddhist_place_of_worship"
+    ],
+    "christian_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship"
+    ],
+    "church_of_the_east_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "church_of_the_east_place_of_worship"
+    ],
+    "eastern_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "eastern_orthodox_place_of_worship"
+    ],
+    "antiochan_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "eastern_orthodox_place_of_worship",
+      "antiochan_orthodox_place_of_worship"
+    ],
+    "bulgarian_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "eastern_orthodox_place_of_worship",
+      "bulgarian_orthodox_place_of_worship"
+    ],
+    "georgian_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "eastern_orthodox_place_of_worship",
+      "georgian_orthodox_place_of_worship"
+    ],
+    "greek_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "eastern_orthodox_place_of_worship",
+      "greek_orthodox_place_of_worship"
+    ],
+    "romanian_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "eastern_orthodox_place_of_worship",
+      "romanian_orthodox_place_of_worship"
+    ],
+    "russian_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "eastern_orthodox_place_of_worship",
+      "russian_orthodox_place_of_worship"
+    ],
+    "serbian_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "eastern_orthodox_place_of_worship",
+      "serbian_orthodox_place_of_worship"
+    ],
+    "oriental_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "oriental_orthodox_place_of_worship"
+    ],
+    "armenian_apostolic_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "oriental_orthodox_place_of_worship",
+      "armenian_apostolic_place_of_worship"
+    ],
+    "coptic_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "oriental_orthodox_place_of_worship",
+      "coptic_orthodox_place_of_worship"
+    ],
+    "eritrean_orthodox_tewahedo_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "oriental_orthodox_place_of_worship",
+      "eritrean_orthodox_tewahedo_place_of_worship"
+    ],
+    "ethiopian_orthodox_tewahedo_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "oriental_orthodox_place_of_worship",
+      "ethiopian_orthodox_tewahedo_place_of_worship"
+    ],
+    "malankara_orthodox_syrian_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "oriental_orthodox_place_of_worship",
+      "malankara_orthodox_syrian_place_of_worship"
+    ],
+    "syriac_orthodox_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "oriental_orthodox_place_of_worship",
+      "syriac_orthodox_place_of_worship"
+    ],
+    "protestant_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "protestant_place_of_worship"
+    ],
+    "adventist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "protestant_place_of_worship",
+      "adventist_place_of_worship"
+    ],
+    "anabaptist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "protestant_place_of_worship",
+      "anabaptist_place_of_worship"
+    ],
+    "anglican_or_episcopal_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "protestant_place_of_worship",
+      "anglican_or_episcopal_place_of_worship"
+    ],
+    "baptist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "protestant_place_of_worship",
+      "baptist_place_of_worship"
+    ],
+    "lutheran_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "protestant_place_of_worship",
+      "lutheran_place_of_worship"
+    ],
+    "methodist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "protestant_place_of_worship",
+      "methodist_place_of_worship"
+    ],
+    "pentecostal_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "protestant_place_of_worship",
+      "pentecostal_place_of_worship"
+    ],
+    "reformed_or_calvinist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "protestant_place_of_worship",
+      "reformed_or_calvinist_place_of_worship"
+    ],
+    "restorationist_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "restorationist_place_of_worship"
+    ],
+    "jehovahs_witness_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "restorationist_place_of_worship",
+      "jehovahs_witness_place_of_worship"
+    ],
+    "mormon_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "restorationist_place_of_worship",
+      "mormon_place_of_worship"
+    ],
+    "roman_catholic_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "roman_catholic_place_of_worship"
+    ],
+    "eastern_catholic_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "roman_catholic_place_of_worship",
+      "eastern_catholic_place_of_worship"
+    ],
+    "western_catholic_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "christian_place_of_worship",
+      "roman_catholic_place_of_worship",
+      "western_catholic_place_of_worship"
+    ],
+    "hindu_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "hindu_place_of_worship"
+    ],
+    "shaiva_hindu_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "hindu_place_of_worship",
+      "shaiva_hindu_place_of_worship"
+    ],
+    "shakta_hindu_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "hindu_place_of_worship",
+      "shakta_hindu_place_of_worship"
+    ],
+    "smarta_hindu_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "hindu_place_of_worship",
+      "smarta_hindu_place_of_worship"
+    ],
+    "vaishnava_hindu_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "hindu_place_of_worship",
+      "vaishnava_hindu_place_of_worship"
+    ],
+    "jewish_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "jewish_place_of_worship"
+    ],
+    "conservative_jewish_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "jewish_place_of_worship",
+      "conservative_jewish_place_of_worship"
+    ],
+    "orthodox_jewish_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "jewish_place_of_worship",
+      "orthodox_jewish_place_of_worship"
+    ],
+    "reconstructionist_jewish_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "jewish_place_of_worship",
+      "reconstructionist_jewish_place_of_worship"
+    ],
+    "reform_jewish_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "jewish_place_of_worship",
+      "reform_jewish_place_of_worship"
+    ],
+    "muslim_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "muslim_place_of_worship"
+    ],
+    "ibadi_muslim_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "muslim_place_of_worship",
+      "ibadi_muslim_place_of_worship"
+    ],
+    "shia_muslim_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "muslim_place_of_worship",
+      "shia_muslim_place_of_worship"
+    ],
+    "sunni_muslim_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "muslim_place_of_worship",
+      "sunni_muslim_place_of_worship"
+    ],
+    "sikh_place_of_worship": [
+      "cultural_and_historic",
+      "place_of_worship",
+      "sikh_place_of_worship"
+    ],
+    "library": [
+      "education",
+      "library"
+    ],
+    "bridge": [
+      "geographic_entities",
+      "built_feature",
+      "bridge"
+    ],
+    "garden": [
+      "geographic_entities",
+      "built_feature",
+      "garden"
+    ],
+    "botanical_garden": [
+      "geographic_entities",
+      "built_feature",
+      "garden",
+      "botanical_garden"
+    ],
+    "community_garden": [
+      "geographic_entities",
+      "built_feature",
+      "garden",
+      "community_garden"
+    ],
+    "park": [
+      "sports_and_recreation",
+      "park"
+    ],
+    "dog_park": [
+      "sports_and_recreation",
+      "park",
+      "dog_park"
+    ],
+    "mountain_bike_park": [
+      "sports_and_recreation",
+      "park",
+      "mountain_bike_park"
+    ],
+    "national_park": [
+      "sports_and_recreation",
+      "park",
+      "national_park"
+    ],
+    "playground": [
+      "sports_and_recreation",
+      "park",
+      "playground"
+    ],
+    "state_park": [
+      "sports_and_recreation",
+      "park",
+      "state_park"
+    ],
+    "water_park": [
+      "sports_and_recreation",
+      "park",
+      "water_park"
+    ]
+  }
+}

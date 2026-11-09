@@ -73,11 +73,7 @@ class MinioImageStorage:
         overwrite: bool = False,
     ) -> dict:
         if not overwrite and self.object_exists(object_name):
-            logger.info(
-                "Object %s already exists in bucket %s, skipping upload",
-                object_name,
-                self.bucket,
-            )
+            logger.info("Object %s already exists in bucket %s, skipping upload", object_name, self.bucket)
             return {
                 "bucket": self.bucket,
                 "image_key": object_name,

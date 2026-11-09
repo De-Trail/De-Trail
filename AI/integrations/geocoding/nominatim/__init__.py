@@ -1,1 +1,0 @@
-"""Nominatim geocoding adapter package."""

@@ -9,7 +9,7 @@ DEFAULT_COUNT = int(os.getenv("AI_STREAM_COUNT", "10"))
 DEFAULT_PREF_CACHE = str(os.getenv("REDIS_PREF_CACHE", "preferences:"))
 
 
-@dataclass(frozen=True)  # immutable
+@dataclass(frozen=True) # immutable
 class RedisWorkerConfig:
 
     stream_key: str = DEFAULT_STREAM_KEY
@@ -19,3 +19,4 @@ class RedisWorkerConfig:
     count: int = DEFAULT_COUNT
     pref_cache: str = DEFAULT_PREF_CACHE
     start_id: str = "$"
+    heartbeat_path: str = ""

@@ -1,17 +1,8 @@
 FROM python:3.11-slim
-
 WORKDIR /app
-
-# Copy project files
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY requirements.txt .
-
-# Install dependencies
 RUN pip install --no-cache-dir -r requirements.txt
-
-# Copy project files
 COPY . .
-
-# Set environment variables
-ENV PYTHONUNBUFFERED=1
-# Run the AI application
+HEALTHCHECK --interval=10s --timeout=5s --start-period=5m --retries=3 CMD python healthcheck.py
 CMD ["python", "main.py"]

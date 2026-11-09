@@ -1,56 +1,85 @@
 services:
-  minio:
-    image: minio/minio:latest
-    container_name: tourguide-minio
-    command: server /data --console-address ":9001"
-    ports:
-      - "9000:9000"
-      - "9001:9001"
+  knowledge-db:
+    image: pgvector/pgvector:pg16
+    profiles: [postgres]
     environment:
-      - MINIO_ROOT_USER=admin
-      - MINIO_ROOT_PASSWORD=admin12345
+      POSTGRES_DB: tourguide_knowledge
+      POSTGRES_USER: tourguide
+      POSTGRES_PASSWORD: ${AI_DATABASE_PASSWORD:-tourguide_dev}
+    ports:
+      - "127.0.0.1:${AI_DATABASE_PORT:-5434}:5432"
     volumes:
-      - minio_data:/data
-    networks:
-      - ai-network
+      - knowledge_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tourguide -d tourguide_knowledge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [ai-network]
 
   ai:
     build: .
-    container_name: ai-narration
     env_file: .env
+
     environment:
-      - AI_MOCK=${AI_MOCK:-true}
-      - AI_RUN_STREAM_WORKER=${AI_RUN_STREAM_WORKER:-true}
-      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
-      - PYTHONUNBUFFERED=1
-      - MINIO_ENDPOINT=minio:9000
-      - MINIO_PUBLIC_ENDPOINT=localhost:9000
-      - MINIO_ACCESS_KEY=admin
-      - MINIO_SECRET_KEY=admin12345
-      - MINIO_BUCKET=poi-images
-      - MINIO_SECURE=false
-      - NVIDIA_API_KEY=${NVIDIA_API_KEY:-}
+      AI_MOCK: ${AI_MOCK:-false}
+      REDIS_URL: redis://redis:6379/0
+      AI_STORAGE_BACKEND: ${AI_STORAGE_BACKEND:-json}
+      HF_HOME: /models
+      MINIO_ENDPOINT: minio:9000
+      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-localhost:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-admin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-admin12345}
+      MINIO_BUCKET: poi-images
+      MINIO_SECURE: 'false'
+      PYTHONUNBUFFERED: '1'
+    init: true
+    restart: unless-stopped
+    stop_grace_period: ${AI_STOP_GRACE_PERIOD:-650s}
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 10s
+      timeout: 5s
+      start_period: ${AI_HEALTH_START_PERIOD:-5m}
+      retries: 3
     volumes:
       - .:/app
-    networks:
-      - ai-network
+      - encoder_cache:/models
     depends_on:
-      - minio
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    networks: [ai-network]
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-admin12345}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+    networks: [ai-network]
 
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 5
-    networks:
-        - ai-network
+    networks: [ai-network]
 
 volumes:
   minio_data:
+  encoder_cache:
+  knowledge_data:
 
 networks:
   ai-network:

@@ -1,3 +1,1 @@
-from photos.photo_processor import PhotoProcessor
-
-__all__ = ["PhotoProcessor"]
+"""Fixed mock photograph used by the narration service."""
