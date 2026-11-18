@@ -1,34 +1,19 @@
-"""Pipeline map and decisions shared by the application manager."""
-from narration.domain import StepDescription
+"""Public application contract; NarrationManager owns orchestration."""
+from typing import Protocol, runtime_checkable
+from narration.domain import Narration, NarrationDelivery, Position, Preferences, Session
+from narration.discovery.domain import DiscoveryResult
 
-STEPS = (
-    StepDescription('discovery', 'Discover planner POIs without research or narration.'),
-    StepDescription('geocoding', 'Resolve GPS into administrative context.'),
-    StepDescription('research', 'Collect Wikipedia, area-web and Overture-POI knowledge.', background=True),
-    StepDescription('storage', 'Persist sources, excerpts, canonical facts and contexts.', background=True),
-    StepDescription('retrieval', 'Select unused material using location and preferences.'),
-    StepDescription('generation', 'Generate one self-contained narration per fact.', background=True),
-    StepDescription('queueing', 'Transmit completed POI fragments FIFO, then area FIFO.'),
-)
 
-# Research can improve storage while narration reads already available knowledge.
-BACKGROUND_PATH = ('geocoding', 'research', 'storage')
-NARRATION_PATH = ('geocoding', 'retrieval', 'generation', 'queueing')
-
-def research_context_key(location):
-    return tuple(getattr(location,key) for key in ('country','region','city','district','neighbourhood'))
-
-def moved_beyond_research_coverage(position,origin,radius_m):
-    from narration.geocoding.distance import _distance_m
-    return origin is None or _distance_m(position.lat,position.lon,origin.lat,origin.lon)>=radius_m/2
-
-def diagnostic_value(value):
-    """Return a detached JSON-compatible tree, including set-valued session types."""
-    from dataclasses import is_dataclass,asdict
-    from enum import Enum
-    if is_dataclass(value): return diagnostic_value(asdict(value))
-    if isinstance(value,Enum): return value.value
-    if isinstance(value,dict): return {str(k):diagnostic_value(v) for k,v in value.items()}
-    if isinstance(value,(set,frozenset)): return [diagnostic_value(v) for v in sorted(value,key=str)]
-    if isinstance(value,(tuple,list)): return [diagnostic_value(v) for v in value]
-    return value
+@runtime_checkable
+class NarrationStep(Protocol):
+    async def start_session(self, preferences: Preferences) -> Session: ...
+    async def update_position(self, session_id: str, position: Position) -> None: ...
+    async def update_preferences(self, session_id: str, preferences: Preferences) -> None: ...
+    async def discover_places(self, position: Position, preferences: Preferences | None = None) -> DiscoveryResult: ...
+    async def reserve_next_narration(self, session_id: str, *, timeout_s: float | None = None) -> NarrationDelivery | None: ...
+    async def confirm_delivery(self, session_id: str, narration_id: str) -> None: ...
+    async def release_delivery(self, session_id: str, narration_id: str) -> None: ...
+    async def next_narration(self, session_id: str, *, timeout_s: float | None = None) -> Narration | None: ...
+    async def acknowledge(self, session_id: str, narration_id: str, *, completed: bool = True) -> None: ...
+    async def close_session(self, session_id: str) -> None: ...
+    async def close(self) -> None: ...

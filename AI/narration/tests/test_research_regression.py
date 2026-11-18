@@ -63,7 +63,7 @@ class AreaModel:
 class FakeWiki:
     request_count = 0
 
-    def find_article(self, name, *, disambiguator=""):
+    def find_article(self, name, *, disambiguator="", position=None, radius_m=30000):
         self.request_count += 1
         if name != "Nadodrze":
             return None

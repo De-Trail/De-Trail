@@ -1,7 +1,12 @@
-"""Operation map for this stage; public execution is owned by its manager."""
-from narration.domain import StepDescription
+"""Public research web stage contract."""
+from __future__ import annotations
+from typing import Protocol, runtime_checkable
+from narration.research.web.domain import WebDocument, WebSearchHit, WebResearchClient
 
-STEPS = (
-    StepDescription("search", "Run bounded provider search."),
-    StepDescription("read_page", "Extract page content within configured budgets."),
-)
+
+@runtime_checkable
+class WebResearchStep(Protocol):
+    def create_client(self, *, exclude_wikipedia: bool = False, max_requests: int = 30) -> WebResearchClient: ...
+    async def search(self, query: str) -> tuple[WebSearchHit, ...]: ...
+    async def read_page(self, hit: WebSearchHit) -> WebDocument: ...
+    async def close(self) -> None: ...

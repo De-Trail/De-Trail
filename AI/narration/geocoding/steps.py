@@ -1,7 +1,10 @@
-"""Operation map for this stage; public execution is owned by its manager."""
-from narration.domain import StepDescription
+"""Public geocoding stage contract."""
+from __future__ import annotations
+from typing import Protocol, runtime_checkable
+from narration.domain import Position
+from narration.geocoding.domain import GeocodingResult
 
-STEPS = (
-    StepDescription("validate_position", "Validate the supplied GPS coordinates."),
-    StepDescription("resolve_context", "Resolve administrative context through the provider and cache."),
-)
+
+@runtime_checkable
+class GeocodingStep(Protocol):
+    async def resolve(self, position: Position) -> GeocodingResult: ...

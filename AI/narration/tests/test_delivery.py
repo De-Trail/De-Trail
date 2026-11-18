@@ -95,7 +95,7 @@ def test_cancelled_metadata_read_releases_the_same_delivery(tmp_path):
 def test_research_cancellation_waits_before_closing_http_session():
     import threading
     from types import SimpleNamespace
-    from narration.research.steps import run_worker
+    from narration.research.execution import run_worker
     from narration.research.domain import ResearchRequest
     from narration.domain import LocationContext
     async def run():

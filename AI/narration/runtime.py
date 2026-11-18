@@ -3,12 +3,12 @@ import asyncio
 from collections import deque
 from dataclasses import dataclass, field
 from narration.domain import Session, Narration, LocationContext, NarrationDelivery
-from narration.queueing.manager import QueueManager
+from narration.queueing.steps import QueueStep
 
 @dataclass
 class SessionRuntime:
     session: Session
-    queue: QueueManager
+    queue: QueueStep
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     location: LocationContext | None = None
     revision: int = 0
@@ -27,5 +27,8 @@ class SessionRuntime:
     delivery: NarrationDelivery | None = None
     retry_delivery: NarrationDelivery | None = None
     settings_revision: int = 0
+    welcome: Narration | None = None
+    welcome_sent: bool = False
+    welcome_ready: asyncio.Event = field(default_factory=asyncio.Event)
     requesting: bool = False
     closed: bool = False

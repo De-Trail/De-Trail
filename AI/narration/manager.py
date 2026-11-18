@@ -12,7 +12,18 @@ from narration.queueing.manager import QueueManager
 from narration.retrieval.domain import RetrievalRequest
 from narration.generation.domain import GenerationRequest
 from narration.research.domain import ResearchRequest
-from narration.steps import research_context_key, moved_beyond_research_coverage, diagnostic_value
+from narration.helpers import research_context_key, moved_beyond_research_coverage, diagnostic_value
+from narration.domain import LocationContext
+from narration.geocoding.steps import GeocodingStep
+from narration.discovery.steps import DiscoveryStep
+from narration.research.steps import ResearchStep
+from narration.storage.steps import StorageStep
+from narration.retrieval.steps import RetrievalStep
+from narration.generation.steps import GenerationStep
+from narration.models.steps import ModelsStep
+from narration.welcome.steps import WelcomeStep
+from narration.welcome.manager import WelcomeManager
+from narration.welcome.domain import WelcomeRequest
 
 class NarrationManager:
 
@@ -31,7 +42,11 @@ class NarrationManager:
         storage = StorageManager(models, config.storage, database_url=database_url)
         return cls(geocoding=GeocodingManager(config.geocoding, resolver=resolver, user_agent=user_agent), retrieval=RetrievalManager(storage, models, config.retrieval), generation=GenerationManager(models, config.generation), storage=storage, discovery=DiscoveryManager(storage, config.discovery), research=ResearchManager(storage, models, config.research, web_api_key=web_api_key, user_agent=user_agent) if config.research_enabled else None, models=models, config=config)
 
-    def __init__(self, *, geocoding, retrieval, generation, storage, research=None, models=None, discovery=None, config=None):
+    def __init__(self, *, geocoding: GeocodingStep, retrieval: RetrievalStep,
+                 generation: GenerationStep, storage: StorageStep,
+                 research: ResearchStep | None = None, models: ModelsStep | None = None,
+                 discovery: DiscoveryStep | None = None, welcome: WelcomeStep | None = None,
+                 config: NarrationConfig | None = None):
         self.geocoding = geocoding
         self.retrieval = retrieval
         self.generation = generation
@@ -40,6 +55,7 @@ class NarrationManager:
         self.discovery = discovery
         self.models = models
         self.config = config or NarrationConfig()
+        self.welcome = welcome or WelcomeManager(self.config.welcome)
         self._sessions = {}
         self._closed_sessions = OrderedDict()
         self._closed = False
@@ -80,18 +96,31 @@ class NarrationManager:
                 raise RuntimeError('Session closed')
             state.revision += 1
             revision = state.revision
-        result = await self.geocoding.resolve(position)
+        try:
+            result = await self.geocoding.resolve(position)
+            location = result.location
+        except Exception as exc:
+            # A first greeting can still be delivered when reverse geocoding fails.
+            if not self.config.welcome.enabled or state.welcome_sent:
+                raise
+            location = LocationContext(position)
+            self._event(state, 'geocoding_failed', error=f'{type(exc).__name__}: {exc}')
         async with state.lock:
             if state.closed or revision != state.revision:
                 return
-            state.location = result.location
-            self._event(state, 'position', location=asdict(result.location), revision=revision)
-            key = research_context_key(result.location)
+            state.location = location
+            self._event(state, 'position', location=asdict(location), revision=revision)
+            if self.config.welcome.enabled and not state.welcome_sent and state.welcome is None:
+                greeting = await self.welcome.prepare(WelcomeRequest(location, state.session.preferences.language))
+                state.welcome = Narration(uuid.uuid4().hex, '', '', Lane.AREA, greeting.text, is_welcome=True)
+                state.welcome_ready.set()
+                self._event(state, 'welcome_ready', welcome=asdict(greeting))
+            key = research_context_key(location)
             refresh = moved_beyond_research_coverage(position, state.research_origin, self.config.research.poi.radius_m)
             if self.research and self.config.research_enabled and (key != state.research_key or refresh):
                 state.research_key = key
                 state.research_origin = position
-                state.research_pending = result.location
+                state.research_pending = location
                 if state.research_task is None:
                     state.research_task = asyncio.create_task(self._research(state))
         await self._refill(state)
@@ -143,7 +172,7 @@ class NarrationManager:
                 if fact.fact_id in state.used | state.reserved | state.failed:
                     return
                 state.reserved.add(fact.fact_id)
-                request = GenerationRequest(fact, result.subject_name, lane, state.session.preferences, state.history[-1] if state.history else None, state.playing, frozenset(state.used), state.session.session_id)
+                request = GenerationRequest(fact, result.subject_name, lane, state.session.preferences, state.history[-1] if state.history else None, state.playing or state.welcome, frozenset(state.used), state.session.session_id)
             self._event(state, 'generation_started', request=asdict(request))
             narration = await self.generation.generate(request)
             if (narration.fact_id, narration.subject_id, narration.lane) != (fact.fact_id, fact.subject_id, lane) or not narration.text.strip():
@@ -181,6 +210,9 @@ class NarrationManager:
                 state.reserved.discard(state.retry_delivery.narration.fact_id)
                 state.retry_delivery = None
             state.failed.clear()
+            if not state.welcome_sent:
+                state.welcome = None
+                state.welcome_ready.clear()
             state.queue = QueueManager(self.config.queueing)
             self._event(state, 'preferences_updated', preferences=asdict(preferences))
         await old_queue.close()
@@ -193,6 +225,25 @@ class NarrationManager:
         location = (await self.geocoding.resolve(position)).location
         from narration.discovery.domain import DiscoveryRequest
         return await self.discovery.discover(DiscoveryRequest(location, preferences or Preferences()))
+
+    async def _take_next(self, state, timeout_s):
+        # A receiver may start before the first GPS result is available.
+        if self.config.welcome.enabled and not state.welcome_sent:
+            if not state.welcome_ready.is_set():
+                if timeout_s == 0:
+                    return None
+                try:
+                    if timeout_s is None:
+                        await state.welcome_ready.wait()
+                    else:
+                        await asyncio.wait_for(state.welcome_ready.wait(), timeout_s)
+                except asyncio.TimeoutError:
+                    return None
+            if state.closed:
+                return None
+            if state.welcome is not None:
+                return state.welcome
+        return await state.queue.next_narration(timeout_s=timeout_s)
 
     async def reserve_next_narration(self, session_id: str, *, timeout_s=None):
         """Reserve delivery atomically, including cancellation during metadata reads."""
@@ -209,10 +260,14 @@ class NarrationManager:
                 state.delivery = state.retry_delivery
                 state.retry_delivery = None
                 state.playing = item
+            elif state.welcome is not None:
+                item = state.welcome
+                state.delivery = NarrationDelivery(item, location=state.location)
+                state.playing = item
         try:
             if item is None:
                 await self._refill(state)
-                item = await state.queue.next_narration(timeout_s=timeout_s)
+                item = await self._take_next(state, timeout_s)
                 if item is None:
                     return None
                 async with state.lock:
@@ -247,8 +302,12 @@ class NarrationManager:
             item = delivery.narration
             state.delivery = None
             state.playing = None
-            state.reserved.discard(item.fact_id)
-            state.used.add(item.fact_id)
+            if item.is_welcome:
+                state.welcome_sent = True
+                state.welcome = None
+            else:
+                state.reserved.discard(item.fact_id)
+                state.used.add(item.fact_id)
             state.history.append(item)
             self._event(state, 'delivery_confirmed', narration_id=narration_id)
         await self._refill(state)
@@ -273,7 +332,7 @@ class NarrationManager:
             state.requesting = True
         try:
             await self._refill(state)
-            item = await state.queue.next_narration(timeout_s=timeout_s)
+            item = await self._take_next(state, timeout_s)
             async with state.lock:
                 if state.closed:
                     return None
@@ -295,9 +354,14 @@ class NarrationManager:
                 raise ValueError('Unexpected acknowledgement')
             item = state.playing
             state.playing = None
-            state.reserved.discard(item.fact_id)
+            if not item.is_welcome:
+                state.reserved.discard(item.fact_id)
             if completed:
-                state.used.add(item.fact_id)
+                if item.is_welcome:
+                    state.welcome_sent = True
+                    state.welcome = None
+                else:
+                    state.used.add(item.fact_id)
                 state.history.append(item)
             self._event(state, 'playback_acknowledged', narration_id=narration_id, completed=completed)
         await self._refill(state)
@@ -308,6 +372,7 @@ class NarrationManager:
         state = self._state(session_id)
         async with state.lock:
             state.closed = True
+            state.welcome_ready.set()
             tasks = list(state.tasks.values()) + ([state.research_task] if state.research_task else [])
             for task in tasks:
                 task.cancel()
@@ -332,7 +397,7 @@ class NarrationManager:
         if session_id in self._closed_sessions:
             return self._closed_sessions[session_id]
         state = self._state(session_id)
-        return diagnostic_value(dict(session_id=session_id, queue_policy='poi_fifo_then_area_fifo', delivery=state.delivery, retry_delivery=state.retry_delivery, settings_revision=state.settings_revision, events=list(state.events), queue=asdict(state.queue.state()), used_fact_ids=sorted(state.used), reserved_fact_ids=sorted(state.reserved), failed_fact_ids=sorted(state.failed), history=[asdict(n) for n in state.history], closed=state.closed, model_calls=[c for c in getattr(self.generation, 'calls', []) if c.get('session_id') == session_id]))
+        return diagnostic_value(dict(session_id=session_id, queue_policy='poi_fifo_then_area_fifo', welcome_sent=state.welcome_sent, welcome=state.welcome, delivery=state.delivery, retry_delivery=state.retry_delivery, settings_revision=state.settings_revision, events=list(state.events), queue=asdict(state.queue.state()), used_fact_ids=sorted(state.used), reserved_fact_ids=sorted(state.reserved), failed_fact_ids=sorted(state.failed), history=[asdict(n) for n in state.history], closed=state.closed, model_calls=[c for c in getattr(self.generation, 'calls', []) if c.get('session_id') == session_id]))
 
     async def knowledge_snapshot(self):
         return await self.storage.snapshot()

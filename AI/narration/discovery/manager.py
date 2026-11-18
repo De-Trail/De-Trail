@@ -1,5 +1,6 @@
 """Catalog-only discovery: no model, web research, or narration dependency."""
 import asyncio
+from narration.storage.steps import StorageStep
 import time
 from collections import OrderedDict
 from dataclasses import replace
@@ -13,7 +14,7 @@ from narration.research.poi.selection import select_poi_observations
 from narration.research.poi.selection_config import PoiResearchConfig
 
 class DiscoveryManager:
-    def __init__(self, storage, config=None, *, catalog=None):
+    def __init__(self, storage: StorageStep, config=None, *, catalog=None):
         self.storage = storage
         self.config = config or DiscoveryConfig()
         self.catalog = catalog or OverturePoiCatalog()

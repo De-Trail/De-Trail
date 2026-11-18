@@ -33,6 +33,7 @@ def test_stage_contracts_import_without_provider_initialization():
         'research.poi': 'PoiResearchManager', 'research.web': 'WebResearchManager',
         'storage': 'StorageManager', 'retrieval': 'RetrievalManager',
         'generation': 'GenerationManager', 'queueing': 'QueueManager', 'models': 'ModelManager',
+        'welcome': 'WelcomeManager',
     }
     for package, name in interfaces.items():
         prefix = 'narration' + ('.' + package if package else '')
@@ -41,6 +42,19 @@ def test_stage_contracts_import_without_provider_initialization():
         assert not inspect.isabstract(manager)
         for module in ('domain', 'config', 'steps'):
             importlib.import_module(prefix + '.' + module)
+        contracts = importlib.import_module(prefix + '.steps')
+        assert not hasattr(contracts, 'STEPS')
+        protocol_name = {
+            '': 'NarrationStep', 'queueing': 'QueueStep', 'models': 'ModelsStep',
+        }.get(package, name.replace('Manager', 'Step'))
+        protocol = getattr(contracts, protocol_name)
+        assert protocol._is_protocol
+        for method, value in vars(protocol).items():
+            if method.startswith('_') or not inspect.isfunction(value):
+                continue
+            concrete = getattr(manager, method)
+            assert inspect.iscoroutinefunction(concrete) == inspect.iscoroutinefunction(value)
+            assert set(inspect.signature(value).parameters) <= set(inspect.signature(concrete).parameters)
 
 
 def test_migration_history_uses_frozen_original_sql():

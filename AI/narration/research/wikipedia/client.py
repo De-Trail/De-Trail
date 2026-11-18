@@ -6,7 +6,7 @@ from urllib.parse import quote
 import requests
 
 from narration.geocoding.provider_domain import GeocodedPlace
-from narration.geocoding.normalization import normalized_name
+from narration.domain import Position
 from narration.research.web.domain import ResearchBudgetExhausted, WikimediaArticle
 
 
@@ -36,22 +36,25 @@ class WikimediaArticleProvider:
         self.max_full_extract_chars = max_full_extract_chars
         self.session = session or requests.Session()
         self.request_count = 0
+        self.search_attempts: list[dict] = []
 
     def find_article(
-        self, name: str, *, disambiguator: str = ""
+        self, name: str, *, disambiguator: str = "",
+        position: Position | None = None, radius_m: float = 30000,
     ) -> WikimediaArticle | None:
         for language in self.languages:
-            page = self._page(language, name, intro=True)
-            article = self._article_from_page(language, name, disambiguator, page)
-            if article is not None:
-                return article
-
-            for title in self._search_titles(language, name, disambiguator):
-                if not self._title_matches(title, name, disambiguator):
-                    continue
-                page = self._page(language, title, intro=True)
-                article = self._article_from_page(language, name, disambiguator, page)
+            # Only broad regions/countries retain direct-title lookup.
+            if position is None:
+                page = self._page(language, name, intro=True)
+                article = self._article_from_page(language, page)
                 if article is not None:
+                    return article
+            for title in self._search_titles(language, name, disambiguator,
+                                             position=position, radius_m=radius_m):
+                page = self._page(language, title, intro=True)
+                article = self._article_from_page(language, page)
+                if article is not None:
+                    self.search_attempts[-1]['selected_title'] = article.title
                     return article
         return None
 
@@ -67,15 +70,6 @@ class WikimediaArticleProvider:
         article = self.find_article(name, disambiguator=disambiguator)
         if article is None or article.lat is None or article.lon is None:
             return None
-        if disambiguator:
-            context_words = normalized_name(f"{article.title} {article.lead}").split()
-            city_words = normalized_name(disambiguator).split()
-            if not all(
-                any(word.startswith(city_word[:max(3, len(city_word) - 2)])
-                    for word in context_words)
-                for city_word in city_words
-            ):
-                return None
         external_ids = {"wikipedia_page": f"{article.language}:{article.page_id}"} if article.page_id else {}
         if article.wikidata_id:
             external_ids["wikidata"] = article.wikidata_id
@@ -108,20 +102,26 @@ class WikimediaArticleProvider:
         page = pages[0]
         return None if page.get("missing") or page.get("invalid") else page
 
-    def _search_titles(self, language: str, name: str, disambiguator: str) -> list[str]:
-        query = " ".join(part for part in (name, disambiguator) if part)
-        data = self._get(
-            language,
-            {
-                "action": "query",
-                "list": "search",
-                "srsearch": query,
-                "srlimit": 3,
-                "srnamespace": 0,
-                "format": "json",
-            },
-        )
-        return [str(row.get("title") or "") for row in data.get("query", {}).get("search") or []]
+    def _search_titles(
+        self, language: str, name: str, disambiguator: str, *,
+        position: Position | None = None, radius_m: float = 30000,
+    ) -> list[str]:
+        if position is not None:
+            query = f"{name} nearcoord:{radius_m / 1000:g}km,{position.lat},{position.lon}"
+        else:
+            query = " ".join(part for part in (name, disambiguator) if part)
+        attempt = dict(language=language, query=query,
+                       radius_m=radius_m if position is not None else None,
+                       candidates=[], selected_title=None)
+        self.search_attempts.append(attempt)
+        data = self._get(language, {
+            "action": "query", "list": "search", "srsearch": query,
+            "srlimit": 3, "srnamespace": 0, "format": "json",
+        })
+        titles = [str(row.get("title") or "")
+                  for row in data.get("query", {}).get("search") or []]
+        attempt['candidates'] = titles
+        return titles
 
     def _get(self, language: str, params: dict) -> dict:
         if self.request_count >= self.max_requests:
@@ -139,23 +139,14 @@ class WikimediaArticleProvider:
             raise RuntimeError(f"Invalid Wikimedia API response: {payload.get('error') if isinstance(payload, dict) else 'not an object'}")
         return payload
 
-    @staticmethod
-    def _title_matches(title: str, name: str, disambiguator: str) -> bool:
-        title_key = normalized_name(title)
-        name_key = normalized_name(name)
-        if title_key == name_key:
-            return True
-        context_key = normalized_name(disambiguator)
-        return bool(context_key and title_key.startswith(name_key + " ") and context_key in title_key)
-
     def _article_from_page(
-        self, language: str, name: str, disambiguator: str, page: dict | None
+        self, language: str, page: dict | None
     ) -> WikimediaArticle | None:
         if page is None or "disambiguation" in (page.get("pageprops") or {}):
             return None
         title = str(page.get("title") or "")
         lead = str(page.get("extract") or "").strip()
-        if not lead or not self._title_matches(title, name, disambiguator):
+        if not lead or not title:
             return None
         url = f"https://{language}.wikipedia.org/wiki/{quote(title.replace(' ', '_'), safe='()')}"
         point = next((row for row in page.get("coordinates") or []

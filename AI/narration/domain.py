@@ -94,6 +94,7 @@ class Narration:
     subject_id: str
     lane: Lane
     text: str
+    is_welcome: bool = False
 
 
 @dataclass(frozen=True)
@@ -108,10 +109,3 @@ class NarrationDelivery:
 class Session:
     session_id: str
     preferences: Preferences
-
-
-@dataclass(frozen=True)
-class StepDescription:
-    name: str
-    description: str
-    background: bool = False

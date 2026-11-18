@@ -1,5 +1,7 @@
 """Scoped material reads and cached semantic preference ranking."""
 from collections import OrderedDict
+from narration.storage.steps import StorageStep
+from narration.models.steps import ModelsStep
 from narration.domain import Lane
 from narration.storage.domain import FactQuery
 from narration.retrieval.domain import RankedFact, SelectionResult
@@ -9,7 +11,7 @@ from narration.models.domain import Embedding
 
 class RetrievalManager:
 
-    def __init__(self, storage, models, config=None):
+    def __init__(self, storage: StorageStep, models: ModelsStep, config=None):
         self.storage = storage
         self.models = models
         self.config = config or RetrievalConfig()

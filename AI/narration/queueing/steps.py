@@ -1,8 +1,13 @@
-"""Operation map for this stage; public execution is owned by its manager."""
-from narration.domain import StepDescription
+"""Public queueing stage contract."""
+from __future__ import annotations
+from typing import Protocol, runtime_checkable
+from narration.domain import Narration
+from narration.queueing.domain import QueueState
 
-STEPS = (
-    StepDescription("enqueue", "Assign a monotonically increasing completion sequence."),
-    StepDescription("take_next", "Deliver POI FIFO, followed by area FIFO."),
-    StepDescription("signal_ready", "Notify waiting consumers without waiting for GPS."),
-)
+
+@runtime_checkable
+class QueueStep(Protocol):
+    async def enqueue(self, narration: Narration) -> None: ...
+    async def next_narration(self, *, timeout_s: float | None = None) -> Narration | None: ...
+    def state(self) -> QueueState: ...
+    async def close(self) -> None: ...

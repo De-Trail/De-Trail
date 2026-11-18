@@ -21,7 +21,7 @@ class Client:
 
 def make_manager(path):
     config=NarrationConfig(research_enabled=False)
-    config=replace(config,storage=replace(config.storage,json_path=str(path)))
+    config=replace(config,storage=replace(config.storage,json_path=str(path)),welcome=replace(config.welcome,enabled=False))
     return NarrationManager.build(config,encoder=Encoder(),client_factory=Client,
         resolver=lambda p:LocationContext(p,country='Poland',city='City'))
 

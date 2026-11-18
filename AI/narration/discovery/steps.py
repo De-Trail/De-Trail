@@ -1,1 +1,9 @@
-STEPS = ('read_cached_catalog', 'discover_overture', 'select_tourist_places', 'save_places', 'return_places')
+"""Public discovery stage contract."""
+from __future__ import annotations
+from typing import Protocol, runtime_checkable
+from narration.discovery.domain import DiscoveryRequest, DiscoveryResult
+
+
+@runtime_checkable
+class DiscoveryStep(Protocol):
+    async def discover(self, request: DiscoveryRequest) -> DiscoveryResult: ...

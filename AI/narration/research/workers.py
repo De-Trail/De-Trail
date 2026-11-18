@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import time
 from dataclasses import dataclass, replace
-from narration.research.wikipedia.config import WORKER_SCOPE as WIKIPEDIA_SCOPE
+from narration.research.wikipedia.config import WORKER_SCOPE as WIKIPEDIA_SCOPE, WikipediaResearchConfig
+from narration.domain import Position
 from narration.research.area.config import WORKER_SCOPE as AREA_SCOPE
 from narration.research.poi.config import worker_scope as poi_scope
 from typing import Any
@@ -226,8 +227,10 @@ class WikimediaIngestionWorker:
     """Research administrative areas from the most specific to the broadest."""
 
     def __init__(self, provider: WikimediaArticleClient, model: Any,
-                 repository: KnowledgeRepository, limits: IngestionLimits):
+                 repository: KnowledgeRepository, limits: IngestionLimits,
+                 wiki_config: WikipediaResearchConfig | None = None):
         self.provider, self.model, self.repository, self.limits = provider, model, repository, limits
+        self.wiki_config = wiki_config or WikipediaResearchConfig()
 
     def prepare_sources(self, location: LocationContext) -> PreparedWikimediaIngestion:
         started = time.perf_counter()
@@ -250,7 +253,19 @@ class WikimediaIngestionWorker:
                                        "area_id": areas[kind]}
             report.attempted_areas.append(attempt)
             try:
-                article = self.provider.find_article(name, disambiguator=qualifier)
+                searches = getattr(self.provider, 'search_attempts', [])
+                search_start = len(searches)
+                try:
+                    if kind in {'neighbourhood', 'district', 'city'}:
+                        radius = (self.wiki_config.city_search_radius_m if kind == 'city'
+                                  else self.wiki_config.search_radius_m)
+                        article = self.provider.find_article(
+                            name, disambiguator=qualifier,
+                            position=Position(location.lat, location.lon), radius_m=radius)
+                    else:
+                        article = self.provider.find_article(name, disambiguator=qualifier)
+                finally:
+                    attempt['searches'] = searches[search_start:]
                 if article is None:
                     attempt["status"] = "not_found"
                     continue

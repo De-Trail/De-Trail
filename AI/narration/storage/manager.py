@@ -1,5 +1,6 @@
 """Storage entry point for research writers and narration readers."""
 import asyncio
+from narration.models.steps import ModelsStep
 from narration.domain import Fact, FactContext, FactKind, Place, Position
 from narration.storage.config import StorageConfig
 
@@ -8,7 +9,7 @@ def to_fact(r):
 
 class StorageManager:
 
-    def __init__(self, models, config=None, *, database_url='', repository=None):
+    def __init__(self, models: ModelsStep, config=None, *, database_url='', repository=None):
         self.models = models
         self.config = config or StorageConfig()
         self.database_url = database_url

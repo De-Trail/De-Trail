@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Protocol
+from narration.domain import Position
 
 
 class ResearchBudgetExhausted(RuntimeError):
@@ -23,7 +24,8 @@ class WikimediaArticle:
 
 class WikimediaArticleClient(Protocol):
     def find_article(
-        self, name: str, *, disambiguator: str = ""
+        self, name: str, *, disambiguator: str = "",
+        position: Position | None = None, radius_m: float = 30000,
     ) -> WikimediaArticle | None: ...
 
     def fetch_sections(self, article: WikimediaArticle) -> str: ...

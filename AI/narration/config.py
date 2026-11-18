@@ -8,6 +8,7 @@ from narration.generation.config import GenerationConfig
 from narration.queueing.config import QueueConfig
 from narration.models.config import ModelsConfig
 from narration.discovery.config import DiscoveryConfig
+from narration.welcome.config import WelcomeConfig
 
 @dataclass(frozen=True)
 class NarrationConfig:
@@ -15,6 +16,7 @@ class NarrationConfig:
     diagnostic_events: int = 1000
     research_enabled: bool = True
     closed_session_cache: int = 20
+    welcome: WelcomeConfig = field(default_factory=WelcomeConfig)
     geocoding: GeocodingConfig = field(default_factory=GeocodingConfig)
     research: ResearchConfig = field(default_factory=ResearchConfig)
     storage: StorageConfig = field(default_factory=StorageConfig)

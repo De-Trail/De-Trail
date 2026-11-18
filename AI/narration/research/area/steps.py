@@ -1,7 +1,8 @@
-"""Operation map for this stage; public execution is owned by its manager."""
-from narration.domain import StepDescription
+"""Public area research contract."""
+from typing import Protocol, runtime_checkable
+from narration.research.steps import ResearchStep
 
-STEPS = (
-    StepDescription("search_sources", "Search local district/city sources."),
-    StepDescription("extract_facts", "Extract claims and supporting contexts from the bounded input."),
-)
+
+@runtime_checkable
+class AreaResearchStep(ResearchStep, Protocol):
+    pass

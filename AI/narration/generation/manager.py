@@ -1,5 +1,6 @@
 """Generate one self-contained fragment and keep full request/response diagnostics."""
 import asyncio
+from narration.models.steps import ModelsStep
 import uuid
 from collections import deque
 from dataclasses import asdict, replace
@@ -9,7 +10,7 @@ from narration.generation.client import NarrationGenerator
 
 class GenerationManager:
 
-    def __init__(self, models, config=None):
+    def __init__(self, models: ModelsStep, config=None):
         self.models = models
         self.config = config or GenerationConfig()
         self.calls = deque(maxlen=1000)

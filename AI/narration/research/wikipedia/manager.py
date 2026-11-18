@@ -1,4 +1,4 @@
-from narration.research.steps import run_worker
+from narration.research.execution import run_worker
 
 class WikipediaResearchManager:
 

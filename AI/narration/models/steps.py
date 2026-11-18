@@ -1,7 +1,21 @@
-"""Operation map for this stage; public execution is owned by its manager."""
-from narration.domain import StepDescription
+"""Public models stage contract."""
+from __future__ import annotations
+from typing import Protocol, runtime_checkable
+from collections.abc import Sequence
+from typing import Any
+from narration.models.domain import ChatRequest, ChatResponse, Embedding
+from narration.models.config import ModelsConfig
 
-STEPS = (
-    StepDescription("complete", "Send a bounded request through the configured provider."),
-    StepDescription("encode", "Reuse one loaded encoder and its model identity."),
-)
+
+@runtime_checkable
+class ModelsStep(Protocol):
+    config: ModelsConfig
+    @property
+    def model_name(self) -> str: ...
+    @property
+    def dimensions(self) -> int: ...
+    def sync_client(self, *, model: str | None = None, max_tokens: int = 3000, timeout_s: float = 600, temperature: float = 0.1) -> Any: ...
+    def encode_many(self, texts: Sequence[str], *, batch_size: int) -> list[list[float]]: ...
+    async def encode(self, texts: Sequence[str]) -> tuple[Embedding, ...]: ...
+    async def complete(self, request: ChatRequest, *, model: str, max_tokens: int, timeout_s: float, temperature: float) -> ChatResponse: ...
+    async def close(self) -> None: ...
