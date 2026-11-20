@@ -51,6 +51,8 @@ class KnowledgeRepository(Protocol):
     def add_fact(self, *, subject_id: str, content: str, topic: str, subtopic: str,
                  source_ids: list[str], worker: str,
                  tags: list[str] | None = None, context: str = "") -> tuple[str, bool]: ...
+    def save_area_image(self, source_id: str, area_id: str, image: dict[str, Any]) -> None: ...
+    def get_area_image(self, area_id: str) -> dict[str, Any] | None: ...
     def snapshot(self) -> dict[str, Any]: ...
 
 
@@ -150,6 +152,29 @@ class JsonKnowledgeRepository:
                 record["evidence_text"] = evidence_text
             self._flush()
             return identifier
+
+    def save_area_image(self, source_id: str, area_id: str, image: dict[str, Any]) -> None:
+        if not image.get('image_url'):
+            raise ValueError('Area image requires a public URL')
+        with self._lock:
+            if area_id not in self._data['areas']:
+                raise ValueError('Unknown image area')
+            source = self._data['sources'][source_id]
+            source.setdefault('metadata', {})['area_image:' + area_id] = dict(image)
+            self._flush()
+
+    def get_area_image(self, area_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            visited = set()
+            while area_id and area_id not in visited:
+                visited.add(area_id)
+                for source_id in sorted(self._data['sources']):
+                    metadata = self._data['sources'][source_id].get('metadata', {})
+                    image = metadata.get('area_image:' + area_id)
+                    if image and image.get('image_url'):
+                        return dict(image)
+                area_id = self._data['areas'].get(area_id, {}).get('parent_id')
+        return None
 
     def replace_source_excerpts(self, *, subject_id: str, source_id: str,
                                 excerpts: list[dict[str, Any]], worker: str) -> list[str]:

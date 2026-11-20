@@ -41,6 +41,7 @@ class IngestionRun:
     catalog_observations: list[dict[str, Any]] = field(default_factory=list)
     documents: list[dict[str, Any]] = field(default_factory=list)
     source_excerpts: list[dict[str, Any]] = field(default_factory=list)
+    image_events: list[dict[str, Any]] = field(default_factory=list)
     attempted_areas: list[dict[str, Any]] = field(default_factory=list)
     first_source_ready_seconds: float | None = None
     preparation_seconds: float = 0.0

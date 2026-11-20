@@ -279,7 +279,8 @@ class NarrationManager:
             place = await self.storage.get_place(item.subject_id) if item.lane == Lane.POI else None
             if item.lane == Lane.POI and place is None:
                 raise LookupError('Narration place is missing from storage')
-            state.delivery = NarrationDelivery(item, place, location=state.location)
+            image_url = place.image_url if place else await self.storage.get_area_image_url(item.subject_id)
+            state.delivery = NarrationDelivery(item, place, location=state.location, image_url=image_url)
             self._event(state, 'delivery_reserved', delivery=asdict(state.delivery))
             return state.delivery
         except BaseException:

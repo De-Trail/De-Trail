@@ -66,6 +66,11 @@ def test_excerpt_refresh_is_transactional_and_unembedded(store):
     area,source=setup(store)
     rows=[dict(order=0,content='Source paragraph',topic='history',tags=[],section_heading='History')]
     store.replace_source_excerpts(subject_id=area,source_id=source,excerpts=rows,worker='wiki')
+    image = dict(image_url='http://localhost:9000/poi-images/test-area', author='Test author')
+    store.save_area_image(source, area, image)
+    assert store.get_area_image(area) == image
+    child = store.upsert_area(kind='district', name='Image child', parent_id=area)
+    assert store.get_area_image(child) == image
     with pytest.raises(ValueError):
         store.replace_source_excerpts(subject_id=area,source_id=source,excerpts=[dict(rows[0],order=4)],worker='wiki')
     assert store.has_active_source_excerpts(subject_id=area,source_id=source)

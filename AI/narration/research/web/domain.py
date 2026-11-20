@@ -20,6 +20,8 @@ class WikimediaArticle:
     lat: float | None = None
     lon: float | None = None
     categories: tuple[str, ...] = ()
+    image_url: str = ""
+    image_name: str = ""
 
 
 class WikimediaArticleClient(Protocol):

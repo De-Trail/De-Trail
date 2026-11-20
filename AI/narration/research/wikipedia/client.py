@@ -22,6 +22,8 @@ class WikimediaArticleProvider:
         max_requests: int = 12,
         max_full_extract_chars: int = 12_000,
         session: requests.Session | None = None,
+        images_enabled: bool = True,
+        image_width_px: int = 960,
     ):
         if not user_agent.strip() or "unavailable" in user_agent.casefold():
             raise ValueError("Set a descriptive WIKIMEDIA_USER_AGENT before live research")
@@ -35,6 +37,8 @@ class WikimediaArticleProvider:
         self.max_requests = max_requests
         self.max_full_extract_chars = max_full_extract_chars
         self.session = session or requests.Session()
+        self.images_enabled = images_enabled
+        self.image_width_px = image_width_px
         self.request_count = 0
         self.search_attempts: list[dict] = []
 
@@ -89,6 +93,9 @@ class WikimediaArticleProvider:
             "format": "json",
             "formatversion": 2,
         }
+        if intro and self.images_enabled:
+            params['prop'] += '|pageimages'
+            params.update(piprop='thumbnail|name', pithumbsize=self.image_width_px, pilicense='free')
         if intro:
             params.update({"exintro": 1, "exchars": 1200,
                            "ppprop": "disambiguation|wikibase_item", "coprimary": "primary",
@@ -161,6 +168,8 @@ class WikimediaArticleProvider:
             page_id=page.get("pageid"),
             wikidata_id=str((page.get("pageprops") or {}).get("wikibase_item") or ""),
             lat=lat, lon=lon,
+            image_url=str((page.get('thumbnail') or {}).get('source') or ''),
+            image_name=str(page.get('pageimage') or ''),
             categories=tuple(str(row.get("title") or "") for row in page.get("categories") or []
                              if isinstance(row, dict) and row.get("title")),
         )

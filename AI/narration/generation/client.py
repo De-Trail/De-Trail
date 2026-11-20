@@ -3,7 +3,8 @@ import json
 import time
 from dataclasses import asdict, is_dataclass
 
-from narration.generation.config import SYSTEM_PROMPT
+from narration.domain import FactKind
+from narration.generation.config import SYSTEM_PROMPT, SOURCE_EXCERPT_INSTRUCTIONS
 
 
 class NarrationGenerator:
@@ -22,7 +23,10 @@ class NarrationGenerator:
             fact_id=currently_playing['fact_id'],subject_id=currently_playing['subject_id'],
             text=currently_playing['text'][-self.config.previous_chars:],
             status='playing_not_confirmed_completed') if currently_playing else None)
-        messages=[dict(role='system',content=SYSTEM_PROMPT),dict(role='user',content=json.dumps(payload,ensure_ascii=False))]
+        system_prompt = SYSTEM_PROMPT
+        if fact.get('kind') == FactKind.SOURCE_EXCERPT.value:
+            system_prompt += '\n\n' + SOURCE_EXCERPT_INSTRUCTIONS
+        messages=[dict(role='system',content=system_prompt),dict(role='user',content=json.dumps(payload,ensure_ascii=False))]
         trace=dict(messages=messages,started=time.time(),fact_id=fact['fact_id'])
         self.calls.append(trace)
         started=time.perf_counter()

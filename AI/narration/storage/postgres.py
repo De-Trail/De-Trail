@@ -109,6 +109,36 @@ class PostgresKnowledgeRepository:
         self._local.versions[identifier] = version
         return identifier
 
+    def save_area_image(self, source_id, area_id, image):
+        if not image.get('image_url'):
+            raise ValueError('Area image requires a public URL')
+        with self._transaction(source_id) as conn:
+            if not conn.execute('SELECT 1 FROM areas WHERE area_id=%s', (area_id,)).fetchone():
+                raise ValueError('Unknown image area')
+            row = conn.execute('SELECT data FROM sources WHERE source_id=%s', (source_id,)).fetchone()
+            if row is None:
+                raise ValueError('Unknown image source')
+            data = row['data']
+            data.setdefault('metadata', {})['area_image:' + area_id] = dict(image)
+            conn.execute('UPDATE sources SET data=%s WHERE source_id=%s', (self._json(data), source_id))
+
+    def get_area_image(self, area_id):
+        with self._transaction() as conn:
+            row = conn.execute("""
+                WITH RECURSIVE hierarchy AS (
+                    SELECT area_id, parent_id, 0 AS depth FROM areas WHERE area_id=%s
+                    UNION ALL
+                    SELECT a.area_id, a.parent_id, h.depth+1
+                    FROM areas a JOIN hierarchy h ON a.area_id=h.parent_id WHERE h.depth<8
+                )
+                SELECT s.data->'metadata'->('area_image:' || h.area_id) AS image
+                FROM hierarchy h JOIN sources s
+                    ON s.data->'metadata' ? ('area_image:' || h.area_id)
+                WHERE s.data->'metadata'->('area_image:' || h.area_id)->>'image_url' <> ''
+                ORDER BY h.depth, s.source_id LIMIT 1
+                """, (area_id,)).fetchone()
+            return row['image'] if row else None
+
     def _versions(self, conn, source_ids):
         versions = []
         for sid in sorted(set(source_ids)):

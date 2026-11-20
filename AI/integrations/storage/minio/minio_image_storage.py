@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 class MinioImageStorage:
-    def __init__(self, config: MinioConfig | None = None):
+    def __init__(self, config: MinioConfig | None = None, *, timeout_s: float | None = None):
         config = config or MinioConfig()
         self.endpoint = config.endpoint
         self.public_endpoint = config.public_endpoint or config.endpoint
@@ -19,15 +19,25 @@ class MinioImageStorage:
         self.bucket = config.bucket
         self.secure = config.secure
 
+        options = {}
+        if timeout_s is not None:
+            from urllib3 import PoolManager, Timeout
+            options['http_client'] = PoolManager(timeout=Timeout(connect=timeout_s, read=timeout_s), retries=False)
+        self._http_client = options.get('http_client')
         self.client = Minio(
             endpoint=self.endpoint,
             access_key=self.access_key,
             secret_key=self.secret_key,
             secure=self.secure,
+            **options,
         )
 
         self._ensure_bucket_exists()
         self._ensure_public_read_policy()
+
+    def close(self):
+        if self._http_client is not None:
+            self._http_client.clear()
 
     def _ensure_bucket_exists(self):
         if not self.client.bucket_exists(self.bucket):

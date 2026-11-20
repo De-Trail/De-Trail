@@ -1,5 +1,6 @@
 """Storage entry point for research writers and narration readers."""
 import asyncio
+import logging
 from narration.models.steps import ModelsStep
 from narration.domain import Fact, FactContext, FactKind, Place, Position
 from narration.storage.config import StorageConfig
@@ -88,6 +89,19 @@ class StorageManager:
             return tuple(sorted(places, key=lambda p: (_distance_m(position.lat, position.lon, p.position.lat, p.position.lon), p.place_id)))
         return await asyncio.to_thread(read)
 
+    def _area_image_url(self, area_id):
+        try:
+            image = self.research_writer().get_area_image(area_id)
+            return image.get('image_url', '') if image else ''
+        except Exception:
+            logging.getLogger(__name__).warning('Area image lookup failed', exc_info=True)
+            return ''
+
+    async def get_area_image_url(self, area_id: str) -> str:
+        if not area_id:
+            return ''
+        return await asyncio.to_thread(self._area_image_url, area_id)
+
     async def get_place(self, place_id):
         def read():
             repo = self.research_writer()
@@ -95,7 +109,8 @@ class StorageManager:
             if row is None:
                 return None
             return Place(row['place_id'], row['overture_id'], row['name'], row['area_id'],
-                         Position(row['lat'], row['lon']), row.get('category', ''), tuple(row.get('aliases', [])))
+                         Position(row['lat'], row['lon']), row.get('category', ''), tuple(row.get('aliases', [])),
+                         image_url=self._area_image_url(row['area_id']))
         return await asyncio.to_thread(read)
 
     async def save_places(self, location, places):

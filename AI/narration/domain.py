@@ -64,6 +64,7 @@ class Place:
     position: Position
     category: str = ''
     aliases: tuple[str, ...] = ()
+    image_url: str = ''
 
 
 @dataclass(frozen=True)
@@ -103,6 +104,7 @@ class NarrationDelivery:
     narration: Narration
     place: Place | None = None
     location: LocationContext | None = None
+    image_url: str = ''
 
 
 @dataclass(frozen=True)

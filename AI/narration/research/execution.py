@@ -32,7 +32,10 @@ async def run_worker(factory,request,on_source_ready=None,*,wikipedia=False):
         if wikipedia:
             prepared=await _thread_call(worker.prepare_sources,provider_location(request.location))
             if on_source_ready: await on_source_ready(ResearchResult('wikimedia',reports=(asdict(prepared.report),),stored=True))
-            report=await _thread_call(worker.extract_facts,prepared)
+            async with asyncio.TaskGroup() as tasks:
+                extraction = tasks.create_task(_thread_call(worker.extract_facts, prepared))
+                tasks.create_task(_thread_call(worker.publish_images, prepared))
+            report = extraction.result()
         else:
             report=await _thread_call(worker.run,provider_location(request.location))
         result=ResearchResult(report.worker,errors=tuple(report.errors),reports=(asdict(report),),stored=True)

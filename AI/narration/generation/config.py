@@ -13,6 +13,20 @@ without forcing a connection. Keep this fragment understandable after a pause or
 an interruption. Previous text was delivered, not necessarily fully heard; do not
 claim that the listener finished it or promise immediate playback order."""
 
+SOURCE_EXCERPT_INSTRUCTIONS = """This material is a temporary Wikipedia source excerpt. Use it to give
+a general introduction to the area, leaving detailed stories for later.
+
+Briefly introduce the area's character and the themes associated with it.
+You may mention a few places or landmarks from the supplied material,
+but do not explain their individual histories or describe them in detail.
+
+Avoid developing specific events, biographies, dates, architectural
+details, or anecdotes. Do not summarize every topic in the excerpt.
+Create a natural opening that later narrations can expand upon.
+
+Use only information supported by the supplied material. Do not mention
+the temporary nature of the excerpt or the background research process."""
+
 @dataclass(frozen=True)
 class GenerationConfig:
     language: str = 'Polish'

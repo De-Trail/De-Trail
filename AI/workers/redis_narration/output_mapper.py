@@ -7,14 +7,14 @@ class OutputMapper:
     def __init__(self, config=None):
         self.config = config or IntegrationConfig()
 
-    def _point(self, name, position):
-        return dict(name=name, desc=name, photos=[self.config.mock_image_url],
+    def _point(self, name, position, image_url=''):
+        return dict(name=name, desc=name, photos=[image_url or self.config.mock_image_url],
                     lat=position.lat, lng=position.lon)
 
     def pois(self, places, narration_id=None):
         identifier = str(uuid.UUID(narration_id)) if narration_id else str(uuid.uuid4())
         return dict(type='pois', narration_id=identifier,
-                    data=[self._point(p.name, p.position) for p in places])
+                    data=[self._point(p.name, p.position, p.image_url) for p in places])
 
     @staticmethod
     def _route_point_name(location):
@@ -37,7 +37,7 @@ class OutputMapper:
                 raise ValueError('Area narration requires the request location')
             points = self.pois((), identifier)
             points['data'] = [self._point(self._route_point_name(delivery.location),
-                                          delivery.location.position)]
+                                          delivery.location.position, delivery.image_url)]
         return points, dict(type='narration', narration_id=identifier, text=narration.text)
 
     @staticmethod

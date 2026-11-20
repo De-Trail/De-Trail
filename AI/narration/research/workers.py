@@ -228,9 +228,10 @@ class WikimediaIngestionWorker:
 
     def __init__(self, provider: WikimediaArticleClient, model: Any,
                  repository: KnowledgeRepository, limits: IngestionLimits,
-                 wiki_config: WikipediaResearchConfig | None = None):
+                 wiki_config: WikipediaResearchConfig | None = None, image_publisher=None):
         self.provider, self.model, self.repository, self.limits = provider, model, repository, limits
         self.wiki_config = wiki_config or WikipediaResearchConfig()
+        self.image_publisher = image_publisher
 
     def prepare_sources(self, location: LocationContext) -> PreparedWikimediaIngestion:
         started = time.perf_counter()
@@ -317,7 +318,9 @@ class WikimediaIngestionWorker:
                 document = {"source_id": source_id, "url": _url(article.url),
                             "title": article.title, "content": text,
                             "provider": "wikimedia", "area_id": areas[kind],
-                            "kind": kind}
+                            "kind": kind,
+                            "image_url": article.image_url,
+                            "image_name": article.image_name}
                 documents.append(document)
                 report.documents.append(document)
                 attempt.update(status="found", excerpt_count=len(excerpts))
@@ -327,11 +330,36 @@ class WikimediaIngestionWorker:
         report.preparation_seconds = round(time.perf_counter() - started, 3)
         return PreparedWikimediaIngestion(report, documents, started)
 
+    def publish_images(self, prepared: PreparedWikimediaIngestion) -> None:
+        from narration.research.wikipedia.images import WikipediaImagePublisher
+        if not self.wiki_config.images_enabled:
+            return
+        candidates = [row for row in prepared.documents if row.get('image_url') and row.get('image_name')]
+        if not candidates:
+            return
+        publisher = self.image_publisher or WikipediaImagePublisher(
+            self.wiki_config, user_agent=getattr(self.provider, 'user_agent', 'De-Trail/1.0'))
+        try:
+            for document in candidates:
+                event = dict(area_id=document['area_id'], source_id=document['source_id'],
+                             image_name=document['image_name'])
+                try:
+                    image = publisher.publish(document)
+                    self.repository.save_area_image(document['source_id'], document['area_id'], image)
+                    event.update(status='ready', **image)
+                except Exception as exc:
+                    # Image failures never invalidate collected text or atomic facts.
+                    event.update(status='error', error=f'{type(exc).__name__}: {exc}')
+                prepared.report.image_events.append(event)
+        finally:
+            if self.image_publisher is None:
+                publisher.close()
+
     def extract_facts(self, prepared: PreparedWikimediaIngestion) -> IngestionRun:
         report, documents = prepared.report, prepared.documents
         try:
             if documents:
-                public_docs = [{k: v for k, v in row.items() if k != "provider"}
+                public_docs = [{k: v for k, v in row.items() if k not in {"provider", "image_url", "image_name"}}
                                for row in documents]
                 messages = [
                     {"role": "system", "content": fact_system_prompt(
@@ -350,7 +378,13 @@ class WikimediaIngestionWorker:
         return report
 
     def run(self, location: LocationContext) -> IngestionRun:
-        return self.extract_facts(self.prepare_sources(location))
+        from concurrent.futures import ThreadPoolExecutor
+        prepared = self.prepare_sources(location)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            images = pool.submit(self.publish_images, prepared)
+            result = self.extract_facts(prepared)
+            images.result()
+        return result
 
 
 class AreaWebIngestionWorker:

@@ -29,7 +29,7 @@ class ResearchManager:
 
         def model():
             return self.models.sync_client(max_tokens=limits.model_max_output_tokens, timeout_s=limits.model_timeout_s)
-        return (WikipediaResearchManager(lambda: WikimediaIngestionWorker(WikimediaArticleProvider(user_agent=self.user_agent, timeout_seconds=c.wikipedia.timeout_s), model(), self.storage.research_writer(), limits, wiki_config=c.wikipedia)), AreaResearchManager(lambda: AreaWebIngestionWorker(self.web.create_client(exclude_wikipedia=True), model(), self.storage.research_writer(), limits, self.config.web.provider)), PoiResearchManager(lambda: PoiIngestionWorker(OverturePoiCatalog(), self.web.create_client(), model(), self.storage.research_writer(), limits, self.config.web.provider)))
+        return (WikipediaResearchManager(lambda: WikimediaIngestionWorker(WikimediaArticleProvider(user_agent=self.user_agent, timeout_seconds=c.wikipedia.timeout_s, images_enabled=c.wikipedia.images_enabled, image_width_px=c.wikipedia.image_width_px), model(), self.storage.research_writer(), limits, wiki_config=c.wikipedia)), AreaResearchManager(lambda: AreaWebIngestionWorker(self.web.create_client(exclude_wikipedia=True), model(), self.storage.research_writer(), limits, self.config.web.provider)), PoiResearchManager(lambda: PoiIngestionWorker(OverturePoiCatalog(), self.web.create_client(), model(), self.storage.research_writer(), limits, self.config.web.provider)))
 
     async def collect(self, request, *, on_source_ready=None):
         workers = self.workers if self.workers is not None else self._workers()
