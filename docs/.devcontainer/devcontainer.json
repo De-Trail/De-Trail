@@ -1,0 +1,91 @@
+{
+  "name": "LaTeX (TeX Live)",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": true,
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "James-Yu.latex-workshop",
+        "streetsidesoftware.code-spell-checker",
+        "streetsidesoftware.code-spell-checker-polish",
+        "ltex-plus.vscode-ltex-plus",
+        "MS-CEINTL.vscode-language-pack-pl"
+      ],
+      "settings": {
+        "locale": "pl",
+        "cSpell.language": "pl,en",
+        "cSpell.enabledFileTypes": { "latex": true, "bibtex": true },
+        "ltex.language": "pl-PL",
+        "ltex.enabled": ["latex", "bibtex"],
+        "ltex.additionalRules.enablePickyRules": false,
+        "latex-workshop.latex.autoBuild.run": "onSave",
+        "latex-workshop.latex.outDir": "%DIR%/out",
+        "latex-workshop.latex.recipe.default": "latexmk (pdflatex)",
+        "latex-workshop.latex.tools": [
+          {
+            "name": "latexmk-pdflatex",
+            "command": "latexmk",
+            "args": [
+              "-pdf",
+              "-synctex=1",
+              "-interaction=nonstopmode",
+              "-file-line-error",
+              "-outdir=%OUTDIR%",
+              "%DOC%"
+            ]
+          },
+          {
+            "name": "latexmk-pdflatex-shell-escape",
+            "command": "latexmk",
+            "args": [
+              "-pdf",
+              "-shell-escape",
+              "-synctex=1",
+              "-interaction=nonstopmode",
+              "-file-line-error",
+              "-outdir=%OUTDIR%",
+              "%DOC%"
+            ]
+          },
+          {
+            "name": "latexmk-lualatex",
+            "command": "latexmk",
+            "args": [
+              "-lualatex",
+              "-synctex=1",
+              "-interaction=nonstopmode",
+              "-file-line-error",
+              "-outdir=%OUTDIR%",
+              "%DOC%"
+            ]
+          },
+          {
+            "name": "latexmk-xelatex",
+            "command": "latexmk",
+            "args": [
+              "-xelatex",
+              "-synctex=1",
+              "-interaction=nonstopmode",
+              "-file-line-error",
+              "-outdir=%OUTDIR%",
+              "%DOC%"
+            ]
+          }
+        ],
+        "latex-workshop.latex.recipes": [
+          { "name": "latexmk (pdflatex)", "tools": ["latexmk-pdflatex"] },
+          { "name": "latexmk (pdflatex, shell-escape)", "tools": ["latexmk-pdflatex-shell-escape"] },
+          { "name": "latexmk (lualatex)", "tools": ["latexmk-lualatex"] },
+          { "name": "latexmk (xelatex)", "tools": ["latexmk-xelatex"] }
+        ],
+        "latex-workshop.view.pdf.viewer": "tab",
+        "latex-workshop.linting.chktex.enabled": true,
+        "latex-workshop.latex.clean.subfolder.enabled": true,
+        "files.eol": "\n"
+      }
+    }
+  }
+}

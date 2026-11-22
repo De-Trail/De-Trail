@@ -1,0 +1,12 @@
+% Własne makra i ustawienia pomocnicze.
+\usepackage{pgffor}
+
+% --- PlantUML ---------------------------------------------------------------
+\usepackage{graphicx}
+\graphicspath{{out/diagrams/}}
+\newcommand{\pumlfigure}[3][\linewidth]{%
+  \begin{figure}[ht]
+    \centering
+    \includegraphics[width=#1,keepaspectratio]{#2.pdf}
+    \caption{#3}\label{fig:#2}
+  \end{figure}}
