@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class StorageConfig:
-    backend: str = 'json'
+    backend: str = 'postgres'
     json_path: str = 'narration/diagnostics/output/knowledge.json'
     pool_size: int = 4
     connect_timeout_s: float = 15

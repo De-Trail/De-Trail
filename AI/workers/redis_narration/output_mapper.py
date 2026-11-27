@@ -18,12 +18,11 @@ class OutputMapper:
 
     @staticmethod
     def _route_point_name(location):
-        # Prefer the address already obtained by reverse geocoding. This method
-        # never calls a geocoder and never claims to identify a catalog POI.
-        parts = [location.address, location.neighbourhood or location.district, location.city]
-        label = ' — '.join(dict.fromkeys(part.strip() for part in parts if part.strip()))
-        return label or location.region or location.country or (
-            f'{location.position.lat:.5f}, {location.position.lon:.5f}')
+        # Use the most specific administrative name already resolved for the request.
+        names = (location.neighbourhood, location.district, location.city,
+                 location.region, location.country)
+        return next((name.strip() for name in names if name.strip()),
+                    f'{location.position.lat:.5f}, {location.position.lon:.5f}')
 
     def delivery(self, delivery):
         narration = delivery.narration

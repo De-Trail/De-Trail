@@ -15,6 +15,13 @@ from narration.storage.json import _id, _key, _url
 from narration.storage.context import append_context
 
 
+def _embedding_list(value):
+    """pgvector 0.4 returns an ndarray; 0.5 returns its Vector wrapper."""
+    if value is None:
+        return None
+    return value.to_list() if hasattr(value, 'to_list') else value.tolist()
+
+
 class PostgresKnowledgeRepository:
     def __init__(self, dsn, *, fact_encoder, dedup_config=None, pool_size=4,
                  connect_timeout_s=15, statement_timeout_s=15, lock_timeout_s=10):
@@ -38,11 +45,22 @@ class PostgresKnowledgeRepository:
         self._local = threading.local()
         self._encoder_lock = threading.Lock()
         def configure(conn):
+            extensions = {row['extname'] for row in conn.execute(
+                "SELECT extname FROM pg_extension WHERE extname IN ('vector','postgis')").fetchall()}
+            if extensions != {'vector', 'postgis'}:
+                raise RuntimeError('Knowledge database requires vector and postgis extensions')
+            revision = conn.execute('SELECT version_num FROM alembic_version').fetchone()
+            if not revision or revision['version_num'] != '0003':
+                raise RuntimeError('Knowledge database migrations must be at revision 0003')
             register_vector(conn)
             conn.commit()
         self.pool = ConnectionPool(dsn, min_size=1, max_size=pool_size,
-                                   kwargs={'row_factory': dict_row,'connect_timeout':max(1,math.ceil(connect_timeout_s))}, configure=configure)
-        self.pool.wait(timeout=connect_timeout_s)
+                                   open=True, kwargs={'row_factory': dict_row,'connect_timeout':max(1,math.ceil(connect_timeout_s))}, configure=configure)
+        try:
+            self.pool.wait(timeout=connect_timeout_s)
+        except BaseException:
+            self.pool.close()
+            raise
 
     def close(self):
         self.pool.close()
@@ -78,7 +96,7 @@ class PostgresKnowledgeRepository:
             old = conn.execute('SELECT lat,lon FROM places WHERE place_id=%s', (identifier,)).fetchone()
             if old and (old['lat'],old['lon']) != (lat,lon):
                 raise ValueError('Conflicting coordinates for Overture ID')
-            conn.execute('INSERT INTO places VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',
+            conn.execute('INSERT INTO places(place_id,overture_id,area_id,lat,lon,data) VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',
                          (identifier,overture_id,area_id,lat,lon,self._json(data)))
         return identifier
 
@@ -184,6 +202,8 @@ class PostgresKnowledgeRepository:
             else:
                 candidates = conn.execute('''SELECT fact_id, 1-(embedding <=> %s::vector) AS similarity
                     FROM facts WHERE kind='atomic_fact' AND embedding_model=%s
+                    AND COALESCE((data->>'active')::boolean,true)
+                    AND COALESCE(data->>'duplicate_of','')=''
                     AND (area_id=%s OR place_id=%s) ORDER BY embedding <=> %s::vector, fact_id LIMIT %s''',
                     (vector,self.fact_encoder.model_name,area,place,vector,self.dedup_config.diagnostic_candidates)).fetchall()
                 best = candidates[0] if candidates else None
@@ -255,8 +275,10 @@ class PostgresKnowledgeRepository:
             for table,key in (('areas','area_id'),('places','place_id'),('sources','source_id'),('facts','fact_id')):
                 rows=conn.execute(f'SELECT {key},data FROM {table} ORDER BY {key}').fetchall()
                 result[table]={r[key]:r['data'] for r in rows}
-            for row in conn.execute('SELECT fact_id,contexts FROM facts').fetchall():
-                result['facts'][row['fact_id']]['contexts']=row['contexts']
+            for row in conn.execute('SELECT fact_id,contexts,embedding,embedding_model FROM facts').fetchall():
+                result['facts'][row['fact_id']].update(contexts=row['contexts'],
+                    embedding=_embedding_list(row['embedding']),
+                    embedding_model=row['embedding_model'])
         return result
 
     def diagnostics(self):
@@ -274,10 +296,10 @@ class PostgresKnowledgeRepository:
             result=dict(schema_version=1,sources={})
             for table,key in (('areas','area_id'),('places','place_id'),('facts','fact_id')):
                 result[table]={r[key]:r['data'] for r in conn.execute(f'SELECT {key},data FROM {table}').fetchall()}
-            for row in conn.execute('SELECT fact_id,embedding,embedding_model FROM facts WHERE embedding IS NOT NULL').fetchall():
-                result['facts'][row['fact_id']].update(embedding=row['embedding'].tolist(),embedding_model=row['embedding_model'])
-            for row in conn.execute('SELECT fact_id,contexts FROM facts').fetchall():
-                result['facts'][row['fact_id']]['contexts']=row['contexts']
+            for row in conn.execute('SELECT fact_id,contexts,embedding,embedding_model FROM facts').fetchall():
+                result['facts'][row['fact_id']].update(contexts=row['contexts'],
+                    embedding=_embedding_list(row['embedding']),
+                    embedding_model=row['embedding_model'])
             return result
 
     def search_facts(self, *, subject_id, vector=None, tag=None, limit=20, excluded_fact_ids=()):
@@ -293,8 +315,10 @@ class PostgresKnowledgeRepository:
                 params.append(self.fact_encoder.model_name)
                 params.append(normalized_vector(vector,384))
             params.append(limit)
-            return [{**r['data'],'contexts':r['contexts'],'embedding':r['embedding'].tolist() if r['embedding'] is not None else None,'embedding_model':r['embedding_model']} for r in conn.execute(f'''SELECT f.data,f.contexts,f.embedding,f.embedding_model FROM facts f
+            return [{**r['data'],'contexts':r['contexts'],'embedding':_embedding_list(r['embedding']),'embedding_model':r['embedding_model']} for r in conn.execute(f'''SELECT f.data,f.contexts,f.embedding,f.embedding_model FROM facts f
                 WHERE (area_id=%s OR place_id=%s) AND kind='atomic_fact'
+                AND COALESCE((f.data->>'active')::boolean,true)
+                AND COALESCE(f.data->>'duplicate_of','')=''
                 AND (%s::text IS NULL OR EXISTS(SELECT 1 FROM fact_tags t WHERE t.fact_id=f.fact_id AND tag=%s))
                 AND NOT (f.fact_id = ANY(%s::text[]))
                 {model_filter} ORDER BY {order} LIMIT %s''',params).fetchall()]
@@ -325,9 +349,11 @@ class PostgresKnowledgeRepository:
             return self._nearby_filtered(conn,lat,lon,radius_m,limit)
 
     @staticmethod
-    def _nearby_filtered(conn,lat,lon,radius_m,limit):
-        return conn.execute('''WITH distances AS (SELECT data,
-            6371000*2*asin(sqrt(least(1.0,power(sin(radians(lat-%s)/2),2)+
-            cos(radians(%s))*cos(radians(lat))*power(sin(radians(lon-%s)/2),2)))) AS distance_m
-            FROM places) SELECT * FROM distances WHERE distance_m<=%s ORDER BY distance_m LIMIT %s''',
-            (lat,lat,lon,radius_m,limit)).fetchall()
+    def _nearby_filtered(conn, lat, lon, radius_m, limit):
+        return conn.execute("""
+            SELECT p.data, ST_Distance(p.location,q.point) AS distance_m
+            FROM places p
+            CROSS JOIN (SELECT ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography AS point) q
+            WHERE ST_DWithin(p.location,q.point,%s)
+            ORDER BY distance_m,p.place_id LIMIT %s
+            """, (lon,lat,radius_m,limit)).fetchall()

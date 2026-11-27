@@ -20,7 +20,7 @@ def test_live_start_requires_current_provider_keys_without_echoing_secrets(monke
     config=AppConfig(_env_file=None,ai_mock=False,ai_api_key='',tavily_api_key='')
     with pytest.raises(ValueError,match='AI_API_KEY, TAVILY_API_KEY'):
         config.validate_runtime()
-    config=AppConfig(_env_file=None,ai_api_key='private-value',tavily_api_key='',ai_research_enabled=False)
+    config=AppConfig(_env_file=None,ai_api_key='private-value',tavily_api_key='',ai_research_enabled=False,ai_storage_backend='json')
     config.validate_runtime()
     assert 'private-value' not in json.dumps(config.public_summary())
 
@@ -57,7 +57,7 @@ def test_example_contains_only_credentials_and_connection():
     root=Path(__file__).resolve().parents[1]
     text=(root/'.env.example').read_text(encoding='utf-8')
     keys={line.split('=',1)[0] for line in text.splitlines() if '=' in line and not line.startswith('#')}
-    assert keys == {'AI_API_KEY','TAVILY_API_KEY','REDIS_URL'}
+    assert keys == {'AI_API_KEY','TAVILY_API_KEY','REDIS_URL','AI_DATABASE_PASSWORD'}
     assert 'NVIDIA_API_KEY=' not in text
 
 
@@ -91,7 +91,7 @@ def test_startup_opens_storage_and_warms_encoder_before_requests():
 
 def test_check_config_does_not_start_worker_or_print_credentials(monkeypatch,capsys):
     import main
-    config=AppConfig(_env_file=None,ai_mock=False,ai_api_key='secret-one',tavily_api_key='secret-two')
+    config=AppConfig(_env_file=None,ai_mock=False,ai_api_key='secret-one',tavily_api_key='secret-two',ai_database_password='database-secret')
     monkeypatch.setattr(main,'AppConfig',lambda:config)
     monkeypatch.setattr('sys.argv',['main.py','--check-config'])
     def forbidden(*args,**kwargs):raise AssertionError('Worker must not start')
@@ -111,3 +111,13 @@ def test_check_config_does_not_start_worker_or_print_credentials(monkeypatch,cap
 def test_preflight_rejects_unusable_service_settings(values):
     with pytest.raises(ValueError):
         AppConfig(_env_file=None,ai_mock=True,**values).validate_runtime()
+
+
+def test_sidecar_password_is_encoded_and_not_in_public_summary():
+    config = AppConfig(_env_file=None,ai_api_key='test',tavily_api_key='test',
+                       ai_database_url='',ai_database_password='private@secret:/?#%')
+    config.validate_runtime()
+    assert config.ai_storage_backend == 'postgres'
+    assert config.resolved_database_url == (
+        'postgresql://tourguide:private%40secret%3A%2F%3F%23%25@knowledge-db:5432/tourguide_knowledge')
+    assert 'private' not in json.dumps(config.public_summary())

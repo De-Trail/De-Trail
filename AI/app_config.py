@@ -2,7 +2,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from photos.mock_image import DEFAULT_MOCK_IMAGE_URL
 from typing import Literal
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 import math
 import re
 
@@ -16,9 +16,10 @@ class AppConfig(BaseSettings):
     ai_base_url: str = 'https://services.clarin-pl.eu/api/v1/oapi'
     ai_research_model: str = 'gemma-4-31b-it'
     ai_narration_model: str = 'gemma-4-31b-it'
-    ai_storage_backend: Literal['json', 'postgres'] = 'json'
+    ai_storage_backend: Literal['json', 'postgres'] = 'postgres'
     ai_knowledge_path: str = 'data/knowledge.json'
     ai_database_url: str = ''
+    ai_database_password: str = ''
     ai_mock_image_url: str = DEFAULT_MOCK_IMAGE_URL
     ai_narration_wait_s: float = 25
     ai_request_timeout_s: float = 40
@@ -51,6 +52,15 @@ class AppConfig(BaseSettings):
     ai_heartbeat_max_age_s: float = 30
     ai_warm_encoder_on_start: bool = True
 
+    @property
+    def resolved_database_url(self) -> str:
+        if self.ai_database_url.strip():
+            return self.ai_database_url
+        if self.ai_database_password:
+            password = quote(self.ai_database_password, safe='')
+            return f'postgresql://tourguide:{password}@knowledge-db:5432/tourguide_knowledge'
+        return ''
+
     def validate_runtime(self):
         """Fail before consuming requests; report variable names, never secret values."""
         missing = []
@@ -58,8 +68,8 @@ class AppConfig(BaseSettings):
             if not self.ai_api_key.strip(): missing.append('AI_API_KEY')
             if self.ai_research_enabled and not self.tavily_api_key.strip():
                 missing.append('TAVILY_API_KEY')
-            if self.ai_storage_backend == 'postgres' and not self.ai_database_url.strip():
-                missing.append('AI_DATABASE_URL')
+            if self.ai_storage_backend == 'postgres' and not self.resolved_database_url:
+                missing.append('AI_DATABASE_PASSWORD or AI_DATABASE_URL')
         if missing:
             raise ValueError('Fill required settings: ' + ', '.join(missing))
         redis_address = urlsplit(self.redis_url)
@@ -79,9 +89,9 @@ class AppConfig(BaseSettings):
         if not self.ai_mock and (urlsplit(self.ai_base_url).scheme != 'https' or not urlsplit(self.ai_base_url).hostname):
             raise ValueError('AI_BASE_URL must be an absolute HTTPS URL')
         if not self.ai_mock and self.ai_storage_backend == 'postgres':
-            if urlsplit(self.ai_database_url).scheme not in ('postgresql', 'postgres'):
+            if urlsplit(self.resolved_database_url).scheme not in ('postgresql', 'postgres'):
                 raise ValueError('AI_DATABASE_URL must be a PostgreSQL DSN, without +asyncpg')
-            address = urlsplit(self.ai_database_url)
+            address = urlsplit(self.resolved_database_url)
             if not address.hostname or not address.path.strip('/'):
                 raise ValueError('AI_DATABASE_URL needs a hostname and database name')
         positive = ('ai_stream_block_ms','ai_stream_count','ai_max_model_calls',

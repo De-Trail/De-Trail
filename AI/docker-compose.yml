@@ -1,21 +1,5 @@
 services:
-  knowledge-db:
-    image: pgvector/pgvector:pg16
-    profiles: [postgres]
-    environment:
-      POSTGRES_DB: tourguide_knowledge
-      POSTGRES_USER: tourguide
-      POSTGRES_PASSWORD: ${AI_DATABASE_PASSWORD:-tourguide_dev}
-    ports:
-      - "127.0.0.1:${AI_DATABASE_PORT:-5434}:5432"
-    volumes:
-      - knowledge_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tourguide -d tourguide_knowledge"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks: [ai-network]
+  # AI Services
 
   ai:
     build: .
@@ -24,7 +8,8 @@ services:
     environment:
       AI_MOCK: ${AI_MOCK:-false}
       REDIS_URL: redis://redis:6379/0
-      AI_STORAGE_BACKEND: ${AI_STORAGE_BACKEND:-json}
+      AI_STORAGE_BACKEND: postgres
+      AI_DATABASE_URL: ''
       HF_HOME: /models
       MINIO_ENDPOINT: minio:9000
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-localhost:9000}
@@ -32,7 +17,6 @@ services:
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-admin12345}
       MINIO_BUCKET: poi-images
       MINIO_SECURE: 'false'
-      PYTHONUNBUFFERED: '1'
     init: true
     restart: unless-stopped
     stop_grace_period: ${AI_STOP_GRACE_PERIOD:-650s}
@@ -46,11 +30,32 @@ services:
       - .:/app
       - encoder_cache:/models
     depends_on:
+      knowledge-db:
+        condition: service_healthy
       redis:
         condition: service_healthy
       minio:
         condition: service_started
-    networks: [ai-network]
+    networks: [ai-network, ai-knowledge]
+
+  knowledge-db:
+    build:
+      context: .
+      dockerfile: narration/storage/database/Dockerfile
+    image: de-trail-knowledge-db:pg16
+    environment:
+      POSTGRES_DB: tourguide_knowledge
+      POSTGRES_USER: tourguide
+      POSTGRES_PASSWORD: ${AI_DATABASE_PASSWORD:?None}
+    volumes:
+      - knowledge_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tourguide -d tourguide_knowledge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [ai-knowledge]
 
   minio:
     image: minio/minio:latest
@@ -77,10 +82,12 @@ services:
     networks: [ai-network]
 
 volumes:
+  knowledge_data:
   minio_data:
   encoder_cache:
-  knowledge_data:
 
 networks:
+  ai-knowledge:
+    internal: true
   ai-network:
     name: ai-network

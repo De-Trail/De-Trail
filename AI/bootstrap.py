@@ -28,7 +28,7 @@ def build_redis_narration_worker(app_config=None, *, pipeline=None, client=None)
                 research=replace(config.research,limits=replace(config.research.limits,
                     model_timeout_s=settings.ai_model_timeout_s)))
             pipeline = NarrationManager.build(config,api_key=settings.ai_api_key,
-                web_api_key=settings.tavily_api_key,database_url=settings.ai_database_url,user_agent=settings.ai_user_agent)
+                web_api_key=settings.tavily_api_key,database_url=settings.resolved_database_url,user_agent=settings.ai_user_agent)
     stream = RedisWorkerConfig(redis_url=settings.redis_url, stream_key=settings.ai_stream_key,
         pubsub_prefix=settings.ai_pubsub_prefix, pref_cache=settings.redis_pref_cache,
         block_ms=settings.ai_stream_block_ms, count=settings.ai_stream_count,

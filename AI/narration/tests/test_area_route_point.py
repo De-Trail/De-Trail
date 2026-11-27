@@ -30,9 +30,13 @@ def test_area_route_point_name_fallbacks_and_exact_wire_fields():
     mapper=OutputMapper()
     position=Position(51.12,17.04)
     for location, expected in (
-        (LocationContext(position,city='City',neighbourhood='District',address='Street 12'), 'Street 12 — District — City'),
-        (LocationContext(position,city='City',district='District'), 'District — City'),
+        (LocationContext(position,city='City',district='District',neighbourhood='Estate',address='Street 12'), 'Estate'),
+        (LocationContext(position,city='City',district='District'), 'District'),
         (LocationContext(position,city='City'), 'City'),
+        (LocationContext(position,neighbourhood='  ',district=' District '), 'District'),
+        (LocationContext(position,region='Region',country='Country'), 'Region'),
+        (LocationContext(position,country='Country'), 'Country'),
+        (LocationContext(position,address='Street 12'), '51.12000, 17.04000'),
         (LocationContext(position), '51.12000, 17.04000')):
         identifier=str(uuid.uuid4())
         delivery=NarrationDelivery(Narration(identifier,'fact','area',Lane.AREA,'Text'),location=location)
@@ -63,7 +67,7 @@ def test_ready_area_uses_latest_request_position_and_does_not_create_place(tmp_p
         assert area.narration.lane==Lane.AREA
         row=OutputMapper().delivery(area)[0]['data'][0]
         assert row['lat']==latest.lat
-        assert row['name']=='Current Street 9 — City'
+        assert row['name']=='City'
         assert len((await manager.knowledge_snapshot())['places'])==1
         await manager.confirm_delivery(session.session_id,area.narration.narration_id)
         await manager.close()

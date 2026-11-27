@@ -4,6 +4,7 @@ import json
 import logging
 import time
 from collections import deque
+from dataclasses import asdict
 from workers.redis_narration.config import IntegrationConfig, RedisWorkerConfig
 from workers.redis_narration.input_mapper import InputMapper
 from workers.redis_narration.output_mapper import OutputMapper
@@ -122,7 +123,8 @@ class RedisNarrationManager:
                         else:
                             result = await self.pipeline.discover_places(request.position, request.preferences)
                             self.event('discovery', session_id=session_id, places=[p.__dict__ for p in result.places],
-                                       observations=result.observations, cache_hit=result.cache_hit)
+                                       observations=result.observations, cache_hit=result.cache_hit,
+                                       cache_info=asdict(result.cache_info) if getattr(result, 'cache_info', None) else None)
                             if planning_version is None or self._versions.get(session_id, 0) == planning_version:
                                 await self.publish(session_id, self.output.pois(result.places))
                             else:

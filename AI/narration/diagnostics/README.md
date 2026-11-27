@@ -6,7 +6,7 @@ updates, waiting narration delivery, acknowledgement, diagnostics and closure.
 
 The first cell contains API keys, backend/DSN/path, seed JSON, research switch,
 model settings, context/token/time budgets, manual geocoding, preferences and walk
-timing. JSON mode needs no database. PostgreSQL requires migrations before use.
+timing. JSON mode needs no database. PostgreSQL applies pending migrations when storage opens.
 After changing implementation code, restart the notebook kernel.
 
 `DEMO_MODE=True` explicitly uses synthetic knowledge, a deterministic demonstration

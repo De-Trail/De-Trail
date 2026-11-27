@@ -1,5 +1,4 @@
 services:
-
   api:
     build: ./Backend
     ports:
@@ -46,19 +45,6 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    networks:
-      - default
-      - ai-network
-
   osrm-foot:
     image: ghcr.io/project-osrm/osrm-backend
     volumes:
@@ -97,6 +83,53 @@ services:
       redis:
         condition: service_healthy
 
+  # AI Services
+
+  ai:
+    build: ./AI
+    container_name: ai-narration
+    env_file: ./AI/.env
+    depends_on:
+      minio:
+        condition: service_started
+      knowledge-db:
+        condition: service_healthy
+    environment:
+      - AI_STORAGE_BACKEND=postgres
+      - AI_DATABASE_URL=
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_PUBLIC_ENDPOINT=localhost:9000
+      - MINIO_ACCESS_KEY=admin
+      - MINIO_SECRET_KEY=admin12345
+      - MINIO_BUCKET=poi-images
+      - MINIO_SECURE=false
+
+    volumes:
+      - ./AI:/app
+    networks:
+      - ai-network
+      - ai-knowledge
+
+  knowledge-db:
+    build:
+      context: ./AI
+      dockerfile: narration/storage/database/Dockerfile
+    image: de-trail-knowledge-db:pg16
+    environment:
+      POSTGRES_DB: tourguide_knowledge
+      POSTGRES_USER: tourguide
+      POSTGRES_PASSWORD: ${AI_DATABASE_PASSWORD:?Set AI_DATABASE_PASSWORD in AI/.env}
+    volumes:
+      - knowledge_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tourguide -d tourguide_knowledge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [ai-knowledge]
+
   minio:
     image: minio/minio:latest
     container_name: tourguide-minio
@@ -112,84 +145,28 @@ services:
     networks:
       - ai-network
 
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ai-ollama
+  redis:
+    image: redis:7-alpine
     ports:
-      - "11434:11434"
-    volumes:
-      - ollama_models:/root/.ollama
-    environment:
-      - OLLAMA_KEEP_ALIVE=24h
+      - "6379:6379"
     healthcheck:
-      test: [ "CMD-SHELL", "ollama list || exit 1" ]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 5
-    command: serve
-    profiles: ["llm"]
     networks:
+      - default
       - ai-network
-
-  ollama-init:
-    image: ollama/ollama:latest
-    container_name: ai-ollama-init
-    depends_on:
-      ollama:
-        condition: service_healthy
-    volumes:
-      - ollama_models:/root/.ollama
-    environment:
-      - OLLAMA_HOST=http://ollama:11434
-      - MODEL_NAME=${OLLAMA_MODEL:-mistral-nemo}
-    entrypoint: /bin/sh
-    command:
-      - -c
-      - |
-        echo "Checking Ollama model: $$MODEL_NAME"
-        ollama list
-        if ! ollama list | awk 'NR>1 {print $$1}' | grep -qx "$$MODEL_NAME"; then
-          echo "Pulling model: $$MODEL_NAME"
-          ollama pull $$MODEL_NAME
-        else
-          echo "Model already exists: $$MODEL_NAME"
-        fi
-    restart: "no"
-    profiles: [ "llm" ]
-    networks:
-      - ai-network
-
-  ai:
-    build: ./AI
-    container_name: ai-narration
-    env_file: ./AI/.env
-    depends_on:
-      - minio
-    environment:
-      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
-      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
-      - PYTHONUNBUFFERED=1
-      - MINIO_ENDPOINT=minio:9000
-      - MINIO_PUBLIC_ENDPOINT=localhost:9000
-      - MINIO_ACCESS_KEY=admin
-      - MINIO_SECRET_KEY=admin12345
-      - MINIO_BUCKET=poi-images
-      - MINIO_SECURE=false
-
-    volumes:
-      - ./AI:/app
-    networks:
-      - ai-network
-
 
 volumes:
+  knowledge_data:
   pgdata:
   pgdata_test:
   tts_edge_cache:
-  ollama_models:
-    name: ollama_models
   minio_data:
 
 networks:
+  ai-knowledge:
+    internal: true
   ai-network:
     name: ai-network

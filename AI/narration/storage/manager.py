@@ -30,7 +30,10 @@ class StorageManager:
                     return CanonicalJsonRepository(self.config.json_path, fact_encoder=self.models, dedup_config=cfg)
                 if not self.database_url:
                     raise ValueError('PostgreSQL DSN is required')
+                from narration.storage.migrate import upgrade_database
                 from narration.storage.postgres import PostgresKnowledgeRepository
+                upgrade_database(self.database_url, connect_timeout_s=self.config.connect_timeout_s,
+                                 lock_timeout_s=self.config.lock_timeout_s)
                 return PostgresKnowledgeRepository(self.database_url, fact_encoder=self.models, dedup_config=cfg, pool_size=self.config.pool_size, connect_timeout_s=self.config.connect_timeout_s, statement_timeout_s=self.config.statement_timeout_s, lock_timeout_s=self.config.lock_timeout_s)
             self._repository = await asyncio.to_thread(create)
 
@@ -84,9 +87,15 @@ class StorageManager:
 
         def read():
             from narration.geocoding.distance import _distance_m
-            rows = (r['data'] for r in repo.nearby_places(lat=position.lat, lon=position.lon, radius_m=radius_m, limit=100)) if hasattr(repo, 'nearby_places') else repo.snapshot()['places'].values()
-            places = [Place(r['place_id'], r['overture_id'], r['name'], r['area_id'], Position(r['lat'], r['lon']), r.get('category', ''), tuple(r.get('aliases', []))) for r in rows if _distance_m(position.lat, position.lon, r['lat'], r['lon']) <= radius_m]
-            return tuple(sorted(places, key=lambda p: (_distance_m(position.lat, position.lon, p.position.lat, p.position.lon), p.place_id)))
+            if hasattr(repo, 'nearby_places'):
+                rows = [r['data'] for r in repo.nearby_places(
+                    lat=position.lat, lon=position.lon, radius_m=radius_m, limit=100)]
+            else:
+                rows = [r for r in repo.snapshot()['places'].values()
+                        if _distance_m(position.lat,position.lon,r['lat'],r['lon']) <= radius_m]
+                rows.sort(key=lambda r: (_distance_m(position.lat,position.lon,r['lat'],r['lon']),r['place_id']))
+            return tuple(Place(r['place_id'],r['overture_id'],r['name'],r['area_id'],
+                Position(r['lat'],r['lon']),r.get('category',''),tuple(r.get('aliases',[]))) for r in rows)
         return await asyncio.to_thread(read)
 
     def _area_image_url(self, area_id):
