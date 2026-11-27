@@ -1,8 +1,7 @@
-"""Storage contract and a durable JSON adapter with database-shaped records."""
+"""Independent file-backed knowledge storage."""
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -10,50 +9,15 @@ import time
 import uuid
 from pathlib import Path
 from threading import RLock
-from typing import Any, Protocol
-from urllib.parse import urlsplit, urlunsplit
+from typing import Any
+from narration.storage.identity import _id, _key, _url
 
-from narration.geocoding.provider_domain import LocationContext
 from narration.research.config import TOPICS
 from narration.storage.context import append_context
+from narration.models.config import EmbeddingDedupConfig
 from narration.models.encoder import (
-    EmbeddingDedupConfig, FactEncoder, cosine_similarity, normalized_vector,
+    FactEncoder, cosine_similarity, normalized_vector,
 )
-
-
-def _key(value: str) -> str:
-    return " ".join(value.casefold().split())
-
-
-def _id(kind: str, value: str) -> str:
-    return f"{kind}:{hashlib.sha256(value.encode('utf-8')).hexdigest()[:24]}"
-
-
-def _url(value: str) -> str:
-    parsed = urlsplit(value.strip())
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        raise ValueError("Source URL must be absolute HTTP(S)")
-    return urlunsplit((parsed.scheme.lower(), parsed.netloc.lower(), parsed.path or "/",
-                       parsed.query, ""))
-
-
-class KnowledgeRepository(Protocol):
-    def upsert_area(self, *, kind: str, name: str, parent_id: str | None) -> str: ...
-    def upsert_place(self, *, overture_id: str, name: str, area_id: str,
-                     lat: float, lon: float, category: str, aliases: list[str]) -> str: ...
-    def upsert_source(self, *, url: str, title: str, provider: str,
-                      evidence_text: str, evidence_kind: str = "page",
-                      metadata: dict[str, Any] | None = None,
-                      replace_content: bool = False) -> str: ...
-    def replace_source_excerpts(self, *, subject_id: str, source_id: str,
-                                excerpts: list[dict[str, Any]], worker: str) -> list[str]: ...
-    def has_active_source_excerpts(self, *, subject_id: str, source_id: str) -> bool: ...
-    def add_fact(self, *, subject_id: str, content: str, topic: str, subtopic: str,
-                 source_ids: list[str], worker: str,
-                 tags: list[str] | None = None, context: str = "") -> tuple[str, bool]: ...
-    def save_area_image(self, source_id: str, area_id: str, image: dict[str, Any]) -> None: ...
-    def get_area_image(self, area_id: str) -> dict[str, Any] | None: ...
-    def snapshot(self) -> dict[str, Any]: ...
 
 
 class JsonKnowledgeRepository:
@@ -373,16 +337,3 @@ class JsonKnowledgeRepository:
             return json.loads(json.dumps(self._data, ensure_ascii=False))
 
 
-def ensure_area_chain(repository: KnowledgeRepository, location: LocationContext) -> dict[str, str]:
-    """Create available administrative levels; district is scoped by its city."""
-    names = (("country", location.country), ("region", location.region),
-             ("city", location.city), ("district", location.district),
-             ("neighbourhood", location.neighbourhood))
-    result: dict[str, str] = {}
-    parent: str | None = None
-    for kind, name in names:
-        if not name or (kind in {"district", "neighbourhood"} and "city" not in result):
-            continue
-        parent = repository.upsert_area(kind=kind, name=name, parent_id=parent)
-        result[kind] = parent
-    return result

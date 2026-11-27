@@ -1,6 +1,6 @@
 """Research output before canonical storage IDs and semantic deduplication."""
 from dataclasses import dataclass
-from narration.domain import Area, FactContext, LocationContext, Place
+from narration.domain import Area, LocationContext, Place
 
 @dataclass(frozen=True)
 class ResearchSource:

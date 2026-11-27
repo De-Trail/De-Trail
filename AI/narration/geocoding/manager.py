@@ -28,11 +28,11 @@ class GeocodingManager:
                 result = await asyncio.to_thread(self.resolver, position)
             else:
                 from geopy.geocoders import Nominatim
-                wait = max(0, 1 - (time.monotonic() - self._last))
+                wait = max(0, self.config.min_request_interval_s - (time.monotonic() - self._last))
                 if wait:
                     await asyncio.sleep(wait)
                 client = Nominatim(user_agent=self.user_agent)
-                raw = await asyncio.to_thread(client.reverse, (position.lat, position.lon), language=self.config.language_tag, timeout=self.config.timeout_s, zoom=18)
+                raw = await asyncio.to_thread(client.reverse, (position.lat, position.lon), language=self.config.language_tag, timeout=self.config.timeout_s, zoom=self.config.zoom)
                 self._last = time.monotonic()
                 address = (raw.raw if raw else {}).get('address', {})
 

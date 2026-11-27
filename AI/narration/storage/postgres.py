@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import threading
 import time
 import uuid
@@ -10,8 +9,10 @@ import math
 from contextlib import contextmanager
 
 from narration.research.config import TOPICS
-from narration.models.encoder import EmbeddingDedupConfig, normalized_vector
-from narration.storage.json import _id, _key, _url
+from narration.models.config import EmbeddingDedupConfig
+from narration.models.encoder import normalized_vector
+from narration.storage.config import PostgresStorageConfig
+from narration.storage.identity import _id, _key, _url
 from narration.storage.context import append_context
 
 
@@ -23,8 +24,12 @@ def _embedding_list(value):
 
 
 class PostgresKnowledgeRepository:
-    def __init__(self, dsn, *, fact_encoder, dedup_config=None, pool_size=4,
-                 connect_timeout_s=15, statement_timeout_s=15, lock_timeout_s=10):
+    def __init__(self, dsn, *, fact_encoder, dedup_config=None, pool_size=PostgresStorageConfig().pool_size,
+                 connect_timeout_s=PostgresStorageConfig().connect_timeout_s,
+                 statement_timeout_s=PostgresStorageConfig().statement_timeout_s,
+                 lock_timeout_s=PostgresStorageConfig().lock_timeout_s,
+                 embedding_dimensions=PostgresStorageConfig().embedding_dimensions,
+                 schema_revision=PostgresStorageConfig().schema_revision):
         if any(not math.isfinite(v) or v<=0 for v in (connect_timeout_s,statement_timeout_s,lock_timeout_s)):
             raise ValueError('Database timeouts must be positive and finite')
         self._statement_timeout_ms=max(1,int(statement_timeout_s*1000))
@@ -39,6 +44,9 @@ class PostgresKnowledgeRepository:
             raise RuntimeError('Install psycopg[binary,pool] and pgvector in the kernel environment') from exc
         self._json = Jsonb
         self._vector = Vector
+        if fact_encoder.dimensions != embedding_dimensions:
+            raise ValueError('Encoder dimensions do not match PostgreSQL configuration')
+        self.embedding_dimensions = embedding_dimensions
         self.fact_encoder = fact_encoder
         self.dedup_config = dedup_config or EmbeddingDedupConfig()
         self.dedup_events = []
@@ -50,8 +58,11 @@ class PostgresKnowledgeRepository:
             if extensions != {'vector', 'postgis'}:
                 raise RuntimeError('Knowledge database requires vector and postgis extensions')
             revision = conn.execute('SELECT version_num FROM alembic_version').fetchone()
-            if not revision or revision['version_num'] != '0003':
-                raise RuntimeError('Knowledge database migrations must be at revision 0003')
+            if not revision or revision['version_num'] != schema_revision:
+                raise RuntimeError(f'Knowledge database migrations must be at revision {schema_revision}')
+            dimension = conn.execute("SELECT atttypmod FROM pg_attribute WHERE attrelid='facts'::regclass AND attname='embedding'").fetchone()['atttypmod']
+            if dimension != self.embedding_dimensions:
+                raise ValueError('Database vector dimensions require a compatible model and schema migration')
             register_vector(conn)
             conn.commit()
         self.pool = ConnectionPool(dsn, min_size=1, max_size=pool_size,
@@ -188,8 +199,8 @@ class PostgresKnowledgeRepository:
                 if len(vectors)!=1:
                     raise ValueError('Encoder returned wrong vector count')
                 values = normalized_vector(vectors[0],self.fact_encoder.dimensions)
-            if len(values)!=384:
-                raise ValueError('This schema requires 384-dimensional embeddings')
+            if len(values)!=self.embedding_dimensions:
+                raise ValueError('Encoder dimensions do not match the configured schema')
             vector = self._vector(values)
         with self._transaction(subject_id) as conn:
             area,place = self._subject(conn,subject_id)
@@ -313,7 +324,7 @@ class PostgresKnowledgeRepository:
                 order='f.embedding <=> %s::vector NULLS LAST, f.fact_id'
                 model_filter=' AND embedding_model=%s'
                 params.append(self.fact_encoder.model_name)
-                params.append(normalized_vector(vector,384))
+                params.append(normalized_vector(vector,self.embedding_dimensions))
             params.append(limit)
             return [{**r['data'],'contexts':r['contexts'],'embedding':_embedding_list(r['embedding']),'embedding_model':r['embedding_model']} for r in conn.execute(f'''SELECT f.data,f.contexts,f.embedding,f.embedding_model FROM facts f
                 WHERE (area_id=%s OR place_id=%s) AND kind='atomic_fact'

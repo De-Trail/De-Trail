@@ -1,7 +1,8 @@
 """Process settings. Provider secrets are never included in diagnostics."""
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from photos.mock_image import DEFAULT_MOCK_IMAGE_URL
+from photos.config import DEFAULT_MOCK_IMAGE_URL
 from typing import Literal
+from narration.models.config import ModelsConfig
 from urllib.parse import quote, urlsplit
 import math
 import re
@@ -13,9 +14,9 @@ class AppConfig(BaseSettings):
     ai_run_stream_worker: bool = True
     ai_api_key: str = ''
     tavily_api_key: str = ''
-    ai_base_url: str = 'https://services.clarin-pl.eu/api/v1/oapi'
-    ai_research_model: str = 'gemma-4-31b-it'
-    ai_narration_model: str = 'gemma-4-31b-it'
+    ai_base_url: str = ModelsConfig().base_url
+    ai_research_model: str = ModelsConfig().research_model
+    ai_narration_model: str = ModelsConfig().narration_model
     ai_storage_backend: Literal['json', 'postgres'] = 'postgres'
     ai_knowledge_path: str = 'data/knowledge.json'
     ai_database_url: str = ''
@@ -46,7 +47,7 @@ class AppConfig(BaseSettings):
     ai_reconnect_grace_s: float = 60
     ai_cleanup_interval_s: float = 15
     ai_shutdown_timeout_s: float = 10
-    ai_encoder_model: str = 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'
+    ai_encoder_model: str = ModelsConfig().encoder_model
     ai_poi_radius_m: float = 100
     ai_heartbeat_path: str = 'data/worker-heartbeat.json'
     ai_heartbeat_max_age_s: float = 30

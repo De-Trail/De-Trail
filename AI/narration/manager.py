@@ -403,6 +403,3 @@ class NarrationManager:
     async def knowledge_snapshot(self):
         return await self.storage.snapshot()
 
-    async def import_knowledge(self, path):
-        await self.storage.open()
-        return await self.storage.import_json(path)

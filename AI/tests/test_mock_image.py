@@ -2,7 +2,7 @@
 from photos.mock_image import (
     prepare_mock_image_url, DEFAULT_MOCK_IMAGE_URL, MOCK_IMAGE_PATH, MOCK_IMAGE_OBJECT,
 )
-from app_config import AppConfig
+from config import AppConfig
 from workers.redis_narration.config import IntegrationConfig
 
 

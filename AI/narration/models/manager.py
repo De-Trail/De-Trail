@@ -22,7 +22,7 @@ class ModelManager:
         from narration.models.encoder import SentenceTransformerFactEncoder
         self.config = config or ModelsConfig()
         self.api_key = api_key
-        self.encoder = encoder or SentenceTransformerFactEncoder(self.config.encoder_model)
+        self.encoder = encoder or SentenceTransformerFactEncoder(self.config.encoder_model,self.config.embedding_dimensions)
         self.client_factory = client_factory
         self._encoder_lock = threading.Lock()
         self.closed = False

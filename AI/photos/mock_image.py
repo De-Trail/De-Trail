@@ -1,9 +1,5 @@
 """Publish one existing mock photograph at service startup, never per narration."""
-from pathlib import Path
-
-MOCK_IMAGE_PATH = Path(__file__).parent / 'assets' / 'mock_images' / 'viewpoint_mock.jpg'
-MOCK_IMAGE_OBJECT = 'viewpoint_mock.jpg'
-DEFAULT_MOCK_IMAGE_URL = 'http://localhost:9000/poi-images/viewpoint_mock.jpg'
+from photos.config import MOCK_IMAGE_PATH, MOCK_IMAGE_OBJECT, DEFAULT_MOCK_IMAGE_URL
 
 
 def prepare_mock_image_url(configured_url=DEFAULT_MOCK_IMAGE_URL, *, storage_factory=None):

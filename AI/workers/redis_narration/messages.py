@@ -16,15 +16,6 @@ class LocationEvent(BaseModel):
         return f"lat {self.lat} lng {self.lng}"
 
 
-class PreferencesEvent(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
-    interests: list[str] | None = None
-
-    def __str__(self):
-        return f"{self.interests.__str__()}"
-
-
 class Poi(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -49,9 +40,3 @@ class NarrationMessage(BaseModel):
     text: str
 
 
-class WorkerResult(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    session_id: str
-    narration: NarrationMessage | None = None
-    pois: PoisMessage | None = None

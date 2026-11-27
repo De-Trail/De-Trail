@@ -1,10 +1,10 @@
 # Full-flow diagnostics
 
 Open `pipeline.ipynb` with the `zpi` kernel. The notebook calls the public
-`NarrationManager` API for construction, seed import, session start, position
+`NarrationManager` API for construction, session start, position
 updates, waiting narration delivery, acknowledgement, diagnostics and closure.
 
-The first cell contains API keys, backend/DSN/path, seed JSON, research switch,
+The first cell contains API keys, backend/DSN/path, research switch,
 model settings, context/token/time budgets, manual geocoding, preferences and walk
 timing. JSON mode needs no database. PostgreSQL applies pending migrations when storage opens.
 After changing implementation code, restart the notebook kernel.
@@ -28,3 +28,5 @@ sequential narration without playback acknowledgements, area route-point output,
 preference refresh and complete manager/model diagnostics. Start in explicit demo
 mode, then choose live providers and optionally real Redis. The notebook keeps
 credentials in input fields and excludes them from exported diagnostic reports.
+
+JSON and PostgreSQL are independent stores. Demo data is inserted directly through repository operations; no snapshot import or conversion is provided. Stage settings live in config/config.py.

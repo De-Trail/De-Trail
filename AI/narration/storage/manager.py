@@ -23,18 +23,21 @@ class StorageManager:
                 return
 
             def create():
-                from narration.models.encoder import EmbeddingDedupConfig
+                from narration.models.config import EmbeddingDedupConfig
                 cfg = EmbeddingDedupConfig(similarity_threshold=self.config.similarity_threshold)
                 if self.config.backend == 'json':
                     from narration.storage.canonical_json import CanonicalJsonRepository
-                    return CanonicalJsonRepository(self.config.json_path, fact_encoder=self.models, dedup_config=cfg)
+                    return CanonicalJsonRepository(self.config.json.path, fact_encoder=self.models, dedup_config=cfg)
+                if self.models.dimensions != self.config.postgres.embedding_dimensions:
+                    raise ValueError('Encoder dimensions do not match PostgreSQL configuration')
                 if not self.database_url:
                     raise ValueError('PostgreSQL DSN is required')
                 from narration.storage.migrate import upgrade_database
                 from narration.storage.postgres import PostgresKnowledgeRepository
-                upgrade_database(self.database_url, connect_timeout_s=self.config.connect_timeout_s,
-                                 lock_timeout_s=self.config.lock_timeout_s)
-                return PostgresKnowledgeRepository(self.database_url, fact_encoder=self.models, dedup_config=cfg, pool_size=self.config.pool_size, connect_timeout_s=self.config.connect_timeout_s, statement_timeout_s=self.config.statement_timeout_s, lock_timeout_s=self.config.lock_timeout_s)
+                upgrade_database(self.database_url, connect_timeout_s=self.config.postgres.connect_timeout_s,
+                                 lock_timeout_s=self.config.postgres.lock_timeout_s,
+                                 migration_lock_id=self.config.postgres.migration_lock_id)
+                return PostgresKnowledgeRepository(self.database_url, fact_encoder=self.models, dedup_config=cfg, embedding_dimensions=self.config.postgres.embedding_dimensions, schema_revision=self.config.postgres.schema_revision, pool_size=self.config.postgres.pool_size, connect_timeout_s=self.config.postgres.connect_timeout_s, statement_timeout_s=self.config.postgres.statement_timeout_s, lock_timeout_s=self.config.postgres.lock_timeout_s)
             self._repository = await asyncio.to_thread(create)
 
     def research_writer(self):
@@ -46,11 +49,6 @@ class StorageManager:
     async def snapshot(self):
         return await asyncio.to_thread(self.research_writer().snapshot)
 
-    async def import_json(self, path):
-        from narration.storage.import_json import import_snapshot
-        import json
-        from pathlib import Path
-        return await asyncio.to_thread(import_snapshot, json.loads(Path(path).read_text(encoding='utf-8')), self.research_writer())
 
     async def save_research(self, result):
         if getattr(result, 'stored', False):
@@ -161,7 +159,7 @@ class StorageManager:
 
     async def resolve_areas(self, location):
         from narration.geocoding.provider_domain import LocationContext
-        from narration.storage.json import ensure_area_chain
+        from narration.storage.areas import ensure_area_chain
         value = LocationContext(lat=location.position.lat, lon=location.position.lon, **{k: getattr(location, k) for k in ('country', 'region', 'city', 'district', 'neighbourhood')})
         return await asyncio.to_thread(ensure_area_chain, self.research_writer(), value)
 

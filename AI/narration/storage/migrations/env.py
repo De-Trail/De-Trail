@@ -14,7 +14,7 @@ connection = context.config.attributes.get('connection')
 if connection is not None:
     run(connection)
 else:
-    from app_config import AppConfig
+    from config import AppConfig
     url = AppConfig().resolved_database_url
     if not url:
         raise ValueError('AI_DATABASE_PASSWORD or AI_DATABASE_URL is required for migrations')

@@ -1,6 +1,18 @@
-"""Runtime budgets; wire/provider contracts live in messages.py."""
 from dataclasses import dataclass
-from photos.mock_image import DEFAULT_MOCK_IMAGE_URL
+@dataclass(frozen=True) # immutable
+class RedisWorkerConfig:
+
+    stream_key: str = 'location:events'
+    pubsub_prefix: str = 'tour:'
+    redis_url: str = 'redis://redis:6379/0'
+    block_ms: int = 5000
+    count: int = 10
+    pref_cache: str = 'preferences:'
+    start_id: str = "$"
+    heartbeat_path: str = ""
+
+"""Runtime budgets; wire/provider contracts live in messages.py."""
+from photos.config import DEFAULT_MOCK_IMAGE_URL
 from urllib.parse import urlsplit
 import math
 

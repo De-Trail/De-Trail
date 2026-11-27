@@ -3,7 +3,7 @@ import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 import pytest
-from narration.models.encoder import EmbeddingDedupConfig
+from narration.models.config import EmbeddingDedupConfig
 
 @pytest.fixture
 def store():

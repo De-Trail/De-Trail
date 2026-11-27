@@ -1,7 +1,5 @@
 from dataclasses import dataclass
 
-SCOPE_INSTRUCTIONS = """Research district and city stories using local sources.
-Avoid Wikipedia. Do not create POIs from incidental mentions."""
 
 @dataclass(frozen=True)
 class AreaResearchConfig:

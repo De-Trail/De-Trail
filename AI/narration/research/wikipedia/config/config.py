@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 import math
 
-SCOPE_INSTRUCTIONS = 'Research neighbourhood, district, city, region, country in that order.'
 
 @dataclass(frozen=True)
 class WikipediaResearchConfig:
@@ -10,6 +9,9 @@ class WikipediaResearchConfig:
     max_section_chars: int = 10000
     max_excerpt_chars: int = 3000
     max_excerpts_per_article: int = 12
+    max_requests: int = 12
+    languages: tuple[str, ...] = ('pl','en')
+    max_full_extract_chars: int = 12000
     timeout_s: float = 12
     search_radius_m: float = 30000
     city_search_radius_m: float = 30000

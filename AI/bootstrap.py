@@ -1,7 +1,7 @@
 """Composition root for the production async worker and explicit offline mock."""
 from dataclasses import replace
 import redis.asyncio as redis
-from app_config import AppConfig
+from config import AppConfig
 from workers.redis_narration.config import RedisWorkerConfig, IntegrationConfig
 from workers.redis_narration.manager import RedisNarrationManager
 from workers.redis_narration.redis_stream_worker import RedisStreamWorker
@@ -20,7 +20,7 @@ def build_redis_narration_worker(app_config=None, *, pipeline=None, client=None)
                 models=replace(config.models,base_url=settings.ai_base_url,
                     research_model=settings.ai_research_model, narration_model=settings.ai_narration_model,
                     max_concurrent_calls=settings.ai_max_model_calls, encoder_model=settings.ai_encoder_model),
-                storage=replace(config.storage,backend=settings.ai_storage_backend,json_path=settings.ai_knowledge_path),
+                storage=replace(config.storage,backend=settings.ai_storage_backend,json=replace(config.storage.json,path=settings.ai_knowledge_path)),
                 discovery=replace(config.discovery,radius_m=settings.ai_discovery_radius_m,
                     limit=settings.ai_discovery_limit,timeout_s=settings.ai_discovery_timeout_s),
                 generation=replace(config.generation,timeout_s=settings.ai_model_timeout_s),

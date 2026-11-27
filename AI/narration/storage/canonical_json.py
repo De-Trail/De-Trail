@@ -1,5 +1,6 @@
-"""Canonical JSON writes with the same merge contract as PostgreSQL."""
-from narration.storage.json import JsonKnowledgeRepository, _id, _key
+"""JSON knowledge writes with canonical fact aggregation."""
+from narration.storage.json import JsonKnowledgeRepository
+from narration.storage.identity import _id, _key
 from narration.storage.context import append_context
 from narration.models.encoder import normalized_vector
 

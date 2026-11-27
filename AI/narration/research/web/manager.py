@@ -1,6 +1,5 @@
 """Web-provider construction shared by the research managers."""
 import asyncio
-from dataclasses import replace
 from narration.research.web.config import WebResearchConfig, TavilyResearchConfig, DDGSResearchConfig
 
 class WebResearchManager:
@@ -11,13 +10,16 @@ class WebResearchManager:
         self._client = None
         self._lock = asyncio.Lock()
 
-    def create_client(self, *, exclude_wikipedia=False, max_requests=30):
+    def create_client(self, *, excluded_domains=(), max_requests=None, max_results=None, max_page_chars=None):
+        max_requests = self.config.max_requests if max_requests is None else max_requests
+        max_results = self.config.max_results if max_results is None else max_results
+        max_page_chars = self.config.max_page_chars if max_page_chars is None else max_page_chars
         if self.config.provider == 'tavily':
             from narration.research.web.tavily import TavilyResearchClient
-            return TavilyResearchClient(api_key=self.api_key, config=TavilyResearchConfig(timeout_seconds=self.config.timeout_s, max_requests=max_requests, include_raw_content=self.config.include_raw_content, exclude_domains=('wikipedia.org',) if exclude_wikipedia else ()))
+            return TavilyResearchClient(api_key=self.api_key, config=TavilyResearchConfig(timeout_seconds=self.config.timeout_s, max_requests=max_requests, max_results=max_results, max_extract_chars=max_page_chars, include_raw_content=self.config.include_raw_content, exclude_domains=tuple(excluded_domains)))
         if self.config.provider == 'ddgs':
             from narration.research.web.ddgs import DDGSResearchClient
-            return DDGSResearchClient(config=DDGSResearchConfig(timeout_seconds=self.config.timeout_s, max_requests=max_requests))
+            return DDGSResearchClient(config=DDGSResearchConfig(timeout_seconds=self.config.timeout_s, max_requests=max_requests, max_results=max_results, max_extract_chars=max_page_chars))
         raise ValueError('Unknown web provider')
 
     async def search(self, query):

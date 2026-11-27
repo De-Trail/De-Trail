@@ -1,7 +1,1 @@
-from dataclasses import dataclass
-from narration.domain import Place
-
-@dataclass(frozen=True)
-class PoiDiscoveryResult:
-    candidates: tuple[Place, ...]
-    selected_ids: tuple[str, ...] = ()
+"""Stage-specific domain types; shared research values live in research.domain."""

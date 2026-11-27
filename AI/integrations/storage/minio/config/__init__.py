@@ -1,3 +1,6 @@
-from integrations.storage.minio.config.minio_config import MinioConfig
+"""Public configuration for this stage."""
+from integrations.storage.minio.config.config import (
+    MinioConfig
+)
 
-__all__ = ["MinioConfig"]
+__all__ = ['MinioConfig']

@@ -4,12 +4,12 @@ from dataclasses import dataclass
 class WebResearchConfig:
     provider: str = 'tavily'
     timeout_s: float = 30
+    max_requests: int = 30
+    max_query_chars: int = 300
+    snippet_chars: int = 500
     max_results: int = 5
     max_page_chars: int = 5000
     include_raw_content: bool = True
-
-
-from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -35,9 +35,6 @@ class TavilyResearchConfig:
         if any(not domain or "://" in domain or "/" in domain
                for domain in self.exclude_domains):
             raise ValueError("exclude_domains must contain hostnames")
-
-
-from dataclasses import dataclass
 
 
 @dataclass(frozen=True)

@@ -1,4 +1,4 @@
-from app_config import AppConfig
+from config import AppConfig
 from bootstrap import build_redis_narration_worker
 from workers.redis_narration.redis_stream_worker import RedisStreamWorker
 from workers.redis_narration.mock import MockPipeline

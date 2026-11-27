@@ -1,8 +1,1 @@
-from dataclasses import dataclass
-
-@dataclass(frozen=True)
-class AreaSearchQuery:
-    area_id: str
-    name: str
-    city: str
-    country: str
+"""Stage-specific domain types; shared research values live in research.domain."""

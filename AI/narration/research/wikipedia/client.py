@@ -5,8 +5,8 @@ from urllib.parse import quote
 
 import requests
 
-from narration.geocoding.provider_domain import GeocodedPlace
 from narration.domain import Position
+from narration.research.wikipedia.config import WikipediaResearchConfig
 from narration.research.web.domain import ResearchBudgetExhausted, WikimediaArticle
 
 
@@ -17,13 +17,13 @@ class WikimediaArticleProvider:
         self,
         *,
         user_agent: str,
-        languages: tuple[str, ...] = ("pl", "en"),
-        timeout_seconds: int = 8,
-        max_requests: int = 12,
-        max_full_extract_chars: int = 12_000,
+        languages: tuple[str, ...] = WikipediaResearchConfig().languages,
+        timeout_seconds: int = WikipediaResearchConfig().timeout_s,
+        max_requests: int = WikipediaResearchConfig().max_requests,
+        max_full_extract_chars: int = WikipediaResearchConfig().max_full_extract_chars,
         session: requests.Session | None = None,
-        images_enabled: bool = True,
-        image_width_px: int = 960,
+        images_enabled: bool = WikipediaResearchConfig().images_enabled,
+        image_width_px: int = WikipediaResearchConfig().image_width_px,
     ):
         if not user_agent.strip() or "unavailable" in user_agent.casefold():
             raise ValueError("Set a descriptive WIKIMEDIA_USER_AGENT before live research")
@@ -44,7 +44,7 @@ class WikimediaArticleProvider:
 
     def find_article(
         self, name: str, *, disambiguator: str = "",
-        position: Position | None = None, radius_m: float = 30000,
+        position: Position | None = None, radius_m: float = WikipediaResearchConfig().search_radius_m,
     ) -> WikimediaArticle | None:
         for language in self.languages:
             # Only broad regions/countries retain direct-title lookup.
@@ -68,20 +68,6 @@ class WikimediaArticleProvider:
             return ""
         return str(page.get("extract") or "")[: self.max_full_extract_chars]
 
-    def find_place_coordinates(
-        self, name: str, *, disambiguator: str = ""
-    ) -> GeocodedPlace | None:
-        article = self.find_article(name, disambiguator=disambiguator)
-        if article is None or article.lat is None or article.lon is None:
-            return None
-        external_ids = {"wikipedia_page": f"{article.language}:{article.page_id}"} if article.page_id else {}
-        if article.wikidata_id:
-            external_ids["wikidata"] = article.wikidata_id
-        return GeocodedPlace(
-            name=article.title, lat=article.lat, lon=article.lon,
-            coordinate_source=f"wikipedia:{article.language}:{article.page_id or article.title}",
-            city=disambiguator, external_ids=external_ids,
-        )
 
     def _page(self, language: str, title: str, *, intro: bool) -> dict | None:
         params = {
@@ -111,7 +97,7 @@ class WikimediaArticleProvider:
 
     def _search_titles(
         self, language: str, name: str, disambiguator: str, *,
-        position: Position | None = None, radius_m: float = 30000,
+        position: Position | None = None, radius_m: float = WikipediaResearchConfig().search_radius_m,
     ) -> list[str]:
         if position is not None:
             query = f"{name} nearcoord:{radius_m / 1000:g}km,{position.lat},{position.lon}"

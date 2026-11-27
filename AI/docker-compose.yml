@@ -6,25 +6,22 @@ services:
     env_file: .env
 
     environment:
-      AI_MOCK: ${AI_MOCK:-false}
+      AI_DATABASE_URL: postgresql://tourguide:tourguide_dev@knowledge-db:5432/tourguide_knowledge
       REDIS_URL: redis://redis:6379/0
-      AI_STORAGE_BACKEND: postgres
-      AI_DATABASE_URL: ''
       HF_HOME: /models
       MINIO_ENDPOINT: minio:9000
-      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-localhost:9000}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-admin}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-admin12345}
+      MINIO_PUBLIC_ENDPOINT: localhost:9000
+      MINIO_ACCESS_KEY: admin
+      MINIO_SECRET_KEY: admin12345
       MINIO_BUCKET: poi-images
       MINIO_SECURE: 'false'
     init: true
     restart: unless-stopped
-    stop_grace_period: ${AI_STOP_GRACE_PERIOD:-650s}
     healthcheck:
       test: ["CMD", "python", "healthcheck.py"]
       interval: 10s
       timeout: 5s
-      start_period: ${AI_HEALTH_START_PERIOD:-5m}
+      start_period: 5m
       retries: 3
     volumes:
       - .:/app
@@ -46,7 +43,7 @@ services:
     environment:
       POSTGRES_DB: tourguide_knowledge
       POSTGRES_USER: tourguide
-      POSTGRES_PASSWORD: ${AI_DATABASE_PASSWORD:?None}
+      POSTGRES_PASSWORD: tourguide_dev
     volumes:
       - knowledge_data:/var/lib/postgresql/data
     healthcheck:
@@ -61,8 +58,8 @@ services:
     image: minio/minio:latest
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-admin}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-admin12345}
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: admin12345
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"

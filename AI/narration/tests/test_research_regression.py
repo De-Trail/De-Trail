@@ -11,7 +11,7 @@ from narration.research.workers import (
 )
 from narration.research.config import IngestionLimits
 from narration.research.agent import IngestionRun, parse_output, run_model_loop
-from narration.storage.json import ensure_area_chain
+from narration.storage.areas import ensure_area_chain
 from narration.research.wikipedia.excerpts import article_text, build_source_excerpts
 from narration.research.area.ranking import excluded_host, rank_area_hits
 from narration.geocoding.provider_domain import LocationContext

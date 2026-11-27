@@ -2,7 +2,7 @@
 import argparse
 import json
 import logging
-from app_config import AppConfig
+from config import AppConfig
 from bootstrap import build_redis_narration_worker
 from photos.mock_image import prepare_mock_image_url
 

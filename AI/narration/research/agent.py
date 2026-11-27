@@ -9,7 +9,7 @@ from typing import Any, Callable
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from narration.research.config import IngestionLimits, TOPICS
+from narration.research.config import IngestionLimits
 
 
 class FactOutput(BaseModel):

@@ -95,9 +95,8 @@ services:
       knowledge-db:
         condition: service_healthy
     environment:
-      - AI_STORAGE_BACKEND=postgres
-      - AI_DATABASE_URL=
-      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - AI_DATABASE_URL=postgresql://tourguide:tourguide_dev@knowledge-db:5432/tourguide_knowledge
+      - REDIS_URL=redis://redis:6379/0
       - MINIO_ENDPOINT=minio:9000
       - MINIO_PUBLIC_ENDPOINT=localhost:9000
       - MINIO_ACCESS_KEY=admin
@@ -119,7 +118,7 @@ services:
     environment:
       POSTGRES_DB: tourguide_knowledge
       POSTGRES_USER: tourguide
-      POSTGRES_PASSWORD: ${AI_DATABASE_PASSWORD:?Set AI_DATABASE_PASSWORD in AI/.env}
+      POSTGRES_PASSWORD: tourguide_dev
     volumes:
       - knowledge_data:/var/lib/postgresql/data
     healthcheck:

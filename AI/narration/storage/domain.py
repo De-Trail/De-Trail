@@ -1,7 +1,7 @@
 """Storage outcomes and read requests, independent of SQL row layout."""
 from dataclasses import dataclass
 from enum import Enum
-from narration.domain import Fact, Position
+from narration.domain import Fact
 from narration.models.domain import Embedding
 
 class WriteStatus(str, Enum):

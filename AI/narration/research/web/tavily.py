@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 import requests
 
 from narration.research.web.config import TavilyResearchConfig
-from narration.research.web.tavily_cleanup import clean_extracted_markdown
+from narration.research.web.cleanup import clean_extracted_markdown
 
 from narration.research.web.domain import ResearchBudgetExhausted, WebDocument, WebSearchHit
 

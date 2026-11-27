@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import math
 import time
-from dataclasses import dataclass
 from typing import Protocol
 
 
-from narration.models.config import EmbeddingDedupConfig
+from narration.models.config import ModelsConfig
 
 
 class FactEncoder(Protocol):
@@ -21,10 +20,10 @@ class FactEncoder(Protocol):
 class SentenceTransformerFactEncoder:
     """Loads the local model on first use and keeps it in memory for later facts."""
 
-    def __init__(self, model_name: str =
-                 "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"):
+    def __init__(self, model_name: str = ModelsConfig().encoder_model,
+                 dimensions: int = ModelsConfig().embedding_dimensions):
         self.model_name = model_name
-        self.dimensions = 384
+        self.dimensions = dimensions
         self.loaded_seconds: float | None = None
         self._model = None
 
@@ -45,7 +44,9 @@ class SentenceTransformerFactEncoder:
             dimensions = self._model.get_sentence_embedding_dimension()
             if not dimensions:
                 raise ValueError("Encoder did not report an embedding dimension")
-            self.dimensions = dimensions
+            if dimensions != self.dimensions:
+                self._model = None
+                raise ValueError('Encoder dimensions do not match model configuration')
         vectors = self._model.encode(
             texts, batch_size=batch_size, show_progress_bar=False,
             convert_to_numpy=True, normalize_embeddings=True,

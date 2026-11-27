@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from narration.research.poi.selection_config import PoiResearchConfig
+from narration.research.poi.config import PoiSelectionConfig
 
 
 _TAXONOMY_PATH = (Path(__file__).parent /
@@ -29,7 +29,7 @@ class PoiSelection:
     observations: list[dict]
 
 
-def _category_family(row: dict, config: PoiResearchConfig) -> tuple[str, int]:
+def _category_family(row: dict, config: PoiSelectionConfig) -> tuple[str, int]:
     primary = str(row.get("category") or "")
     supplied = row.get("taxonomy_hierarchy") or []
     hierarchy = tuple(supplied) if isinstance(supplied, (list, tuple)) else ()
@@ -68,7 +68,7 @@ def _take_diverse(pool: list[dict], limit: int, picked: list[dict],
 
 
 def select_poi_observations(
-    observations: list[dict], config: PoiResearchConfig,
+    observations: list[dict], config: PoiSelectionConfig,
 ) -> PoiSelection:
     """Re-rank catalog diagnostics without web or model calls.
 

@@ -1,5 +1,6 @@
-from workers.redis_narration.config.redis_config import RedisWorkerConfig
+"""Public configuration for this stage."""
+from workers.redis_narration.config.config import (
+    RedisWorkerConfig, IntegrationConfig
+)
 
-from workers.redis_narration.config.integration import IntegrationConfig
-
-__all__ = ["RedisWorkerConfig", "IntegrationConfig"]
+__all__ = ['RedisWorkerConfig', 'IntegrationConfig']

@@ -13,7 +13,7 @@ from narration.geocoding.provider_domain import LocationContext
 from narration.research.poi.overture import OverturePoiCatalog
 from narration.research.poi.catalog import collect_candidates
 from narration.research.poi.selection import select_poi_observations
-from narration.research.poi.selection_config import PoiResearchConfig
+from narration.research.poi.config import PoiSelectionConfig
 from narration.storage.steps import StorageStep
 
 
@@ -80,8 +80,8 @@ class DiscoveryManager:
                 outside_fetch.append(row)
                 continue
             observations.append(row)
-        selection = select_poi_observations(observations, PoiResearchConfig(
-            radius_m=c.radius_m, max_catalog_rows=c.max_catalog_rows,
+        selection = select_poi_observations(observations, PoiSelectionConfig(
+            radius_m=c.radius_m,
             max_shortlist_pois=c.shortlist_size, max_selected_pois=c.limit,
             max_per_category_family=c.max_per_category_family,
             reserved_medium_slots=min(1, c.limit - 1)))

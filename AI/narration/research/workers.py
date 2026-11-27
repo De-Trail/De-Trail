@@ -7,23 +7,21 @@ import time
 from dataclasses import dataclass, replace
 from narration.research.wikipedia.config import WORKER_SCOPE as WIKIPEDIA_SCOPE, WikipediaResearchConfig
 from narration.domain import Position
-from narration.research.area.config import WORKER_SCOPE as AREA_SCOPE
+from narration.research.area.config import WORKER_SCOPE as AREA_SCOPE, AreaResearchConfig
 from narration.research.poi.config import worker_scope as poi_scope
 from typing import Any
 
-from narration.research.poi.geometry import _common_names, _point_from_wkb
 from narration.research.agent import (
     IngestionRun, ResearchOutput, fact_system_prompt, function_tool, run_model_loop,
 )
 from narration.research.config import IngestionLimits, TOPICS
-from narration.storage.json import (
-    KnowledgeRepository, _id, _url, ensure_area_chain,
-)
+from narration.storage.steps import KnowledgeRepository
+from narration.storage.identity import _id, _url
+from narration.storage.areas import ensure_area_chain
 from narration.research.wikipedia.excerpts import article_text, build_source_excerpts
 from narration.research.area.ranking import area_hit_signals, excluded_host, rank_area_hits
 from narration.geocoding.provider_domain import LocationContext
-from narration.geocoding.distance import _distance_m
-from narration.research.poi.selection_config import PoiResearchConfig
+from narration.research.poi.config import PoiResearchConfig, PoiWebConfig
 from narration.research.web.domain import WikimediaArticleClient, WebDocument, WebResearchClient, WebSearchHit
 from narration.research.poi.selection import select_poi_observations
 
@@ -99,11 +97,18 @@ class _WebTools:
     def __init__(self, client: WebResearchClient, provider: str, limits: IngestionLimits,
                  report: IngestionRun, repository: KnowledgeRepository,
                  excluded_domains: tuple[str, ...] = (),
-                 rank_context: tuple[str, str] | None = None):
+                 rank_context: tuple[str, str] | None = None,
+                 poi_config: PoiWebConfig | None = None, poi_subjects: list[str] | None = None):
         self.client, self.provider, self.limits, self.report = client, provider, limits, report
         self.repository = repository
         self.excluded_domains = excluded_domains
         self.rank_context = rank_context
+        self.poi_config = poi_config
+        self.poi_subjects = poi_subjects if poi_subjects is not None else []
+        self.subject_searches: dict[str, int] = {}
+        self.subject_extracts: dict[str, int] = {}
+        self.subject_documents: dict[str, set[str]] = {}
+        self.hit_subjects: dict[str, set[str]] = {}
         self.hits: dict[str, WebSearchHit] = {}
         self.documents: dict[str, dict[str, str]] = {}
         self.search_count = 0
@@ -113,7 +118,7 @@ class _WebTools:
         """Resolve a cited search hit to the snippet actually shown to the model."""
         result: dict[str, dict[str, str]] = {}
         for hit_id, hit in self.hits.items():
-            snippet = hit.snippet[:500].strip()
+            snippet = hit.snippet[:self.limits.web_snippet_chars].strip()
             if not snippet:
                 continue
             evidence = _document_record(WebDocument(hit.title, hit.url, snippet),
@@ -124,21 +129,50 @@ class _WebTools:
 
     @property
     def definitions(self) -> list[dict]:
+        search = {"query": {"type": "string"}}
+        page = {"hit_id": {"type": "string"}}
+        if self.poi_config:
+            search['place_id'] = {"type": "string", "description": "Selected Overture place ID being researched"}
+            page['place_id'] = {"type": "string", "description": "Selected place ID when the hit belongs to multiple POIs"}
         return [
-            function_tool("web_search", "Search the web. Cite source_id for full page text, or hit_id when its snippet supports a claim. Use read_page to inspect a result in more detail.",
-                          {"query": {"type": "string"}}, ["query"]),
-            function_tool("read_page", "Read a search result and receive its source ID and text.",
-                          {"hit_id": {"type": "string"}}, ["hit_id"]),
+            function_tool("web_search", "Search the web. Cite source_id for page text or hit_id for a supported snippet. Include place_id for POI research.",search,["query"]),
+            function_tool("read_page", "Read a search result and receive its source ID and text.",page,["hit_id"]),
         ]
+
+    def _subject(self, args, hit_id=None):
+        if not self.poi_config:
+            return ''
+        subjects = self.hit_subjects.get(hit_id,set()) if hit_id else set(self.poi_subjects)
+        selected = str(args.get('place_id') or '')
+        if not selected and len(subjects) == 1:
+            selected = next(iter(subjects))
+        if selected not in subjects:
+            raise ValueError('Provide a selected place_id associated with this search or result')
+        return selected
+
+    def _page_allowed(self, subject, source_id):
+        if not self.poi_config:
+            return True
+        documents = self.subject_documents.get(subject,set())
+        return source_id in documents or len(documents) < self.poi_config.max_documents_per_poi
+
+    def _record_page(self, subject, source_id):
+        if self.poi_config:
+            self.subject_documents.setdefault(subject,set()).add(source_id)
 
     def call(self, name: str, args: dict) -> dict:
         if name == "web_search":
+            subject = self._subject(args)
+            if self.poi_config and self.subject_searches.get(subject,0) >= self.poi_config.max_searches_per_poi:
+                raise ValueError('POI search budget exhausted')
             if self.search_count >= self.limits.web_max_searches:
                 raise ValueError("Web search budget exhausted")
             query = str(args.get("query") or "").strip()
-            if not query or len(query) > 300:
+            if not query or len(query) > self.limits.web_max_query_chars:
                 raise ValueError("Invalid search query")
             self.search_count += 1
+            if self.poi_config:
+                self.subject_searches[subject] = self.subject_searches.get(subject,0)+1
             found = self.client.search(query, max_results=self.limits.web_max_results_per_search)
             eligible = []
             for hit in found:
@@ -155,15 +189,16 @@ class _WebTools:
             for rank, hit in enumerate(eligible):
                 hit_id = _id("hit", _url(hit.url))
                 self.hits[hit_id] = hit
+                self.hit_subjects.setdefault(hit_id,set()).add(subject)
                 row = {"title": hit.title, "url": hit.url,
-                       "snippet": hit.snippet[:500]}
+                       "snippet": hit.snippet[:self.limits.web_snippet_chars]}
                 source_id = _id("source", _url(hit.url))
                 remaining = self.limits.web_max_total_chars - sum(
                     len(document["content"]) for document in self.documents.values())
                 if (hit.raw_content.strip() and source_id not in self.documents
                         and inline_pages < self.limits.web_max_inline_pages_per_search
                         and len(self.documents) < self.limits.web_max_pages
-                        and remaining > 0):
+                        and remaining > 0 and self._page_allowed(subject,source_id)):
                     content = hit.raw_content[:min(self.limits.web_max_page_chars, remaining)]
                     document = _document_record(WebDocument(hit.title, hit.url, content), self.provider)
                     self.repository.upsert_source(url=document["url"], title=document["title"],
@@ -171,7 +206,8 @@ class _WebTools:
                     self.documents[source_id] = document
                     self.report.documents.append(document)
                     inline_pages += 1
-                if source_id in self.documents:
+                if source_id in self.documents and self._page_allowed(subject,source_id):
+                    self._record_page(subject,source_id)
                     row.update({"source_id": source_id,
                                 "content": self.documents[source_id]["content"]})
                 else:
@@ -187,12 +223,18 @@ class _WebTools:
             return {"query": query, "hits": result}
         if name == "read_page":
             hit_id = str(args.get("hit_id") or "")
+            subject = self._subject(args,hit_id)
             hit = self.hits.get(hit_id)
             if hit is None:
                 raise ValueError("Unknown search result ID")
             source_id = _id("source", _url(hit.url))
+            if not self._page_allowed(subject,source_id):
+                raise ValueError('POI page budget exhausted')
             if source_id in self.documents:
+                self._record_page(subject,source_id)
                 return self.documents[source_id]
+            if self.poi_config and self.subject_extracts.get(subject,0) >= self.poi_config.max_extract_attempts_per_poi:
+                raise ValueError('POI extraction attempt budget exhausted')
             if self.extract_count >= self.limits.web_max_extract_attempts:
                 raise ValueError("Extraction attempt budget exhausted")
             if len(self.documents) >= self.limits.web_max_pages:
@@ -202,6 +244,8 @@ class _WebTools:
             if remaining <= 0:
                 raise ValueError("Combined page text budget exhausted")
             self.extract_count += 1
+            if self.poi_config:
+                self.subject_extracts[subject] = self.subject_extracts.get(subject,0)+1
             document = self.client.extract(hit, max_chars=min(self.limits.web_max_page_chars,
                                                               remaining))
             if not document.content.strip():
@@ -211,6 +255,7 @@ class _WebTools:
                 url=record["url"], title=record["title"],
                 provider=record["provider"], evidence_text=record["content"])
             self.documents[source_id] = record
+            self._record_page(subject,source_id)
             self.report.documents.append(record)
             return record
         raise ValueError(f"Unknown tool: {name}")
@@ -392,9 +437,10 @@ class AreaWebIngestionWorker:
 
     def __init__(self, client: WebResearchClient, model: Any,
                  repository: KnowledgeRepository, limits: IngestionLimits,
-                 provider_name: str = "tavily"):
+                 provider_name: str = "tavily", *, area_config: AreaResearchConfig | None = None):
         self.client, self.model, self.repository, self.limits = client, model, repository, limits
         self.provider_name = provider_name
+        self.area_config = area_config or AreaResearchConfig()
 
     def run(self, location: LocationContext) -> IngestionRun:
         started = time.perf_counter()
@@ -409,7 +455,7 @@ class AreaWebIngestionWorker:
             return report
         web = _WebTools(self.client, self.provider_name, self.limits,
                         report, self.repository,
-                        excluded_domains=("wikipedia.org",),
+                        excluded_domains=self.area_config.excluded_domains,
                         rank_context=(location.neighbourhood or location.district,
                                       location.city))
         messages = [
@@ -441,8 +487,9 @@ class PoiIngestionWorker:
 
     def __init__(self, catalog: Any, client: WebResearchClient, model: Any,
                  repository: KnowledgeRepository, limits: IngestionLimits,
-                 provider_name: str = "tavily"):
+                 provider_name: str = "tavily", *, poi_config: PoiResearchConfig | None = None):
         self.catalog, self.client, self.model = catalog, client, model
+        self.poi_config = poi_config or PoiResearchConfig()
         self.repository, self.limits, self.provider_name = repository, limits, provider_name
 
     def _discover(self, location: LocationContext, report: IngestionRun) -> dict:
@@ -451,9 +498,8 @@ class PoiIngestionWorker:
         from narration.research.poi.catalog import collect_candidates
         candidates, observations = collect_candidates(self.catalog, location,
             radius_m=self.limits.poi_radius_m, max_rows=self.limits.poi_max_catalog_rows)
-        selection = select_poi_observations(observations, PoiResearchConfig(
+        selection = select_poi_observations(observations, replace(self.poi_config.selection,
             radius_m=self.limits.poi_radius_m,
-            max_catalog_rows=self.limits.poi_max_catalog_rows,
             max_shortlist_pois=self.limits.poi_shortlist_size,
             max_selected_pois=self.limits.poi_max_selected,
             reserved_medium_slots=min(1, self.limits.poi_max_selected - 1),
@@ -477,14 +523,16 @@ class PoiIngestionWorker:
             web_max_pages=self.limits.poi_max_web_pages,
             web_max_inline_pages_per_search=self.limits.poi_max_inline_pages_per_search,
             web_max_extract_attempts=self.limits.poi_max_extract_attempts,
-            web_max_total_chars=self.limits.poi_max_total_chars,
+            web_max_total_chars=min(self.limits.poi_max_total_chars,self.poi_config.web.max_total_document_chars),
+            web_max_page_chars=min(self.limits.web_max_page_chars,self.poi_config.web.max_document_chars),
+            web_max_results_per_search=self.poi_config.web.max_results_per_search,
             model_max_rounds=self.limits.poi_model_max_rounds,
             model_max_tool_calls=self.limits.poi_model_max_tool_calls,
         )
-        web = _WebTools(self.client, self.provider_name, poi_limits,
-                        report, self.repository)
-        catalog_used = False
         selected_by_model: list[str] = []
+        web = _WebTools(self.client,self.provider_name,poi_limits,report,self.repository,
+                        poi_config=self.poi_config.web,poi_subjects=selected_by_model)
+        catalog_used = False
 
         def handle(name: str, args: dict) -> dict:
             nonlocal catalog_used

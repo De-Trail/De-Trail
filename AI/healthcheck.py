@@ -2,7 +2,7 @@
 import json
 import time
 from pathlib import Path
-from app_config import AppConfig
+from config import AppConfig
 
 def healthy(config=None):
     config = config or AppConfig()

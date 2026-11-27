@@ -13,12 +13,3 @@ def normalized_name(value: str) -> str:
     return re.sub(r"[\W_]+", " ", value, flags=re.UNICODE).strip()
 
 
-def normalized_text(value: str) -> str:
-    return " ".join(value.casefold().split())
-
-
-def normalized_street(value: str) -> str:
-    words = normalized_name(value).split()
-    if words and words[0] in {"ul", "ulica"}:
-        words.pop(0)
-    return " ".join(words)
