@@ -68,7 +68,7 @@ def test_migration_history_uses_frozen_original_sql():
 
 def test_shared_types_and_configuration_preserve_agreed_defaults():
     config = NarrationConfig()
-    assert config.retrieval.poi_radius_m == 100
+    assert config.retrieval.poi_radius_m == 200
     assert config.storage.similarity_threshold == 0.8
     assert config.queueing.lane_priority == (Lane.POI, Lane.AREA)
     with pytest.raises(ValueError):

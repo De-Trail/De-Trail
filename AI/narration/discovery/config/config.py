@@ -6,7 +6,7 @@ class DiscoveryConfig:
     radius_m: int = 1200
     fetch_radius_m: int = 5000
     limit: int = 5
-    max_catalog_rows: int = 10000
+    max_catalog_rows: int = 100_000
     shortlist_size: int = 24
     max_per_category_family: int = 3
     timeout_s: float = 30

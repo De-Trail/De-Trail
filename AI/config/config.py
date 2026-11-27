@@ -3,6 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from photos.config import DEFAULT_MOCK_IMAGE_URL
 from typing import Literal
 from narration.models.config import ModelsConfig
+from narration.retrieval.config import RetrievalConfig
 from urllib.parse import quote, urlsplit
 import math
 import re
@@ -22,8 +23,8 @@ class AppConfig(BaseSettings):
     ai_database_url: str = ''
     ai_database_password: str = ''
     ai_mock_image_url: str = DEFAULT_MOCK_IMAGE_URL
-    ai_narration_wait_s: float = 25
-    ai_request_timeout_s: float = 40
+    ai_narration_wait_s: float = 60
+    ai_request_timeout_s: float = 75
     ai_max_concurrent_requests: int = 8
     ai_max_model_calls: int = 4
     ai_session_idle_s: float = 900
@@ -48,7 +49,7 @@ class AppConfig(BaseSettings):
     ai_cleanup_interval_s: float = 15
     ai_shutdown_timeout_s: float = 10
     ai_encoder_model: str = ModelsConfig().encoder_model
-    ai_poi_radius_m: float = 100
+    ai_poi_radius_m: float = RetrievalConfig().poi_radius_m
     ai_heartbeat_path: str = 'data/worker-heartbeat.json'
     ai_heartbeat_max_age_s: float = 30
     ai_warm_encoder_on_start: bool = True

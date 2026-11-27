@@ -108,13 +108,19 @@ class RedisNarrationManager:
                                preferences=request.preferences.__dict__, position=request.position.__dict__,
                                narration=request.narration)
                     state = await self.registry.get(session_id, request.preferences)
+                    logger.info('AI request mapped entry_id=%s session_id=%s pipeline_session_id=%s narration=%s',
+                                entry_id,session_id,state.internal_id,request.narration)
                     async with state.lock:
                         await self.pipeline.update_preferences(state.internal_id, request.preferences)
                         if request.narration:
                             await self.pipeline.update_position(state.internal_id, request.position)
+                            logger.info('Waiting for narration entry_id=%s session_id=%s pipeline_session_id=%s timeout_s=%.1f',
+                                        entry_id,session_id,state.internal_id,self.config.narration_wait_s)
                             delivery = await self.pipeline.reserve_next_narration(state.internal_id,
                                                     timeout_s=self.config.narration_wait_s)
                             if delivery is None:
+                                logger.warning('Narration wait finished without a fragment entry_id=%s session_id=%s pipeline_session_id=%s request_seconds=%.3f',
+                                    entry_id,session_id,state.internal_id,time.perf_counter()-started)
                                 raise TimeoutError('No narration is ready')
                             for message in self.output.delivery(delivery):
                                 await self.publish(session_id, message)
@@ -132,7 +138,8 @@ class RedisNarrationManager:
         except asyncio.CancelledError:
             raise
         except Exception:
-            logger.exception('AI request failed: %s', entry_id)
+            logger.exception('AI request failed entry_id=%s session_id=%s pipeline_session_id=%s',
+                             entry_id,session_id,state.internal_id if state else None)
             if session_id and (planning_version is None or self._versions.get(session_id,0) == planning_version):
                 try:
                     await self.publish(session_id, self.output.error('Unable to prepare narration or places. Please try again.'))

@@ -1,6 +1,7 @@
 """Application API: session isolation, background preparation and FIFO delivery."""
 from __future__ import annotations
 import asyncio
+import logging
 import time
 import uuid
 from collections import deque, OrderedDict
@@ -24,6 +25,9 @@ from narration.models.steps import ModelsStep
 from narration.welcome.steps import WelcomeStep
 from narration.welcome.manager import WelcomeManager
 from narration.welcome.domain import WelcomeRequest
+
+logger = logging.getLogger(__name__)
+
 
 class NarrationManager:
 
@@ -158,6 +162,9 @@ class NarrationManager:
 
     async def _prepare(self, state, lane, location, revision, material_revision):
         fact = None
+        started = time.perf_counter()
+        generation_started = None
+        phase = 'selection'
         settings_revision = state.settings_revision
         try:
             excluded = frozenset(state.used | state.reserved | state.failed)
@@ -165,14 +172,26 @@ class NarrationManager:
             self._event(state, 'material_selected', lane=lane.value, selection=asdict(result))
             fact = result.selected
             if fact is None:
+                logger.info('No narration material session_id=%s lane=%s excluded=%d used=%d failed=%d selection_seconds=%.3f',
+                    state.session.session_id,lane.value,len(excluded),len(state.used),len(state.failed),time.perf_counter()-started)
                 return
+            logger.info('Narration material selected session_id=%s lane=%s fact_id=%s subject_id=%s kind=%s selection_seconds=%.3f',
+                state.session.session_id,lane.value,fact.fact_id,fact.subject_id,fact.kind.value,time.perf_counter()-started)
             async with state.lock:
                 if state.closed or revision != state.revision:
+                    logger.info('Narration preparation skipped session_id=%s lane=%s fact_id=%s reason=closed_or_position_changed',
+                                state.session.session_id,lane.value,fact.fact_id)
                     return
                 if fact.fact_id in state.used | state.reserved | state.failed:
+                    logger.info('Narration preparation skipped session_id=%s lane=%s fact_id=%s reason=used_reserved_or_failed',
+                                state.session.session_id,lane.value,fact.fact_id)
                     return
                 state.reserved.add(fact.fact_id)
                 request = GenerationRequest(fact, result.subject_name, lane, state.session.preferences, state.history[-1] if state.history else None, state.playing or state.welcome, frozenset(state.used), state.session.session_id)
+            phase = 'generation'
+            generation_started = time.perf_counter()
+            logger.info('Narration generation started session_id=%s lane=%s fact_id=%s subject_id=%s',
+                        state.session.session_id,lane.value,fact.fact_id,fact.subject_id)
             self._event(state, 'generation_started', request=asdict(request))
             narration = await self.generation.generate(request)
             if (narration.fact_id, narration.subject_id, narration.lane) != (fact.fact_id, fact.subject_id, lane) or not narration.text.strip():
@@ -180,10 +199,22 @@ class NarrationManager:
             async with state.lock:
                 if state.closed or settings_revision != state.settings_revision:
                     state.reserved.discard(fact.fact_id)
+                    logger.info('Narration result discarded session_id=%s lane=%s fact_id=%s reason=closed_or_settings_changed generation_seconds=%.3f',
+                        state.session.session_id,lane.value,fact.fact_id,time.perf_counter()-generation_started)
                     return
                 await state.queue.enqueue(narration)
                 self._event(state, 'generation_ready', narration=asdict(narration))
+                logger.info('Narration generation ready session_id=%s lane=%s fact_id=%s narration_id=%s generation_seconds=%.3f total_seconds=%.3f',
+                    state.session.session_id,lane.value,fact.fact_id,narration.narration_id,
+                    time.perf_counter()-generation_started,time.perf_counter()-started)
+        except asyncio.CancelledError:
+            logger.info('Narration preparation cancelled session_id=%s lane=%s fact_id=%s phase=%s seconds=%.3f',
+                state.session.session_id,lane.value,fact.fact_id if fact else None,phase,time.perf_counter()-started)
+            raise
         except Exception as exc:
+            logger.exception('Narration preparation failed session_id=%s lane=%s fact_id=%s subject_id=%s phase=%s seconds=%.3f',
+                state.session.session_id,lane.value,fact.fact_id if fact else None,
+                fact.subject_id if fact else None,phase,time.perf_counter()-started)
             if fact:
                 state.reserved.discard(fact.fact_id)
                 state.failed.add(fact.fact_id)

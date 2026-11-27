@@ -18,8 +18,8 @@ import math
 
 @dataclass(frozen=True)
 class IntegrationConfig:
-    narration_wait_s: float = 25
-    request_timeout_s: float = 40
+    narration_wait_s: float = 60
+    request_timeout_s: float = 75
     max_concurrent_requests: int = 8
     max_pending_requests: int = 128
     session_idle_s: float = 900

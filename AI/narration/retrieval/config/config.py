@@ -3,7 +3,7 @@ import math
 
 @dataclass(frozen=True)
 class RetrievalConfig:
-    poi_radius_m: float = 100
+    poi_radius_m: float = 200
     candidate_limit: int = 20
 
     def __post_init__(self):
