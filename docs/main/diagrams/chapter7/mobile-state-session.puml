@@ -1,0 +1,28 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam StateBackgroundColor #FFFFFF
+skinparam StateBorderColor #444444
+skinparam ArrowColor #444444
+hide empty description
+
+[*] --> Laczenie : rozpoczęcie zwiedzania
+state "Łączenie z serwerem" as Laczenie
+state "Oczekiwanie na ponowienie" as Ponowienie
+state "Uwierzytelnianie" as Auth
+state "Zwiedzanie" as Aktywna {
+  state "Oczekiwanie na narrację" as Czeka
+  state "Odtwarzanie narracji" as Gra
+  [*] --> Czeka
+  Czeka --> Gra : otrzymanie fragmentu nagrania
+  Gra --> Czeka : koniec nagrania /\nwysłanie pozycji
+}
+state "Zakończona" as Koniec
+
+Laczenie --> Auth : połączono /\nwysłanie tokenu
+Laczenie --> Ponowienie : błąd połączenia
+Ponowienie --> Laczenie : po 10 s
+Auth --> Aktywna : potwierdzenie sesji /\nzapis sesji w bazie
+Aktywna --> Koniec : zakończenie przez użytkownika\nlub przekroczenie czasu
+Koniec --> [*] : zwolnienie zasobów
+@enduml

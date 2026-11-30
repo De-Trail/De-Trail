@@ -1,0 +1,11 @@
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam linetype ortho
+skinparam ArrowColor #444444
+skinparam ClassBorderColor #444444
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #E3ECF7
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontSize 12
+hide circle
+hide methods

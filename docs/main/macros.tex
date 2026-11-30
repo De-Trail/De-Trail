@@ -1,12 +1,79 @@
 % Własne makra i ustawienia pomocnicze.
 \usepackage{pgffor}
+\usepackage{longtable}
 
 % --- PlantUML ---------------------------------------------------------------
 \usepackage{graphicx}
-\graphicspath{{out/diagrams/}}
+\usepackage{float}
+\raggedbottom
+\graphicspath{{out/diagrams/}{assets/}}
 \newcommand{\pumlfigure}[3][\linewidth]{%
-  \begin{figure}[ht]
+  \begin{figure}[H]
     \centering
     \includegraphics[width=#1,keepaspectratio]{#2.pdf}
     \caption{#3}\label{fig:#2}
   \end{figure}}
+
+% --- Diagramy C4 ---------------------------------------------------------------
+\newcommand{\cfourfigure}[4][\linewidth]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=#1,height=0.7\textheight,keepaspectratio]{#3.pdf}
+    \caption{#4 (model C4, poziom #2)}\label{fig:#3}
+  \end{figure}}
+
+% --- Makra pomocnicze do wyswietlania zrzutow ekranu aplikacji ---------------------------------------------------------------
+\newcommand{\screenpair}[6]{%
+  \begin{figure}[H]
+    \centering
+    \subfigure[#2]{\includegraphics[height=0.4\textheight,keepaspectratio]{#1}}%
+    \hspace{1.5cm}%
+    \subfigure[#4]{\includegraphics[height=0.4\textheight,keepaspectratio]{#3}}%
+    \caption{#5}\label{fig:#6}
+  \end{figure}}
+\newcommand{\screenone}[3]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[height=0.4\textheight,keepaspectratio]{#1}
+    \caption{#2}\label{fig:#3}
+  \end{figure}}
+
+% --- Konfiguracja listingow kodu ---------------------------------------------------------------
+\usepackage{xcolor}
+\renewcommand{\lstlistingname}{Listing}
+\lstdefinelanguage{Kotlin}{
+  morekeywords={abstract,annotation,as,break,by,catch,class,companion,const,constructor,
+      continue,do,else,enum,false,final,finally,for,fun,get,if,import,in,init,inline,
+      interface,internal,is,lateinit,null,object,open,operator,out,override,package,private,
+      protected,public,reified,return,sealed,set,super,suspend,this,throw,true,try,typealias,
+      val,var,vararg,when,where,while},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+  morestring=[s]{"""}{"""},
+}
+\lstset{
+basicstyle=\ttfamily\footnotesize,
+keywordstyle=\color[rgb]{0.0,0.2,0.6}\bfseries,
+commentstyle=\color[rgb]{0.4,0.4,0.4}\itshape,
+stringstyle=\color[rgb]{0.0,0.45,0.15},
+emph={[2]@Insert,@Transaction,@Query,@Dao},
+emphstyle={[2]\color[rgb]{0.55,0.35,0.0}},
+frame=tb,
+framesep=4pt,
+xleftmargin=4pt,
+xrightmargin=4pt,
+columns=fullflexible,
+keepspaces=true,
+showstringspaces=false,
+breaklines=true,
+tabsize=4,
+captionpos=t,
+aboveskip=10pt,
+belowskip=6pt,
+literate={ą}{{\k{a}}}1 {ę}{{\k{e}}}1 {ó}{{\'o}}1 {ł}{{\l{}}}1 {ś}{{\'s}}1
+{ż}{{\.z}}1 {ź}{{\'z}}1 {ć}{{\'c}}1 {ń}{{\'n}}1
+{Ą}{{\k{A}}}1 {Ę}{{\k{E}}}1 {Ó}{{\'O}}1 {Ł}{{\L{}}}1 {Ś}{{\'S}}1
+{Ż}{{\.Z}}1 {Ź}{{\'Z}}1 {Ć}{{\'C}}1 {Ń}{{\'N}}1,
+}

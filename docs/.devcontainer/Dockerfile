@@ -24,6 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libfile-homedir-perl \
         python3-pygments \
         plantuml \
+        graphviz \
         librsvg2-bin \
         fonts-dejavu \
         make \

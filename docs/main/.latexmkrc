@@ -13,14 +13,20 @@ my $cwd      = getcwd();
 
 if (-d $src_root) {
     my @sources;
-    find({ wanted => sub { push @sources, $File::Find::name if /\.puml\z/ }, no_chdir => 1 }, $src_root);
+    my @includes;
+    find({ wanted => sub {
+        push @sources,  $File::Find::name if /\.puml\z/;
+        push @includes, $File::Find::name if /\.iuml\z/;
+    }, no_chdir => 1 }, $src_root);
+    my ($inc_age) = sort { $a <=> $b } map { -M $_ } @includes;
     foreach my $src (sort @sources) {
         (my $rel = $src) =~ s{^\Q$src_root\E/}{};   # np. chapter7/example1.puml
         $rel =~ s{\.puml\z}{};                       # np. chapter7/example1
         my $outdir = "$cwd/$gen_root/" . dirname($rel);
         my $svg    = "$outdir/" . ($rel =~ s{^.*/}{}r) . ".svg";
         my $pdf    = "$cwd/$gen_root/$rel.pdf";
-        next if -e $pdf && -M $pdf < -M $src;        # aktualny
+        next if -e $pdf && -M $pdf < -M $src         # aktualny
+                && (!defined $inc_age || -M $pdf < $inc_age);
         make_path($outdir);
         # plantuml: -o to katalog wyjściowy (tu bezwzględny)
         system('plantuml', '-tsvg', '-o', $outdir, $src) == 0

@@ -1,0 +1,32 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #444444
+skinparam SequenceLifeLineBorderColor #888888
+skinparam ArrowColor #444444
+skinparam NoteBackgroundColor #F4F4F4
+skinparam NoteBorderColor #888888
+skinparam SequenceGroupBorderColor #888888
+skinparam ActorBackgroundColor #FFFFFF
+skinparam ActorBorderColor #444444
+hide footbox
+
+actor "Użytkownik" as user
+participant "Aplikacja mobilna" as app
+participant "Serwer" as srv
+
+user -> app : rozpoczęcie zwiedzania
+app -> srv : otwarcie sesji (WebSocket)
+srv --> app : sesja utworzona
+
+loop dopóki trwa zwiedzanie
+  app -> srv : bieżąca pozycja użytkownika
+  srv --> app : punkty POI, transkrypcja,\nfragmenty nagrania
+  app -> user : odtwarzanie narracji
+  note over app : kilka sekund przed końcem\nnagrania wysyła kolejną pozycję
+end
+
+user -> app : zakończenie zwiedzania
+app -> srv : zamknięcie sesji
+@enduml

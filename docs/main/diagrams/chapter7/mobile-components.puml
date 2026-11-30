@@ -1,0 +1,42 @@
+@startuml
+!include ../c4.iuml
+
+Boundary(mobile, "Aplikacja mobilna") {
+  Boundary(app, "app: rdzeń i zwiedzanie z narracją") {
+    Component(app_ui, "ui", "Jetpack Compose, ViewModel", "Ekrany zwiedzania, mapy, historii i ustawień")
+    Component(app_domain, "domain", "Media3, Fused Location", "Uwierzytelnianie, lokalizacja, sesja zwiedzania, odtwarzanie narracji")
+    ComponentDb(app_data, "data", "Room, DataStore", "Repozytoria, historia sesji, dane uwierzytelniania")
+    Component(app_network, "network", "Ktor", "Klient REST i WebSocket")
+  }
+  Boundary(planner, "planner: planowanie i odtwarzanie zapisanych tras") {
+    Component(pl_ui, "ui", "Jetpack Compose, ViewModel", "Planer, lista i zwiedzanie zaplanowanych tras")
+    Component(pl_domain, "domain", "Kotlin", "Modele danych i stan planera")
+    ComponentDb(pl_data, "data", "Room", "Zaplanowane trasy i przystanki")
+    Component(pl_network, "network", "Ktor", "Wyszukiwarka miejsc, WebSocket planera, Routes API")
+  }
+}
+
+System(server, "Serwer De_Trail", "REST i WebSocket")
+System_Ext(routes, "Google Routes API", "Wyznaczanie trasy pieszej")
+
+app_ui -down-> app_domain
+app_ui -down-> app_data
+app_domain -down-> app_data
+app_domain -down-> app_network
+app_data -down-> app_network
+
+pl_ui -down-> pl_domain
+pl_ui -down-> pl_data
+pl_ui -down-> pl_network
+pl_data --> pl_domain
+pl_network --> pl_domain
+
+Rel(pl_ui, app_domain, "Współdzielona logika oprowadzania", "sesja, lokalizacja, narracja")
+Rel(pl_network, app_network, "Tylko wspólny klient HTTP", "Ktor")
+
+Rel_D(app_network, server, "Zwiedzanie, konto", "REST, WebSocket")
+Rel_D(pl_network, server, "Wyszukiwanie miejsc, POI", "REST, WebSocket")
+Rel_D(pl_network, routes, "Trasa piesza", "HTTPS")
+
+LEGENDA_KOMPONENTY()
+@enduml

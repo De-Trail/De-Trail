@@ -1,0 +1,174 @@
+\section{Aplikacja mobilna}
+
+Aplikacja mobilna to część systemu, z którą użytkownik wchodzi w interakcję. Jest to natywna aplikacja na urządzenia z systemem Android, złożona z dwóch modułów:
+\begin{itemize}
+  \item \textbf{Zwiedzanie z narracją} Prowadzi sesję zwiedzania, w której serwer na bieżąco generuje narrację dźwiękową na podstawie położenia użytkownika, a aplikacja ją odtwarza. Moduł odpowiada też za mapę z punktami POI, historię odbytych sesji i ustawienia użytkownika.
+  \item \textbf{Planer tras} Pozwala wyszukać miejsca, ułożyć z nich trasę pieszą liczącą od 2 do 25 przystanków i zapisać ją. Następnie umożliwia odtwarzanie zapisanych tras wraz z nawigacją pomiędzy wyznaczonymi przystankami.
+\end{itemize}
+
+\subsection{Zakres aplikacji}
+Aplikacja wyłącznie zbiera dane podane przez użytkownika oraz zebrane z czujników urządzenia (m.in. pozycja GPS), przekazuje je do przetwarzania części serwerowej i wyświetla otrzymany wynik. Cała logika biznesowa aplikacji wykonywana jest po stronie serwera -- aplikacja mobilna nie generuje żadnej treści na urządzeniu.
+
+Projektowana aplikacja jest odpowiedzialna za:
+\begin{itemize}
+  \item interfejs użytkownika i nawigację pomiędzy ekranami
+  \item zbieranie danych telemetrycznych z urządzenia i przekazywanie ich na serwer
+  \item pobieranie, buforowanie i odtwarzanie strumieniowanych plików dźwiękowych z narracją w aplikacji oraz przy zablokowanym ekranie
+  \item lokalne przechowywanie stanu obecnej wycieczki, poprzednich wycieczek oraz zaplanowanych tras,
+  \item prezentację map i nawigację użytkownika po zaplanowanej trasie
+  \item logowanie i późniejsze uwierzytelnianie w zewnętrznych systemach
+  \item odtwarzanie narracji i utrzymywanie komunikacji z serwerem podczas działania w tle
+\end{itemize}
+Aplikacja mobilna komunikuje się z serwerem na dwa sposoby: przez interfejs HTTP REST w modelu żądanie--odpowiedź oraz przez trwałe połączenie WebSocket, w którym komunikaty są przesyłane asynchronicznie w obu kierunkach. Interfejs REST obsługuje rejestrację i uwierzytelnianie, operacje CRUD na danych użytkownika oraz wyszukiwarkę miejsc w trybie planowania tras. WebSocket obsługuje wszystkie operacje związane z oprowadzaniem użytkownika, a w trybie planowania także wyszukiwanie punktów POI. Podczas zwiedzania aplikacja na bieżąco wysyła serwerowi pozycję użytkownika i odbiera komunikaty z danymi o pobliskich miejscach, transkrypcją narracji oraz kolejnymi fragmentami nagrania dźwiękowego.
+
+Oprócz naszej aplikacji serwerowej aplikacja mobilna również korzysta z następujących usług oferowanych przez Google:
+\begin{itemize}
+  \item Google Sign--In -- umożliwiającej logowanie do naszej aplikacji za pomocą konta Google
+  \item Google Maps -- używanej do wyświetlania map, położenia użytkownika wraz z punktami POI oraz przebiegu trasy
+  \item Google Navigation SDK -- dostarczającej komponent nawigacji do prowadzenia użytkownika podczas odtwarzania zaplanowanej wycieczki
+  \item Google Routes API -- służącej do wyznaczania przebiegu zaplanowanej trasy w module planowania
+\end{itemize}
+Powiązania aplikacji z serwerem i usługami zewnętrznymi przedstawia diagram kontekstu (rysunek \ref{fig:chapter7/mobile-context}).
+
+\cfourfigure{1}{chapter7/mobile-context}{Diagram kontekstu aplikacji mobilnej}
+
+Aplikacja działa na wszystkich urządzeniach z systemem Android z wersją systemu co najmniej 7.0 (API Level 24) i wymaga następujących uprawnień:
+\begin{itemize}
+  \item \path{INTERNET}: komunikacja z serwerem i usługami Google,
+  \item \path{ACCESS_FINE_LOCATION} i \path{ACCESS_COARSE_LOCATION}: dokładne położenie użytkownika, niezbędne do doboru narracji i wykrywania dotarcia do przystanku,
+  \item \path{FOREGROUND_SERVICE} wraz z typami \path{FOREGROUND_SERVICE_LOCATION} i \path{FOREGROUND_SERVICE_MEDIA_PLAYBACK}: kontynuacja sesji zwiedzania po zminimalizowaniu aplikacji,
+  \item \path{POST_NOTIFICATIONS} (od Androida 13): powiadomienie o trwającej sesji i sterowanie odtwarzaniem.
+\end{itemize}
+Sesja zwiedzania działa w usłudze pierwszoplanowej. Dzięki temu aplikacja nie potrzebuje uprawnienia do lokalizacji w tle (\path{ACCESS_BACKGROUND_LOCATION}), a użytkownik przez cały czas widzi powiadomienie o trwającej sesji.
+
+\subsection{Decyzje architektoniczne i stos technologiczny}
+Aplikację została zaprojektowana jako natywna aplikacja na system Android, napisana w języku Kotlin. Rozważaliśmy też technologie wieloplatformowe, takie jak React Native, które upraszczają tworzenie widoków i przyspieszają tworzenie kolejnych iteracji aplikacji. Kluczowe funkcje aplikacji wymagają jednak używania bardziej zaawansowanych API systemowych: ciągłego odczytu pozycji GPS, działania w tle w ramach usługi, odtwarzania dźwięku przez systemowy odtwarzacz z obsługą sterowania z ekranu blokady oraz logowania kontem Google. W technologiach wieloplatformowych dostęp do tych funkcji zależy od bibliotek zewnętrznych, często posiadających różne ograniczenia. W praktyce dostęp do nich prawdopodobnie utworzenie własnych tzw. native modules, czyli modułów aplikacji napisanych w języku natywnym dla danej platformy (Kotlin/Java dla Androida, Swift/Objective--C dla iOS), wywoływanego z warstwy JavaScript. W takim przypadku współdzielenie kodu aplikacji pomiędzy platformami nie daje praktycznie żadnych korzyści, wymagając dużo więcej pracy niż użycie natywnych technologii.
+
+Kolejne decyzje architektoniczne opierają się w większości na zaleceniach Google dotyczących architektury aplikacji na platformę Android: język Kotlin, podzielenie na warstwy według wzorca architektonicznego MVVM wraz z użyciem biblioteki do wstrzykiwania zależności. Widoki użytkownika zostały utworzone za pomocą frameworka Jetpack Compose, używając systemu projektowego Material Design 3. Przechowywanie danych realizowane jest za pomocą bazy danych Room. Aplikacja korzysta również z innych bibliotek z ekosystemu Android Jetpack lub usług Google, takich jak Media3 do otwarzania dźwięku oraz Google Play services location do obsługi lokalizacji.
+
+
+\subsection{Architektura logiczna}
+Aplikacja została zbudowana zgodnie ze wzorcem MVVM (Model--View--ViewModel). Kod podzielono na cztery warstwy, z których każda odpowiada osobnemu pakietowi:
+\begin{itemize}
+  \item \path{ui} -- warstwa prezentacji: ekrany i komponenty Jetpack Compose wraz z odpowiadającymi im klasami \path{ViewModel}, które przechowują stan ekranu i obsługują akcje użytkownika,
+  \item \path{domain} -- logika aplikacji niezależna od widoków: uwierzytelnianie, obsługa lokalizacji, prowadzenie sesji zwiedzania i odtwarzanie narracji,
+  \item \path{data} -- repozytoria i lokalne źródła danych: baza Room oraz Jetpack Datastore,
+  \item \path{network} -- komunikacja z serwerem: klient REST, klient WebSocket oraz definicje przesyłanych komunikatów.
+\end{itemize}
+Zależności między warstwami są jednokierunkowe: widoki obserwują stan udostępniany przez klasy \path{ViewModel}, a te korzystają z usług warstwy domenowej oraz repozytoriów. Dane przepływają w przeciwnym kierunku jako strumienie \path{Flow}, dzięki czemu interfejs aktualizuje się automatycznie po każdej zmianie stanu. Zdarzenia dotyczące całej aplikacji, takie jak zakończenie sesji zwiedzania, są rozgłaszane przez wspólną szynę zdarzeń \path{AppEventBus}, co pozwala uniknąć bezpośrednich zależności między niezwiązanymi ekranami. Podział aplikacji na komponenty przedstawia rysunek \ref{fig:chapter7/mobile-components}.
+
+\cfourfigure{3}{chapter7/mobile-components}{Diagram komponentów aplikacji mobilnej}
+
+
+
+\subsection{Warstwa prezentacji}
+Interfejs użytkownika został zaimplementowany z użyciem architektury z jedną aktywnością (single-activity architecture), zalecanej dla aplikacji Jetpack Compose. Jedyną aktywnością aplikacji jest \path{MainActivity}, a poszczególne ekrany są komponentami Compose. Przy uruchomieniu aplikacja odczytuje z lokalnego magazynu danych Jetpack Datastore informację o ukończeniu konfiguracji wstępnej i na jej podstawie wybiera ekran startowy: ekran powitalny z początkową konfiguracją, jeśli użytkownik jej nie ukończył, w przeciwnym przypadku główny pulpit.
+
+Ekrany aplikacji dzielą się na cztery grupy:
+\begin{itemize}
+  \item konfiguracja wstępna (Onboarding) -- ekran powitalny, logowanie lub rejestracja, wybór preferencji dotyczących zwiedzania oraz ekran końcowy,
+  \item ekrany główne -- pulpit, historia wycieczek wraz z ich podsumowaniami, profil z preferencjami oraz ustawienia aplikacji i konta,
+  \item zwiedzanie z narracją -- odtwarzacz narracji, mapa z położeniem użytkownika i punktami POI oraz podsumowanie zakończonej wycieczki,
+  \item planowanie tras -- planer, lista zapisanych tras oraz zwiedzanie wybranej zaplanowanej trasy.
+\end{itemize}
+
+Nawigacja pomiędzy ekranami jest realizowana z użyciem biblioteki Jetpack Navigation 3.
+Stan ekranów jest przechowywany w klasach \path{ViewModel} i udostępniany widokom jako \path{StateFlow}. Widoki, zgodnie z architekturą MVVM, jedynie obserwują ten stan i przekazują akcje użytkownika do klasy \path{ViewModel}, która wywołuje odpowiednie operacje i publikuje nowy stan.
+
+Aplikacja obsługuje motyw jasny i ciemny. Użytkownik może wybrać jeden z nich w ustawieniach lub pozostawić motyw zgodny z ustawieniami systemu. Na urządzeniach z systemem Android 12 lub nowszym kolory interfejsu są dopasowywane zgodnie z ustawieniami systemowymi użytkownika (co jest zapewniane przez biblioteki Material Design). Interfejs jest dostępny w dwóch wersjach językowych: polskiej i angielskiej, wybieranych automatycznie na podstawie języka systemu.
+
+\subsection{Projekt danych lokalnych}
+Aplikacja przechowuje dane lokalnie w dwóch bazach SQLite obsługiwanych przez bibliotekę Room, w pliku ustawień Jetpack Datastore oraz w pamięci podręcznej.
+
+Baza \path{tour_guide_db} zawiera dane modułu zwiedzania: sesje (\path{sessions}), otrzymane narracje (\path{stops}), punkty POI (\path{pois}) oraz historię pozycji użytkownika (\path{position_history}). Baza \path{route_planner_db} zawiera zaplanowane trasy i ich przystanki. Bazy są rozdzielone, ponieważ planer zarządza wyłącznie własnymi danymi, a jego schemat może być rozwijany niezależnie. Klucze obce zdefiniowano z usuwaniem kaskadowym, więc usunięcie sesji lub trasy usuwa wszystkie powiązane z nią dane. Schematy obu baz przedstawiają rysunki \ref{fig:chapter7/mobile-erd-tour} i \ref{fig:chapter7/mobile-erd-planner}.
+
+\pumlfigure[0.7\linewidth]{chapter7/mobile-erd-tour}{Diagram ERD bazy danych modułu zwiedzania}
+
+\pumlfigure[0.65\linewidth]{chapter7/mobile-erd-planner}{Diagram ERD bazy danych modułu planowania tras}
+
+Plik \path{app_data.json} obsługiwany przez Datastore przechowuje status konfiguracji wstępnej, wybrany motyw oraz token odświeżania. Token dostępowy przechowywany jest wyłącznie w pamięci operacyjnej. Fragmenty nagrań narracji zapisywane są w pamięci podręcznej aplikacji i usuwane po zakończeniu sesji.
+
+\subsection{Projekt najważniejszych procesów}
+\paragraph{Konfiguracja wstępna} Przy pierwszym uruchomieniu użytkownik przechodzi przez ekran powitalny, logowanie lub rejestrację (adresem e-mail i hasłem albo kontem Google) oraz wybór preferencji dotyczących zwiedzania, które są zapisywane na serwerze.
+
+\paragraph{Sesja zwiedzania} Po rozpoczęciu zwiedzania aplikacja nawiązuje połączenie WebSocket, uwierzytelnia się tokenem i zapisuje nową sesję w bazie lokalnej, a następnie wysyła serwerowi bieżącą pozycję użytkownika. Serwer odpowiada danymi o pobliskich punktach POI, transkrypcją narracji oraz kolejnymi fragmentami nagrania, które aplikacja zapisuje i odtwarza. Przebieg sesji przedstawia rysunek \ref{fig:chapter7/mobile-seq-tour}.
+
+\pumlfigure[0.7\linewidth]{chapter7/mobile-seq-tour}{Diagram sekwencji sesji zwiedzania z narracją}
+
+\paragraph{Kolejka narracji} Aby uniknąć przerw między narracjami, aplikacja wysyła serwerowi aktualną pozycję na kilka sekund przed końcem odtwarzanego nagrania, dzięki czemu kolejna narracja jest generowana jeszcze w trakcie bieżącej. Aplikacja przechowuje historię wszystkich odwiedzonych punktów, przez co użytkownik może w dowolnym momencie cofnąć się i odsłuchać narrację wygenerowaną do dowolnego punktu.
+
+\paragraph{Logika zwiedzania} Sesja zwiedzania prowadzona jest w usłudze, uruchamianej po rozpoczęciu zwiedzania i zatrzymywanej, gdy użytkownik przerwie zwiedzanie. Usługa działa również po zminimalizowaniu aplikacji lub zablokowaniu ekranu, dzięki czemu aplikacja dalej może odczytywać pozycję, utrzymywać połączenie z serwerem i odtwarzać narrację. Usługa korzysta z systemowej biblioteki Media3, więc przez cały czas trwania sesji widoczne jest powiadomienie z przyciskami sterowania odtwarzaniem, dostępnymi także na ekranie blokady. Przyciski następnej i poprzedniej narracji poruszają się po kolejce narracji, a dotknięcie powiadomienia otwiera aplikację.
+
+\paragraph{Obsługa sesji zwiedzania} Jeśli nawiązanie połączenia z serwerem się nie powiedzie, aplikacja ponawia próbę co 10 sekund. Sesja kończy się, gdy użytkownik zakończy zwiedzanie lub gdy serwer zgłosi przekroczenie czasu sesji. W drugim przypadku aplikacja sama przechodzi do podsumowania podróży. Przy zakończeniu aplikacja zapisuje czas końca sesji, zamyka połączenie, zatrzymuje śledzenie lokalizacji, usuwa fragmenty nagrań z pamięci podręcznej i zwalnia odtwarzacz. Stany sesji zwiedzania przedstawia rysunek \ref{fig:chapter7/mobile-state-session}.
+
+\pumlfigure[0.6\linewidth]{chapter7/mobile-state-session}{Diagram stanów sesji zwiedzania}
+
+\paragraph{Planowanie trasy} Użytkownik wybiera kolejne przystanki, wskazując punkt na mapie, dla którego serwer zwraca pobliskie punkty POI, lub wyszukując miejsce po nazwie. Po każdej zmianie listy przystanków trasa piesza jest przeliczana za pomocą Google Routes API. Trasa może liczyć od 2 do 25 przystanków i po zakończeniu jest zapisywana w bazie lokalnej. Przebieg planowania trasy przedstawia rysunek \ref{fig:chapter7/mobile-act-planner}.
+
+\pumlfigure[0.5\linewidth]{chapter7/mobile-act-planner}{Diagram aktywności planowania trasy}
+
+\paragraph{Zwiedzanie zaplanowanej trasy} Zwiedzanie zapisanej trasy przebiega tak samo jak zwykła sesja zwiedzania, z narracjami generowanymi na podstawie pozycji użytkownika. Ekran oprowadzania użytkownika posiada dodatkowy komponent nawigacji, który pokazuje dokładną trasę i wskazówki dojścia/dojazdu do następnego punktu.
+
+\subsection{Wzorce projektowe}
+W aplikacji wykorzystano następujące wzorce projektowe:
+\begin{itemize}
+  \item \textbf{Dependency Injection} -- obiekty tworzone są i dostarczane przez kontener zamiast ręcznie. Zmniejsza to powiązania między klasami.
+  \item \textbf{Decorator} -- rozszerzanie obiektów dostarczanych przez API systemowe przez dodanie własnej logiki
+  \item \textbf{Model--View--ViewModel (MVVM)} -- oddziela widoki od logiki i stanu ekranu. Stan przechowywany poza widokiem przetrwa zmiany konfiguracji, np. obrót ekranu
+  \item \textbf{Observer} -- zmiany danych, zdarzenia aplikacji i komunikaty z serwera przekazywane są jako strumienie, które obserwują zainteresowane komponenty
+  \item \textbf{Reducer} -- stan złożonego ekranu zmieniany jest wyłącznie przez akcje przekazywane do jednej funkcji
+  \item \textbf{Repository} -- zapewnia jednolity dostęp do danych niezależnie od ich źródła (baza danych, DataStore, serwer)
+\end{itemize}
+
+\pagebreak
+\subsection{Projekt interfejsu użytkownika}
+
+\subsubsection{Konfiguracja wstępna (onboarding)}
+Sekwencja ekranów wyświetlana tylko przy pierwszym uruchomieniu aplikacji. Służy do zalogowania lub zarejestrowania użytkownika oraz zebrania jego preferencji dotyczących zwiedzania. Ekrany konfiguracji wstępnej przedstawiają rysunki \ref{fig:ui-onboarding-start-end}, \ref{fig:ui-onboarding-auth} i \ref{fig:ui-onboarding-preferences}.
+
+\screenpair{chapter7/mobile_designs/onboarding/step1.png}{Ekran powitalny}%
+{chapter7/mobile_designs/onboarding/step4.png}{Zakończenie konfiguracji}%
+{Projekt ekranów rozpoczynającego i kończącego konfigurację wstępną}{ui-onboarding-start-end}
+
+\screenpair{chapter7/mobile_designs/onboarding/step2.png}{Logowanie}%
+{chapter7/mobile_designs/onboarding/step2.5.png}{Rejestracja}%
+{Projekt ekranów logowania i rejestracji}{ui-onboarding-auth}
+
+\screenone{chapter7/mobile_designs/onboarding/step3.png}{Projekt ekranu wyboru preferencji}{ui-onboarding-preferences}
+
+\subsubsection{Ekrany główne}
+Ekrany dostępne po zakończeniu konfiguracji wstępnej. Pozwalają rozpocząć zwiedzanie, przejrzeć historię odbytych podróży oraz zmienić preferencje i ustawienia aplikacji. Ekrany główne przedstawiają rysunki \ref{fig:ui-main-dashboard}, \ref{fig:ui-main-profile-settings} i \ref{fig:ui-main-history}.
+
+\screenpair{chapter7/mobile_designs/main/dashboard.png}{Pulpit}%
+{chapter7/mobile_designs/main/dashboard_nav.png}{Menu nawigacyjne}%
+{Projekt pulpitu i bocznego menu nawigacyjnego}{ui-main-dashboard}
+
+\screenpair{chapter7/mobile_designs/main/profile.png}{Profil}%
+{chapter7/mobile_designs/main/settings.png}{Ustawienia}%
+{Projekt ekranów profilu i ustawień}{ui-main-profile-settings}
+
+\screenone{chapter7/mobile_designs/main/history.png}{Projekt ekranu historii podróży}{ui-main-history}
+
+\subsubsection{Zwiedzanie z narracją}
+Ekrany prowadzonej sesji zwiedzania. Służą do odtwarzania narracji o mijanych miejscach, podglądu położenia użytkownika i punktów POI na mapie oraz podsumowania zakończonej podróży. Ekrany zwiedzania przedstawiają rysunki \ref{fig:ui-tour-player} i \ref{fig:ui-tour-map-summary}.
+
+\screenpair{chapter7/mobile_designs/tour/main.png}{Odtwarzacz narracji}%
+{chapter7/mobile_designs/tour/main_bottomsheet.png}{Przegląd trasy}%
+{Projekt ekranu zwiedzania z odtwarzaczem narracji}{ui-tour-player}
+
+\screenpair{chapter7/mobile_designs/tour/tour_details.png}{Mapa}%
+{chapter7/mobile_designs/tour/tour_summary.png}{Podsumowanie}%
+{Projekt ekranów mapy i podsumowania podróży}{ui-tour-map-summary}
+
+\subsubsection{Planowanie tras}
+Moduł służący do ułożenia własnej trasy pieszej z wybranych miejsc, wskazanych na mapie lub wyszukanych po nazwie. Zapisane trasy można później przejść z nawigacją do kolejnych przystanków i narracją. Ekrany planera przedstawiają rysunki \ref{fig:ui-planner-name}, \ref{fig:ui-planner-stops} i \ref{fig:ui-planner-planned}.
+
+\screenone{chapter7/mobile_designs/planner/step1.png}{Projekt ekranu nadawania nazwy trasie}{ui-planner-name}
+
+\screenpair{chapter7/mobile_designs/planner/stepn.png}{Wybór przystanków}%
+{chapter7/mobile_designs/planner/search.png}{Wyszukiwanie miejsc}%
+{Projekt ekranów wyboru przystanków trasy}{ui-planner-stops}
+
+\screenpair{chapter7/mobile_designs/planner/planned_route_list.png}{Zapisane trasy}%
+{chapter7/mobile_designs/planner/planned_route.png}{Zwiedzanie zaplanowanej trasy}%
+{Projekt ekranów zaplanowanych tras}{ui-planner-planned}

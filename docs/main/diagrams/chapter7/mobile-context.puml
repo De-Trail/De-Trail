@@ -1,0 +1,26 @@
+@startuml
+!include ../c4.iuml
+
+Person(user, "Użytkownik", "Turysta zwiedzający miasto z narracją lub planujący własną trasę")
+
+System(app, "Aplikacja mobilna", "Aplikacja Android: zwiedzanie z narracją dźwiękową i planer tras pieszych")
+System(server, "Serwer De_Trail", "Uwierzytelnianie, dane użytkownika, wyszukiwanie miejsc, wyznaczanie POI i generowanie narracji")
+
+Boundary(google, "Usługi Google") {
+  System_Ext(signin, "Google Sign-In", "Logowanie kontem Google")
+  System_Ext(maps, "Google Maps", "Mapy, znaczniki i przebieg tras")
+  System_Ext(navsdk, "Google Navigation SDK", "Prowadzenie po trasie pieszej")
+  System_Ext(routes, "Google Routes API", "Wyznaczanie trasy pieszej")
+}
+
+Rel_D(user, app, "Zwiedza z narracją, planuje trasy")
+Rel_R(app, server, "Rejestracja, logowanie, dane użytkownika, wyszukiwanie miejsc", "HTTP REST")
+Rel_R(app, server, "Pozycja użytkownika / POI, transkrypcje, fragmenty nagrań", "WebSocket")
+
+Rel_D(app, signin, "Uzyskuje poświadczenie")
+Rel_D(app, maps, "Wyświetla mapę")
+Rel_D(app, navsdk, "Nawiguje po zaplanowanej trasie")
+Rel_D(app, routes, "Wyznacza trasę", "HTTPS")
+
+LEGENDA()
+@enduml
