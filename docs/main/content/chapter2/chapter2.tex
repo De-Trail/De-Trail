@@ -1,1 +1,16 @@
 \chapter{Cel i zakres przedsięwzięcia}
+
+\section{Cel}
+Celem przedsięwzięcia jest stworzenie systemu pełniącego funkcję kontekstowego, mobilnego przewodnika turystycznego, który generuje spersonalizowaną narrację na podstawie lokalizacji użytkownika, danych geograficznych oraz jego preferencji.
+
+Istniejące aplikacje turystyczne najczęściej ograniczają się do wyznaczania trasy lub prezentowania suchych faktów o odwiedzanych miejscach. Projektowany system ma rozwiązać ten problem, angażując użytkownika poprzez narrację prowadzoną w sposób przypominający oprowadzanie przez przewodnika.
+
+Przedsięwzięcie ma również wartość edukacyjną -- system przekazuje użytkownikowi wiedzę o historii, kulturze i architekturze zwiedzanego regionu.
+
+\section{Zakres}
+Przedsięwzięcie obejmuje utworzenie produktu składającego się z trzech części:
+\begin{itemize}
+  \item \textbf{Aplikacji mobilnej na system Android}, która na bieżąco przesyła położenie użytkownika do serwera i odtwarza otrzymaną narrację o mijanych miejscach. Umożliwia także zaplanowanie własnej trasy pieszej i jej późniejsze przejście z narracją.
+  \item \textbf{Aplikacji serwerowej} napisanej w języku Python, która integruje dane użytkownika i dane geograficzne oraz koordynuje generowanie treści.
+  \item \textbf{Serwisu AI} wykorzystującego model LLM do generowania treści narracji oraz moduł TTS do zamiany jej na nagranie dźwiękowe.
+\end{itemize}

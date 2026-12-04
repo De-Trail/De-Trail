@@ -383,7 +383,7 @@ Aplikacja testowana jest za pomocą trzech rodzajów testów:
 \begin{itemize}
   \item jednostkowych
   \item integracyjnych
-  \item end-to-end (E2E) -- które przechodzą przez aplikację jak użytkownik końcowy
+  \item E2E -- które przechodzą przez aplikację jak użytkownik końcowy
 \end{itemize}
 
 \paragraph{Testy jednostkowe} Aplikacja ma 34 klasy testowe z 229 przypadkami testowymi, napisane z użyciem bibliotek JUnit 4, MockK do tworzenia atrap obiektów oraz kotlinx-coroutines-test do testowania kodu asynchronicznego. Testy obejmują wszystkie warstwy aplikacji: m.in. reduktor planera tras, kolejkę narracji, wyznaczanie odległości do przystanku, szynę zdarzeń, konwertery bazy danych i klasy \path{ViewModel} poszczególnych ekranów. Klasy, które korzystają z API systemu Android, takie jak Jetpack Datastore czy baza Room, testowane są z użyciem biblioteki Robolectric, która umożliwia testowanie tego kodu bez obecności faktycznych bibliotek systemowych Androida. Przykładowy test reduktora przedstawia listing \ref{lst:mobile-test-reducer}.
@@ -436,7 +436,7 @@ fun `narration_transcript WS event creates RouteStop with narration text in data
 \paragraph{Testy E2E} Testy całej aplikacji przygotowano w narzędziu Maestro, w którym scenariusz opisuje się w pliku YAML jako sekwencję działań użytkownika. Scenariusz uruchamia aplikację z czystym stanem i nadanymi uprawnieniami, rejestruje nowe konto, wybiera preferencje, zapisuje profil i ustawienia, a następnie rozpoczyna zwiedzanie, otwiera mapę, kończy zwiedzanie i sprawdza, czy wyświetla się podsumowanie podróży. Elementy interfejsu wskazywane są przez identyfikatory testowe nadane w Jetpack Compose, a nie przez widoczny tekst, więc scenariusz działa niezależnie od języka interfejsu. Test korzysta z działającego serwera, dlatego sprawdza również współpracę aplikacji z częścią serwerową. Fragment scenariusza obejmujący zwiedzanie przedstawia listing \ref{lst:mobile-test-maestro}.
 
 \noindent\begin{minipage}{\linewidth}
-  \begin{lstlisting}[caption={Fragment scenariusza testu end-to-end w Maestro}, label={lst:mobile-test-maestro}]
+  \begin{lstlisting}[caption={Fragment scenariusza testu E2E w Maestro}, label={lst:mobile-test-maestro}]
 - tapOn:
     id: "dashboard_start_tour"
 - extendedWaitUntil:
