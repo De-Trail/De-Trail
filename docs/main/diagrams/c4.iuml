@@ -1,0 +1,24 @@
+!include <C4/C4_Component>
+
+skinparam defaultFontName "DejaVu Sans"
+skinparam wrapWidth 220
+skinparam maxMessageSize 180
+hide stereotype
+
+!definelong LEGENDA()
+legend right
+|= |= element |
+|<#08427B>    | osoba |
+|<#1168BD>    | system |
+|<#999999>    | system zewnętrzny |
+endlegend
+!enddefinelong
+
+!definelong LEGENDA_KOMPONENTY()
+legend right
+|= |= element |
+|<#85BBF0>    | komponent |
+|<#1168BD>    | system |
+|<#999999>    | system zewnętrzny |
+endlegend
+!enddefinelong

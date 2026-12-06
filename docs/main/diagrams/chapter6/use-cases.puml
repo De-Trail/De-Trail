@@ -1,0 +1,52 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ActorBorderColor #444444
+skinparam ActorBackgroundColor #FFFFFF
+skinparam UsecaseBackgroundColor #FFFFFF
+skinparam UsecaseBorderColor #444444
+skinparam PackageBorderColor #444444
+skinparam ArrowColor #444444
+left to right direction
+
+actor "Użytkownik" as user
+
+rectangle "Aplikacja De-Trail" {
+  package "Zwiedzanie z narracją" {
+    usecase "Rozpoczęcie sesji zwiedzania" as UC_session
+    usecase "Odsłuchanie narracji\no pobliskim miejscu" as UC_narration
+    usecase "Przeglądanie pobliskich\nmiejsc na mapie" as UC_map
+    usecase "Zwiedzanie w tle\n(przy wyłączonym ekranie)" as UC_background
+  }
+
+  package "Planer tras" {
+    usecase "Zaplanowanie trasy" as UC_plan
+    usecase "Przejście zaplanowanej trasy" as UC_walk
+    usecase "Przeglądanie podsumowania\nwycieczki" as UC_summary
+  }
+
+  package "Funkcje ogólne" {
+    usecase "Konfiguracja wstępna" as UC_onboarding
+    usecase "Logowanie lub rejestracja" as UC_auth
+    usecase "Wybór zainteresowań" as UC_prefs
+    usecase "Przeglądanie historii\nwycieczek" as UC_history
+    usecase "Zmiana ustawień aplikacji\n(język, konto, synteza mowy)" as UC_settings
+  }
+}
+
+user --> UC_session
+user --> UC_map
+user --> UC_plan
+user --> UC_walk
+user --> UC_summary
+user --> UC_onboarding
+user --> UC_prefs
+user --> UC_history
+user --> UC_settings
+
+UC_session ..> UC_narration : <<include>>
+UC_background ..> UC_session : <<extend>>
+UC_walk ..> UC_narration : <<include>>
+UC_onboarding ..> UC_auth : <<include>>
+UC_onboarding ..> UC_prefs : <<include>>
+@enduml

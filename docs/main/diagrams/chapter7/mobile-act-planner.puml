@@ -1,0 +1,28 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #444444
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #444444
+skinparam ArrowColor #444444
+
+start
+:Nadanie nazwy trasie;
+:Połączenie z serwerem (WebSocket planera);
+repeat
+  if (Sposób wyboru miejsca) then (mapa)
+    :Wskazanie punktu na mapie;
+    :Pobranie punktów POI w okolicy\n(WebSocket);
+    :Wybór punktu POI;
+  else (wyszukiwarka)
+    :Wyszukanie miejsca po nazwie\n(REST);
+  endif
+  :Podgląd odcinka od ostatniego przystanku\n(Google Routes API);
+  :Dodanie przystanku;
+  :Przeliczenie całej trasy\n(Google Routes API);
+repeat while (Kolejny przystanek?\n(maks. 25)) is (tak)
+-> nie;
+:Zapis trasy w bazie lokalnej;
+stop
+@enduml

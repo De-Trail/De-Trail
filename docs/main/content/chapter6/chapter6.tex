@@ -1,0 +1,57 @@
+\chapter{Specyfikacja wymagań na produkt programowy}
+%% np. definicja wymagań funkcjonalnych/niefunkcjonalnych; możliwe formy: diagram wymagań, diagram przypadków użycia, lista historyjek (może być pogrupowana w epiki)
+
+\section{Historyjki użytkownika}
+Wymagania funkcjonalne zostały sformułowane w postaci historyjek użytkownika, pogrupowanych w epiki.
+
+\subsection{Zwiedzanie z narracją}
+
+\subsubsection{Odkrywanie miejsc}
+\begin{enumerate}[label=\arabic*., leftmargin=*, series=stories]
+  \item Jako użytkownik chcę otrzymywać sugestie ciekawych miejsc w pobliżu mojej aktualnej lokalizacji, w tym mniej znanych i nietypowych, aby spontanicznie odkrywać miasto i lokalizacje pomijane przez większość turystów.
+  \item Jako użytkownik chcę otrzymywać rekomendacje dopasowane do moich zainteresowań (np. historia, architektura, kultura), aby odwiedzać miejsca, które naprawdę mnie interesują.
+  \item Jako użytkownik chcę zwiedzać miasto bez konieczności wcześniejszego planowania i podążania za z góry ustaloną trasą, aby eksplorować spontanicznie i we własnym tempie.
+\end{enumerate}
+
+\subsubsection{Treść narracji}
+\begin{enumerate}[resume*=stories]
+  \item Jako użytkownik chcę słuchać krótkich, angażujących historii i ciekawostek o mijanych miejscach, aby efektywnie poznawać historię i kulturę miasta.
+  \item Jako użytkownik chcę, aby narracja łączyła historie pobliskich miejsc, aby zrozumieć kontekst historyczny całej okolicy.
+  \item Jako użytkownik chcę słuchać lokalnych legend, anegdot i zaskakujących faktów, aby poznawać historie wykraczające poza podstawowe informacje turystyczne.
+  \item Jako użytkownik chcę poznawać ciekawostki o zwykłych miejscach, które mijam na co dzień, aby odkryć swoje miasto na nowo.
+  \item Jako użytkownik chcę, aby narracja jasno opisywała otoczenie, aby wiedzieć, co znajduje się wokół mnie.
+\end{enumerate}
+
+\subsubsection{Ciągła narracja kontekstowa}
+\begin{enumerate}[resume*=stories]
+  \item Jako użytkownik chcę, aby system działał jako ciągły narrator kontekstowy, który co kilka sekund analizuje moją lokalizację i buduje spójną historię, aby zwiedzanie przypominało naturalną podróż, a nie serię oddzielnych przystanków.
+  \item Jako użytkownik chcę, aby narracja rozpoczynała się automatycznie, gdy zbliżam się do ważnego miejsca, aby nie musieć uruchamiać jej ręcznie.
+  \item Jako użytkownik chcę otrzymywać narrację w postaci naturalnie brzmiącej mowy, aby doświadczenie zwiedzania było płynne i przypominało oprowadzanie przez przewodnika.
+\end{enumerate}
+
+\subsubsection{Obsługa bez ekranu}
+\begin{enumerate}[resume*=stories]
+  \item Jako użytkownik chcę korzystać z aplikacji bez patrzenia w ekran i bez interakcji z nim (w tle, przy wyłączonym ekranie), aby swobodnie i samodzielnie zwiedzać miasto.
+\end{enumerate}
+
+\subsection{Planer tras}
+
+\subsubsection{Planowanie i edycja trasy}
+\begin{enumerate}[resume*=stories]
+  \item Jako użytkownik chcę mieć możliwość wcześniejszego zaplanowania trasy wycieczki bez samodzielnego wyszukiwania informacji, aby nie tracić na to dużo czasu.
+  \item Jako użytkownik chcę mieć dostęp do podsumowania wycieczki, aby w atrakcyjny sposób przedstawić je innym, np. członkom rodziny.
+\end{enumerate}
+
+\subsection{Wymagania ogólne dotyczące aplikacji}
+\begin{enumerate}[resume*=stories]
+  \item Jako użytkownik chcę, aby aplikacja była intuicyjna i wymagała jedynie minimalnej konfiguracji początkowej, aby nie tracić czasu na jej ustawienie.
+  \item Jako użytkownik chcę mieć możliwość przeglądania historii poprzednich wycieczek.
+  \item Jako użytkownik chcę mieć możliwość zalogowania się lub zarejestrowania do aplikacji podczas początkowej konfiguracji.
+  \item Jako użytkownik chcę mieć możliwość wybrania moich zainteresowań, aby system mógł się do nich dostosowywać.
+  \item Jako użytkownik chcę mieć możliwość konfiguracji aplikacji (języka, konta, parametrów syntezy mowy), aby móc dopasować ją do swoich potrzeb. 
+\end{enumerate}
+
+\section{Diagram przypadków użycia}
+Główne przypadki użycia systemu, pogrupowane według modułów aplikacji, przedstawia rysunek \ref{fig:chapter6/use-cases}.
+
+\pumlfigure[0.9\linewidth]{chapter6/use-cases}{Diagram przypadków użycia}

@@ -1,0 +1,5 @@
+\foreach \i in {1,...,99} {%
+  \IfFileExists{content/chapter\i/chapter\i.tex}%
+    {\input{content/chapter\i/chapter\i}}%
+    {}%
+}

@@ -1,0 +1,453 @@
+\section{Aplikacja mobilna}
+
+\subsection{Komunikacja z serwerem podczas sesji zwiedzania}\label{sec:mobile-impl-session-communication}
+Narracja do jednej lokalizacji użytkownika jest przesyłana do aplikacji jako kilka osobnych komunikatów WebSocket -- ze względu na architekturę aplikacji serwerowej używającej asynchronicznego przetwarzania. Aplikacja otrzymuje następujące komunikaty (w kolejności): dane o punkcie POI (współrzędne geograficzne, nazwę, adres URL zdjęcia), tekst narracji, znaczniki czasowe określające, kiedy dane słowo jest odczytywane (służące do podświetlania obecnie czytanego słowa w interfejsie) oraz nagranie dźwiękowe. Komunikaty są przesyłane jako tekst w formacie JSON, który jest następnie dekodowany na zdarzenia obsługiwane w aplikacji i przekazywane do zarejestrowanych słuchaczy (z wyłączeniem nagrania dźwiękowego). Nagranie dźwiękowe przesyłane jest jako ramki surowych danych binarnych, aby uniknąć narzutu związanego z enkodowaniem danych binarnych za pomocą algorytmu takiego jak Base64.
+
+\paragraph{Format ramki binarnej} Każda ramka binarna zaczyna się 20-bajtowym nagłówkiem, do którego dołączane są dane audio w formacie MP3. Format ramki przedstawia tabela \ref{tab:mobile-audio-frame}. Aplikacja odczytuje nagłówek jako dane binarne i konwertuje identyfikator narracji z 64-bitowych liczb na identyfikator UUID. Jest on następnie używany do powiązania wygenerowanej narracji z danym punktem POI.
+
+\begin{table}[H]
+  \centering
+  \caption{Format ramki binarnej z nagraniem narracji}\label{tab:mobile-audio-frame}
+  \begin{tabular}{l l l}
+    \toprule
+    \textbf{Bajty} & \textbf{Pole}          & \textbf{Opis}                     \\
+    \midrule
+    0--15          & identyfikator narracji & UUID, kolejność bajtów big-endian \\
+    16--19         & numer fragmentu        & liczba całkowita, big-endian      \\
+    20--           & dane audio             & nagranie w formacie MP3           \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Zapis nagrań} Otrzymane pliki dźwiękowe zapisywane są w tymczasowej pamięci urządzenia. Klasa \path{RouteAudioRepository} tworzy w pamięci katalog sesji, a każdy fragment zapisuje w nim jako kolejny plik (\path{chunk_00000.mp3}, \path{chunk_00001.mp3} itd.). Nazwa pliku zapisywana jest w bazie danych przy przystanku odpowiadającym identyfikatorowi narracji. Po zakończeniu sesji cały katalog jest usuwany. Dzięki temu odtwarzacz systemowy korzysta z normalnych plików dźwiękowych -- co znacznie upraszcza jego użycie. Użytkownik w trakcie sesji może także wracać do wcześniejszych punktów bez ponownego pobierania plików dźwiękowych z serwera. Odczyt nagłówka ramki oraz zapis nagrania wraz z jego powiązaniem z przystankiem przedstawia listing \ref{lst:mobile-audio-chunk}.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Odczyt ramki binarnej i zapis nagrania narracji}, label={lst:mobile-audio-chunk}]
+// WebSocketListener: odczyt nagłówka ramki binarnej
+suspend fun handleAudioChunkReceived(data: ByteArray) {
+    val headerLength = 16 + 4
+    if (data.size <= headerLength) {
+        return
+    }
+
+    val buffer = ByteBuffer.wrap(data)
+    val mostSigBits = buffer.long
+    val leastSigBits = buffer.long
+    val narrationId = UUID(mostSigBits, leastSigBits).toString()
+    val chunkId = buffer.int
+    val audioBytes = data.copyOfRange(headerLength, data.size)
+
+    audioChunkReceivedListener?.invoke(
+        AudioChunkReceivedResponseDto(chunkId, narrationId, audioBytes)
+    )
+}
+
+// RouteService: zapis nagrania do pliku i powiązanie go z przystankiem
+private suspend fun wsAudioChunkReceived(data: AudioChunkReceivedResponseDto) {
+    val chunkFile = routeAudioRepository.appendChunk(data.audioData) ?: return
+    appDatabase.routeStopDao()
+        .updateNarrationFilePathForNarrationId(data.narrationId, chunkFile.path)
+    eventBus.publish(AppEventBusEvent.AudioChunkReceived(chunkFile))
+}
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Baza danych jako źródło stanu sesji} Warstwa sieciowa nie komunikuje się bezpośrednio z widokami ani z odtwarzaczem. Każdy komunikat z serwera jest zapisywany w lokalnej bazie danych, a wszystkie elementy widoku zwiedzania obserwują bazę jako strumienie biblioteki i odświeżają się automatycznie po każdej zmianie. Rekord przystanku tworzony jest przy pierwszym komunikacie z danym identyfikatorem narracji, a kolejne komunikaty uzupełniają go o transkrypcję, mapę słów, nazwę i zdjęcie miejsca, punkty POI oraz ścieżkę do pliku z nagraniem. Kolejność otrzymywanych komunikatów nie ma znaczenia w tym przypadku.
+
+Te same dane są wykorzystywane przez wszystkie widoki sesji. Główny widok oprowadzania wyświetla transkrypcję bieżącego przystanku z wyróżnionym aktualnie czytanym słowem oraz numer przystanku i liczbę wszystkich przystanków. Mapa rysuje przebytą trasę na podstawie historii pozycji (zapisywanej z GPS urządzenia do bazy danych) i oznacza odwiedzone przystanki, a podsumowanie podróży oblicza statystyki z zapisanej sesji. Ponieważ wszystkie dane sesji są w bazie, ekrany te nie muszą przekazywać sobie stanu -- korzystają z danych bezpośrednio przez warstwę danych. Dane te są również wykorzystywane po zakończeniu sesji, m.in. do wyświetlania historii wycieczek. Przykładem jest widok mapy (listing \ref{lst:mobile-map-state}), którego stan składany jest z dwóch zapytań do bazy: historii pozycji użytkownika i przystanków wraz z położeniem pierwszego punktu POI. Zapisanie w bazie nowej pozycji lub nowego przystanku automatycznie odświeża mapę.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Stan widoku mapy złożony ze strumieni danych z bazy}, label={lst:mobile-map-state}]
+// RoutePositionHistoryDao: historia pozycji użytkownika w kolejności zapisu
+@Query("""
+    SELECT * FROM position_history
+    WHERE session_id = :sessionId
+    ORDER BY created_at ASC
+""")
+fun getHistoryForSession(sessionId: Int): Flow<List<RoutePositionHistory>>
+
+// RouteStopDao: przystanki sesji wraz z położeniem pierwszego punktu POI
+@Query("""
+    SELECT s.id AS stopId, s.location_title AS title,
+           s.narration_string AS snippet,
+           p.lat AS latitude, p.lng AS longitude
+    FROM stops s
+    LEFT JOIN pois p ON p.stop_id = s.id AND p.poi_index = 0
+    WHERE s.session_id = :sessionId
+""")
+fun getStopMarkersForSession(sessionId: Int): Flow<List<RouteStopDto>>
+
+// MapViewModel: stan mapy złożony z historii pozycji i przystanków
+combine(
+    historyDao.getHistoryForSession(session.id),
+    stopDao.getStopMarkersForSession(session.id)
+) { history, markers ->
+    val path = history.map { LatLng(it.lat, it.lng) }
+    val stops = markers.mapNotNull { it.toVisitedStop() }
+    path to stops
+}.collectLatest { (path, stops) ->
+    updateData { copy(userPath = path, visitedStops = stops) }
+}
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Generowanie narracji do kolejnych przystanków}
+Serwer generuje narrację wyłącznie w odpowiedzi na pozycję użytkownika przesyłaną przez aplikację. Wysyłana jest tylko na początku sesji oraz w momencie, kiedy potrzebny jest następny przystanek -- jeśli obecny plik kończy się odtwarzać. O momencie wysłania żądania decyduje stan odtwarzacza, klasa \path{RouteNarrationPlaybackService}. Dzięki temu serwer generuje tylko narracje, które użytkownik może odsłuchać, a pliki odtwarzane są po kolei bez przerywania i nagłego przeskakiwania do następnego punktu.
+
+\paragraph{Uprzednie ładowanie kolejnego przystanku} Generowanie narracji zajmuje trochę czasu po stronie serwera, więc żądanie następnego przystanku wysyłane jest jeszcze w trakcie odtwarzania obecnego pliku. Usługa odczytuje pozycję odtwarzania co 100 ms i jeśli do końca nagrania zostaje około 5 sekund to publikuje zdarzenie na szynie zdarzeń \path{AppEventBus}, które kończy się wysłaniem żądania następnego przystanku na serwer zawierającego obecną lokalizację użytkownika. Zdarzenie publikowane jest tylko wtedy kiedy użytkownik słucha najnowszej narracji -- jeden raz dla każdego nagrania. Żądanie kolejnej narracji może zostać wywołane zarówno przez zbliżający się koniec nagrania, jak i przez użytkownika, który przechodzi do następnej narracji. Aby serwer nie generował kilku narracji naraz, żądanie jest pomijane, jeśli kolejna narracja jest już w bazie danych i czeka na odtworzenie albo jeśli żądanie po tej samej narracji zostało wysłane mniej niż 30 sekund wcześniej. Po upływie tego czasu żądanie może zostać wysłane ponownie, co zabezpiecza przed sytuacją, w której odpowiedź serwera nie dotarła do aplikacji.
+
+\paragraph{Stan nawigacji} Pozycja użytkownika w kolejce narracji opisana jest kilkoma polami przechowywanymi w obiekcie stanu usługi odtwarzania narracji \path{RouteNarrationPlaybackService} (tabela \ref{tab:mobile-navigation-state}).
+
+\begin{table}[H]
+  \centering
+  \caption{Pola stanu nawigacji po narracjach}\label{tab:mobile-navigation-state}
+  \begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Pole}                             & \textbf{Znaczenie}                                              \\
+    \midrule
+    \path{currentLatestStopId}                & identyfikator najnowszej narracji, do której doszedł użytkownik \\
+    \path{historyOffset}                      & o ile punktów użytkownik cofnął się względem najnowszej         \\
+    \path{currentStopId}                      & identyfikator narracji aktualnie ustawionej w odtwarzaczu       \\
+    \path{pendingNextChunkRequestAfterStopId} & identyfikator narracji, po której użytkownik zażądał następnej  \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Identyfikator obecnego przystanku nie jest zapamiętywany bezpośrednio, tylko wyznaczany zapytaniem do bazy na podstawie najnowszej narracji i przesunięcia. Zapytanie wybiera przystanki tej samej sesji nie nowsze od najnowszej narracji, sortuje je od najnowszego i pomija tyle z nich, ile wynosi przesunięcie. Zapytanie przedstawia listing \ref{lst:mobile-history-offset}.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Wyznaczanie odtwarzanej narracji na podstawie przesunięcia w historii}, label={lst:mobile-history-offset}]
+@Query("""
+    SELECT id FROM stops
+    WHERE session_id = (SELECT session_id FROM stops WHERE id = :stopId)
+      AND id <= :stopId
+    ORDER BY id DESC
+    LIMIT 1 OFFSET :offset
+""")
+fun getStopIdByOffsetFromStop(stopId: Int?, offset: Int): Flow<Int?>
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Przechodzenie między narracjami}\label{paragraph:switching-navigation-state} Przejście do poprzedniej narracji zwiększa przesunięcie o jeden -- maksymalnie do liczby wszystkich narracji w danej sesji. Przejście do następnej zmniejsza przesunięcie, jeśli użytkownik jest w historii. Jeśli słucha już najnowszej narracji, aplikacja wysyła żądanie nowego przystanku do serwera. Gdy nowa narracja trafi do bazy, odtwarzacz od razu się na nią przełącza, a przesunięcie jest zerowane. Obsługę przejścia do następnej i poprzedniej narracji przedstawia listing \ref{lst:mobile-skip}.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Przejście do następnej i poprzedniej narracji}, label={lst:mobile-skip}]
+fun skipToNext() {
+    val state = _navigationState.value
+    if (state.historyOffset > 0) {
+        _navigationState.update { it.copy(historyOffset = state.historyOffset - 1) }
+        return
+    }
+    _navigationState.update {
+        it.copy(pendingNextChunkRequestAfterStopId = state.currentLatestStopId)
+    }
+    requestNextNarration()
+}
+
+fun skipToPrevious() {
+    val totalStops = _navigationState.value.totalStops ?: return
+    val maxOffset = (totalStops - 1).coerceAtLeast(0)
+    _navigationState.update {
+        it.copy(historyOffset = (it.historyOffset + 1).coerceAtMost(maxOffset))
+    }
+}
+\end{lstlisting}
+\end{minipage}
+\medskip
+
+Po zakończeniu nagrania odtwarzanie jest kontynuowane automatycznie. Jeśli użytkownik był w historii, odtwarzana jest kolejna, nowsza narracja z historii. Jeśli słuchał najnowszej, a w bazie czeka już następna, odtwarzacz przełącza się na nią. W przeciwnym przypadku aplikacja czeka, a nowa narracja zostanie odtworzona zaraz po zapisaniu jej w bazie. Nowo otrzymana narracja nigdy nie przerywa odtwarzania bieżącej, chyba że użytkownik sam zażądał przejścia do następnej. Te same operacje wywoływane są przez przyciski w widoku oprowadzania, w powiadomieniu i na ekranie blokady.
+
+\subsection{Sterowanie odtwarzaniem z powiadomienia i ekranu blokady}
+Logika zwiedzania uruchamiana jest jako \path{Service}, umożliwiającej przetwarzanie gdy aplikacja nie jest na pierwszym planie -- w tle, lub przy wyłączonym ekranie. Sesja zwiedzania uruchamiana jest w usłudze \path{RouteSessionBackgroundService}, która dziedziczy po klasie \path{MediaSessionService} z biblioteki \path{Media3}. Usługa ta również udostępnia interfejs systemowy umożliwiający sterowanie odtwarzaniem narracji poza aplikacją. Na podstawie udostępnionej sesji multimedialnej, system wyświetla powiadomienie z przyciskami sterowania odtwarzaniem i przekazuje do odtwarzacza polecenia z przycisków na słuchawkach. Dotknięcie powiadomienia otwiera instancję aplikacji uruchomioną w tle. Usługa jest zadeklarowana w manifeście aplikacji z typami usługi pierwszoplanowej odtwarzania multimediów i lokalizacji oraz z filtrem intencji, po którym system i kontrolery multimedialne odnajdują sesję multimedialną aplikacji (listing \ref{lst:mobile-service-manifest}).
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=XML, caption={Deklaracja usługi sesji zwiedzania w manifeście aplikacji}, label={lst:mobile-service-manifest}]
+<service
+    android:name=".domain.route.RouteSessionBackgroundService"
+    android:exported="true"
+    android:foregroundServiceType="mediaPlayback|location">
+    <intent-filter>
+        <action android:name="androidx.media3.session.MediaSessionService" />
+    </intent-filter>
+</service>
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Przechodzenie między narracjami} Odtwarzacz zawiera w danej chwili tylko jedno nagranie, ponieważ kolejka narracji przechowywana jest w bazie danych (podsekcja \ref{paragraph:switching-navigation-state}). Z punktu widzenia systemu nie ma więc następnego ani poprzedniego elementu, więc przyciski przejścia nie byłyby wyświetlane. Rozwiązuje to klasa \path{NavigatingPlayer}, która opakowuje odtwarzacz ExoPlayer zgodnie ze wzorcem Decorator (dziedziczy po klasie \path{ForwardingPlayer}). Zgłasza ona systemowi, że przejście do następnego i poprzedniego elementu jest zawsze dostępne, a wywołania tych operacji przekierowuje do metod kolejki narracji. Dzięki temu przyciski w powiadomieniu, na ekranie blokady i w słuchawkach działają tak samo, jak przyciski w widoku oprowadzania. Pozostałe operacje są przekazywane do opakowanego odtwarzacza bez zmian.
+
+\paragraph{Powiadomienie usługi} Przy uruchomieniu usługa od razu przechodzi na pierwszy plan z powiadomieniem o przygotowywaniu wycieczki, ponieważ jest to wymagane przez system Android. Powiadomienie multimedialne biblioteki Media3 korzysta z tego samego kanału i tego samego identyfikatora, więc zastępuje powiadomienie startowe zamiast wyświetlać drugie. Domyślnie Media3 wyświetla powiadomienie tylko podczas odtwarzania i zdejmuje usługę z pierwszego planu po wstrzymaniu, co pozwala systemowi ją zatrzymać. W tej aplikacji usługa poza odtwarzaniem utrzymuje też połączenie z serwerem i odczytuje lokalizację, dlatego powiadomienie jest wyświetlane zawsze, również gdy odtwarzacz czeka na pierwszą narrację, a usługa pozostaje na pierwszym planie także po wstrzymaniu odtwarzania. Utworzenie sesji multimedialnej i konfigurację powiadomienia przedstawia listing \ref{lst:mobile-media-session}. Przykładowe powiadomienia wyświetlane przed otrzymaniem pierwszej narracji oraz w trakcie jej odtwarzania, zarejestrowane na emulatorze z systemem Android 16, przedstawia rysunek \ref{fig:mobile-notification}.
+
+\begin{figure}[H]
+  \centering
+  \subfigure[Oczekiwanie na narrację]{\includegraphics[width=0.47\linewidth]{chapter8/mobile/waiting_for_narration_notification.png}}%
+  \hfill
+  \subfigure[Odtwarzanie narracji]{\includegraphics[width=0.47\linewidth]{chapter8/mobile/narration_notification.png}}
+  \caption{Przykładowe powiadomienia multimedialne sesji zwiedzania (emulator, Android 16)}\label{fig:mobile-notification}
+\end{figure}
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Utworzenie sesji multimedialnej i konfiguracja powiadomienia}, label={lst:mobile-media-session}]
+// RouteSessionBackgroundService
+override fun onCreate() {
+    super.onCreate()
+    // ten sam kanał i identyfikator co powiadomienie startowe
+    setMediaNotificationProvider(
+        DefaultMediaNotificationProvider.Builder(this)
+            .setChannelId(NotificationChannels.ROUTE)
+            .setNotificationIdProvider { NotificationChannels.NOTIFICATION_ID }
+            .build()
+    )
+    val sessionPlayer = NavigatingPlayer(
+        holder.get(),
+        onNext = narration::skipToNext,
+        onPrevious = narration::skipToPrevious
+    )
+    // powiadomienie widoczne także wtedy, gdy odtwarzacz czeka na narrację
+    setShowNotificationForIdlePlayer(SHOW_NOTIFICATION_FOR_IDLE_PLAYER_ALWAYS)
+    val s = MediaSession.Builder(this, sessionPlayer)
+        .setSessionActivity(openAppPendingIntent())
+        .build()
+    session = s
+    addSession(s)
+}
+
+// usługa pozostaje na pierwszym planie także po wstrzymaniu odtwarzania
+override fun onUpdateNotification(
+    session: MediaSession,
+    startInForegroundRequired: Boolean
+) {
+    super.onUpdateNotification(session, true)
+}
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Implementacja planera tras}
+Planer tras jest najbardziej rozbudowanym ekranem aplikacji. Obsługuje zdarzenia związane z działaniem użytkownika oraz komunikuje się z serwerem aplikacji, jak i usługami zewnętrznymi. Stan planera zmienia się często: po działaniach użytkownika, po komunikatach z serwera i po odpowiedziach usług Google. Dlatego planer, jako jedyny ekran w aplikacji, zarządza stanem zgodnie ze wzorcem Reducer.
+
+\paragraph{Zarządzanie stanem} Cały stan planera jest zapisany w jednym obiekcie \path{RoutePlannerState}. Każda zmiana stanu wymaga użycie akcji (\path{PlannerAction}), a funkcja \path{RoutePlannerReducer.reduce} na podstawie obecnego stanu i akcji zwraca nowy stan. Klasa \path{ViewModel} nie zmienia stanu sama, tylko przekazuje akcje do reduktora -- klasy zawierającej logikę zmiany stanu ekranu. Reguły takie jak limit od 2 do 25 przystanków są wyliczane bezpośrednio ze stanu. Przekazywanie akcji do reduktora, przykładową obsługę akcji oraz reguły wyliczane ze stanu przedstawia listing \ref{lst:mobile-planner-reducer}.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Zarządzanie stanem planera tras zgodnie ze wzorcem Reducer}, label={lst:mobile-planner-reducer}]
+// RoutePlannerViewModel: każda zmiana stanu przechodzi przez reduktor
+private fun dispatch(action: PlannerAction) {
+    _state.update { RoutePlannerReducer.reduce(it, action) }
+}
+
+// RoutePlannerState: reguły wyliczane ze stanu
+val isStopLimitReached: Boolean get() = savedStops.size >= MAX_ROUTE_STOPS
+val canFinish: Boolean
+    get() = !isRoutePending && !isSaving && savedStops.size >= MIN_ROUTE_STOPS
+
+// RoutePlannerReducer: nowy stan wyznaczany na podstawie stanu i akcji
+fun reduce(state: RoutePlannerState, action: PlannerAction) = when (action) {
+    is PlannerAction.StopSaved -> {
+        if (state.isStopLimitReached) {
+            state
+        } else {
+            val savedStops = state.savedStops + action.poi.toSavedStop()
+            state.copy(
+                savedStops = savedStops,
+                selectedPoi = null,
+                previewRoute = null,
+                foundPois = emptyList(),
+                isRoutePending = savedStops.size >= MIN_ROUTE_STOPS
+            )
+        }
+    }
+    is PlannerAction.RouteReady ->
+        state.copy(isRoutePending = false, route = action.route)
+    // ...
+}
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Operacje asynchroniczne} Wyszukiwanie miejsc, pobieranie punktów POI i wyznaczanie trasy działają jako osobne zadania. Nowe żądanie anuluje poprzednie tego samego rodzaju, więc w stanie zawsze jest wynik najnowszego. Wyszukiwanie po nazwie jest wysyłane dopiero 400 ms po tym, jak użytkownik przestanie pisać.
+
+\paragraph{Wyszukiwanie punktów POI na mapie} Planer łączy się z serwerem aplikacji przez WebSocket, tak jak sesja zwiedzania, ale używa innych komunikatów. Po dotknięciu mapy aplikacja wysyła współrzędne punktu, a serwer zwraca pobliskie punkty POI, które pojawiają się na mapie jako znaczniki. Po dodaniu przystanku aplikacja od razu wykonuje te same operacje dla nowego punktu, aby wyświetlić nowe rekomendacje.
+
+\paragraph{Wyznaczanie trasy} Trasę pieszą wyznacza Google Routes API. Aplikacja prosi tylko o długość trasy i jej przebieg, który przychodzi w formacie Encoded Polyline i jest zamieniany na listę współrzędnych. Na mapie rysowane są dwie trasy: pełna trasa przez dodane przystanki (linia ciągła) i podgląd odcinka od ostatniego przystanku do wybranego miejsca (linia przerywana). Zapytanie do Routes API przedstawia listing \ref{lst:mobile-routes-api}. Oprócz klucza API zawiera ono nazwę pakietu i skrót certyfikatu aplikacji, co pozwala ograniczyć użycie klucza tylko do tej aplikacji.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Wyznaczanie trasy pieszej za pomocą Google Routes API}, label={lst:mobile-routes-api}]
+suspend fun computeWalkingRoute(stops: List<GeoPoint>): WalkingRoute? {
+    if (stops.size < 2) return null
+    val response = httpClient.post(COMPUTE_ROUTES_URL) {
+        contentType(ContentType.Application.Json)
+        header("X-Goog-Api-Key", keyProvider.apiKey)
+        header("X-Goog-FieldMask", FIELD_MASK)
+        header("X-Android-Package", keyProvider.androidPackage)
+        keyProvider.androidCertSha1?.let { header("X-Android-Cert", it) }
+        setBody(stops.toComputeRoutesRequest())  // origin, intermediates, destination
+    }
+    // ...
+    val route = response.body<ComputeRoutesResponse>().routes.firstOrNull()
+        ?: return null
+    return WalkingRoute(
+        distanceMeters = route.distanceMeters,
+        path = route.polyline?.encodedPolyline
+            ?.let { encoded ->
+                PolyUtil.decode(encoded).map { GeoPoint(it.latitude, it.longitude) }
+            }
+            .orEmpty()
+    )
+}
+
+const val FIELD_MASK = "routes.distanceMeters,routes.polyline.encodedPolyline"
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Zapis trasy} Gotowa trasa jest zapisywana w lokalnej bazie danych w jednej transakcji: nazwa, długość i przystanki w ustalonej kolejności. Późniejsze odtwarzanie trasy korzysta wyłącznie z listy przystanków - trasa jest obliczana bezpośrednio przy nawigacji korzystając z Google Navigation API.
+
+\subsection{Uwierzytelnianie i komunikacja sieciowa}
+Aplikacja komunikuje się z serwerem przez dwa klienty oparte na bibliotece Ktor: klienta REST do logowania i operacji na danych użytkownika oraz klienta WebSocket do sesji zwiedzania. Oba korzystają z tego samego tokenu dostępowego.
+
+\paragraph{Logowanie} Użytkownik może zalogować się adresem e-mail i hasłem, założyć nowe konto albo zalogować się kontem Google. Logowanie przez Google korzysta z systemowej biblioteki Credential Manager, która wyświetla okno wyboru konta i zwraca token tożsamości Google (ID token). Aplikacja przesyła go do serwera, a serwer po jego weryfikacji zwraca własne tokeny, takie same jak przy logowaniu hasłem. Dzięki temu dalsza komunikacja nie zależy od sposobu logowania. Logowanie kontem Google przedstawia listing \ref{lst:mobile-google-sign-in}.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Logowanie kontem Google i wymiana tokenu na serwerze}, label={lst:mobile-google-sign-in}]
+suspend fun signInWithGoogle(context: Context): ApiBaseResponseResult {
+    val credentialManager = CredentialManager.create(context)
+    val googleIdOption =
+        GetSignInWithGoogleOption.Builder(AppConfig.SIGN_IN_WITH_GOOGLE_CLIENT_ID)
+            .build()
+    val request = GetCredentialRequest.Builder()
+        .addCredentialOption(googleIdOption)
+        .build()
+
+    val response = try {
+        credentialManager.getCredential(context, request)  // okno wyboru konta
+    } catch (e: NoCredentialException) {
+        return FailedAuthResult("No credentials found")
+    }
+    if (response.credential.type != TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+        return FailedAuthResult("Credential is not of type Google ID!")
+    }
+
+    // wymiana tokenu Google na tokeny serwera aplikacji
+    val idToken = GoogleIdTokenCredential.createFrom(response.credential.data).idToken
+    val authResponse = apiClient.post<GoogleTokenRequestDto, TokenResponseDto>(
+        ApiClientRoute.AUTH_GOOGLE,
+        GoogleTokenRequestDto(googleToken = idToken)
+    )
+    return handleAuthResponse(authResponse)
+}
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Przechowywanie tokenów} Serwer zwraca dwa tokeny: krótkotrwały token dostępowy i token odświeżania -- zgodnie ze standardem \path{OAuth2.0}. Token dostępowy przechowywany jest wyłącznie w pamięci operacyjnej, więc znika po zamknięciu aplikacji. Token odświeżania zapisywany jest w pliku Jetpack Datastore. Przed każdym zapytaniem klient REST sprawdza, czy ma token dostępowy, a jeśli go nie ma, najpierw uzyskuje nowy za pomocą tokenu odświeżania. Token dodawany jest do zapytań REST w nagłówku \path{Authorization}, a w połączeniu WebSocket wysyłany jako pierwszy komunikat po nawiązaniu połączenia.
+
+\paragraph{Obsługa błędów zapytań REST} Klient REST nie zgłasza wyjątków do pozostałych warstw aplikacji. Każde zapytanie zwraca obiekt wyniku, który zawiera odpowiedź serwera albo informację o błędzie, np. braku połączenia. Jeśli serwer zwróci błąd z opisem, ten opis staje się treścią komunikatu. Klasy \path{ViewModel} sprawdzają wynik i w razie błędu wyświetlają użytkownikowi krótki komunikat. Klasy wyniku zapytania przedstawia listing \ref{lst:mobile-api-result}.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Wynik zapytania REST zamiast wyjątku}, label={lst:mobile-api-result}]
+open class ApiBaseResponseResult {
+    val exception: Exception?
+    private val httpResponse: HttpResponse?
+
+    constructor(exception: Exception) {
+        this.exception = exception
+        this.httpResponse = null
+    }
+
+    constructor(httpResponse: HttpResponse) {
+        this.httpResponse = httpResponse
+        this.exception = null
+    }
+
+    val isSuccessful: Boolean
+        get() {
+            if (exception != null) return false
+            val status = httpResponse?.status ?: return false
+            return status.value in 100..399
+        }
+
+    open val errorMessage: String
+        get() = exception?.message ?: "Unknown error"
+}
+
+class ApiResponse<T : IAPIResponseDto> : ApiBaseResponseResult {
+    val body: T?
+    // ... konstruktory analogiczne, z treścią odpowiedzi
+
+    // opis błędu zwrócony przez serwer ma pierwszeństwo
+    override val errorMessage: String
+        get() = body?.detail ?: super.errorMessage
+}
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Klient WebSocket} Komunikaty tekstowe z serwera rozpoznawane są po polu \path{type} i zamieniane na zdarzenia, a każdy rodzaj zdarzenia ma jednego słuchacza rejestrowanego przez usługę sesji zwiedzania. Ramki binarne z nagraniami obsługiwane są osobno, zgodnie z opisem w podsekcji \ref{sec:mobile-impl-session-communication}. Klient co 5 sekund wysyła do serwera ping, co pozwala wykryć zerwane połączenie. Jeśli nawiązanie połączenia się nie powiedzie, klient ponawia próbę co 10 sekund. Po zakończeniu sesji wszyscy słuchacze są usuwani, a połączenie jest zamykane.
+
+\subsection{Testy aplikacji mobilnej}
+Aplikacja testowana jest za pomocą trzech rodzajów testów:
+\begin{itemize}
+  \item jednostkowych
+  \item integracyjnych
+  \item E2E -- które przechodzą przez aplikację jak użytkownik końcowy
+\end{itemize}
+
+\paragraph{Testy jednostkowe} Aplikacja ma 34 klasy testowe z 229 przypadkami testowymi, napisane z użyciem bibliotek JUnit 4, MockK do tworzenia atrap obiektów oraz kotlinx-coroutines-test do testowania kodu asynchronicznego. Testy obejmują wszystkie warstwy aplikacji: m.in. reduktor planera tras, kolejkę narracji, wyznaczanie odległości do przystanku, szynę zdarzeń, konwertery bazy danych i klasy \path{ViewModel} poszczególnych ekranów. Klasy, które korzystają z API systemu Android, takie jak Jetpack Datastore czy baza Room, testowane są z użyciem biblioteki Robolectric, która umożliwia testowanie tego kodu bez obecności faktycznych bibliotek systemowych Androida. Przykładowy test reduktora przedstawia listing \ref{lst:mobile-test-reducer}.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Test jednostkowy reduktora planera tras}, label={lst:mobile-test-reducer}]
+@Test
+fun `stop limit blocks next and further saves`() {
+    val full = RoutePlannerState(
+        savedStops = List(MAX_ROUTE_STOPS) { SavedStop("S$it", 0.0, 0.0, null) },
+        selectedPoi = poi("Extra")
+    )
+    assertTrue(full.isStopLimitReached)
+    assertFalse(full.canGoNext)
+    val next = RoutePlannerReducer.reduce(full, PlannerAction.StopSaved(poi("Extra")))
+    assertEquals(full, next)
+}
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Testy integracyjne} Część testów sprawdza współpracę kilku komponentów bez udziału prawdziwego serwera. Zapytania HTTP obsługiwane są przez narzędzia do testowania pochodzące z biblioteki Ktor, które zwracają przygotowane wcześniej odpowiedzi. W ten sposób testowane są m.in. logowanie, zapis ustawień i preferencji oraz zapytania do Google Routes API. Baza danych tworzona jest w pamięci, dzięki czemu testy sprawdzają rzeczywiste zapytania SQL. Przykładowy test usługi sesji zwiedzania, który symuluje komunikat WebSocket od serwera i sprawdza zawartość bazy danych, przedstawia listing \ref{lst:mobile-test-integration}.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Kotlin, caption={Test integracyjny usługi sesji zwiedzania}, label={lst:mobile-test-integration}]
+@Test
+fun `narration_transcript WS event creates RouteStop with narration text in database`()
+    = runTest {
+        val transcriptSlot = slot<suspend (NarrationResponseDto) -> Unit>()
+        every { wsClient.onNarrationTranscript(capture(transcriptSlot)) } just Runs
+        // ... analogicznie dla zdarzenia rozpoczęcia sesji
+
+        service.onStart()
+        // ... symulacja rozpoczęcia sesji
+        transcriptSlot.captured.invoke(
+            NarrationResponseDto(
+                type = "narration_transcript",
+                narrationId = "narr-1",
+                transcript = listOf(
+                    NarrationTranscriptChunkDto(chunkId = 1, text = "Hello World")
+                )
+            )
+        )
+
+        val stop = db.routeStopDao().getByServerId("narr-1")  // baza Room w pamięci
+        assertEquals("Hello World", stop!!.narrationString)
+    }
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Testy E2E} Testy całej aplikacji przygotowano w narzędziu Maestro, w którym scenariusz opisuje się w pliku YAML jako sekwencję działań użytkownika. Scenariusz uruchamia aplikację z czystym stanem i nadanymi uprawnieniami, rejestruje nowe konto, wybiera preferencje, zapisuje profil i ustawienia, a następnie rozpoczyna zwiedzanie, otwiera mapę, kończy zwiedzanie i sprawdza, czy wyświetla się podsumowanie podróży. Elementy interfejsu wskazywane są przez identyfikatory testowe nadane w Jetpack Compose, a nie przez widoczny tekst, więc scenariusz działa niezależnie od języka interfejsu. Test korzysta z działającego serwera, dlatego sprawdza również współpracę aplikacji z częścią serwerową. Fragment scenariusza obejmujący zwiedzanie przedstawia listing \ref{lst:mobile-test-maestro}.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[caption={Fragment scenariusza testu E2E w Maestro}, label={lst:mobile-test-maestro}]
+- tapOn:
+    id: "dashboard_start_tour"
+- extendedWaitUntil:
+    visible:
+      id: "tour_screen"
+    timeout: 30000
+- tapOn:
+    id: "tour_end"
+- extendedWaitUntil:
+    visible:
+      id: "tour_summary_screen"
+    timeout: 20000
+\end{lstlisting}
+\end{minipage}\par

@@ -1,0 +1,79 @@
+\edef\coverpage@oldrm{\rmdefault}
+\usepackage{calc} % dla \mykeywords
+\usepackage{ebgaramond}
+\edef\rmdefault{\coverpage@oldrm}
+
+\makeatletter
+
+\newcommand\secondauthor[1]{\renewcommand\@secondauthor{#1}}
+\newcommand\@secondauthor{}
+\newcommand\thirdauthor[1]{\renewcommand\@thirdauthor{#1}}
+\newcommand\@thirdauthor{}
+\newcommand\fourthauthor[1]{\renewcommand\@fourthauthor{#1}}
+\newcommand\@fourthauthor{}
+
+\newcommand\titleShort[1]{\renewcommand\@titleShort{#1}}
+\newcommand\@titleShort{}
+
+\newcommand\promotor[1]{\renewcommand\@promotor{#1}}
+\newcommand\@promotor{}
+
+\newcommand\kvpl[1]{\renewcommand\@kvpl{#1}}
+\newcommand\@kvpl{}
+
+\providecommand\absleftindent{0pt}
+\newcommand\mykeywords{\hspace{\absleftindent}%
+\parbox{\linewidth-2.0\absleftindent}{\textbf{Słowa kluczowe:} \@kvpl}}
+
+\newlength{\tmpfboxrule}
+\def\maketitle{%
+  \pagestyle{empty}%
+%%\garamond 
+	\fontfamily{\ebgaramond@family}\selectfont
+\setlength{\tmpfboxrule}{\fboxrule}
+\setlength{\fboxsep}{2mm}
+\setlength{\fboxrule}{0mm} 
+\setlength{\unitlength}{1mm}
+\begin{picture}(0,0)
+\put(20,-100.7){\fbox{
+\parbox[t][71mm][t]{104mm}{\centering
+{\fontsize{18pt}{20pt}\bfseries\selectfont \@title}\\[5mm]
+{\fontsize{16pt}{18pt}\selectfont
+\@author
+\ifx\@secondauthor\@empty\else\\[2mm]\@secondauthor\fi
+\ifx\@thirdauthor\@empty\else\\[2mm]\@thirdauthor\fi
+\ifx\@fourthauthor\@empty\else\\[2mm]\@fourthauthor\fi}%
+}}}
+\end{picture}
+\setlength{\fboxrule}{\tmpfboxrule} 
+	{\vskip 9pt\centering
+		{\fontsize{20pt}{22pt}\bfseries\selectfont Politechnika Wrocławska}\\[5pt]
+		{\fontsize{16pt}{18pt}\bfseries\selectfont Wydział Informatyki i Telekomunikacji}\\[1pt]
+		  \hrule
+	}
+{\vskip 24pt\raggedright\fontsize{14pt}{16pt}\selectfont%
+\begin{tabular}{@{}ll}
+Kierunek: & IST
+\end{tabular}\\[0.8cm]
+}
+{\vskip 19pt\centering{\fontsize{22pt}{24pt}\bfseries\selectfont
+ZESPOŁOWE PRZEDSIĘWZIĘCIE\\[7pt]
+INFORMATYCZNE\\[2.5cm]
+}}
+	\vfill
+{\centering
+		{\fontsize{14pt}{16pt}\selectfont Opiekun pracy}\\[2mm] 
+		{\fontsize{14pt}{16pt}\bfseries\selectfont \@promotor}\\[10mm]
+}
+\vspace{1.5cm}\noindent
+{\fontsize{12pt}{14pt}\selectfont Słowa kluczowe: \@kvpl}
+\vspace{1.3cm}
+\hrule\vspace*{0.3cm}
+{\centering
+{\fontsize{14pt}{16pt}\selectfont \@date}\\[0cm]
+}
+%\ungaramond
+\normalfont
+ \clearpage
+}
+\makeatother

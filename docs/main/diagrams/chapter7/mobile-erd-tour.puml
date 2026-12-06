@@ -1,0 +1,52 @@
+@startuml
+!include ../erd.iuml
+
+entity "sessions" as sessions {
+  * id : INTEGER <<PK>>
+  --
+  server_session_id : TEXT
+  * created_at : INTEGER
+  ended_at : INTEGER
+}
+
+entity "stops" as stops {
+  * id : INTEGER <<PK>>
+  --
+  * session_id : INTEGER <<FK>>
+  narration_id : TEXT <<U>>
+  location_title : TEXT
+  location_image : TEXT
+  narration_string : TEXT
+  narration_words_map : TEXT
+  narration_audio_file_path : TEXT
+  * created_at : INTEGER
+}
+
+entity "pois" as pois {
+  * id : INTEGER <<PK>>
+  --
+  session_id : INTEGER <<FK>>
+  stop_id : INTEGER <<FK>>
+  * name : TEXT
+  * photos : TEXT
+  * desc : TEXT
+  * lat : REAL
+  * lng : REAL
+  * poi_index : INTEGER
+  * created_at : INTEGER
+}
+
+entity "position_history" as position_history {
+  * id : INTEGER <<PK>>
+  --
+  session_id : INTEGER <<FK>>
+  * lat : REAL
+  * lng : REAL
+  * created_at : INTEGER
+}
+
+sessions ||--o{ stops
+sessions |o--o{ pois
+stops |o--o{ pois
+sessions |o--o{ position_history
+@enduml

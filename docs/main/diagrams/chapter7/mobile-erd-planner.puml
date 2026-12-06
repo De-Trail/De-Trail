@@ -1,0 +1,25 @@
+@startuml
+!include ../erd.iuml
+left to right direction
+
+entity "planned_routes" as planned_routes {
+  * id : INTEGER <<PK>>
+  --
+  * name : TEXT
+  * created_at : INTEGER
+  distance_m : INTEGER
+}
+
+entity "planned_route_stops" as planned_route_stops {
+  * id : INTEGER <<PK>>
+  --
+  * route_id : INTEGER <<FK>>
+  * position : INTEGER
+  * name : TEXT
+  * lat : REAL
+  * lng : REAL
+  description : TEXT
+}
+
+planned_routes ||--o{ planned_route_stops
+@enduml
