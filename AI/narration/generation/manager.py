@@ -17,7 +17,16 @@ class GenerationManager:
 
     async def generate(self, request):
         c = replace(self.config, language=request.preferences.language)
-        factory = lambda: self.models.sync_client(model=self.models.config.narration_model, max_tokens=c.max_tokens, timeout_s=c.timeout_s, temperature=c.temperature)
+        def factory():
+            # The narration budget is for JSON output rather than a reasoning trace.
+            return self.models.sync_client(
+                model=self.models.config.narration_model,
+                max_tokens=c.max_tokens,
+                timeout_s=c.timeout_s,
+                temperature=c.temperature,
+                enable_thinking=False,
+            )
+
         generator = NarrationGenerator(factory, c)
         contexts = []
         remaining = c.context_chars

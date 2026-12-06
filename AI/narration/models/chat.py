@@ -45,6 +45,8 @@ class ClarinToolCallingModel:
             "top_p": self.config.top_p,
             "max_tokens": self.config.max_tokens,
         }
+        if self.config.enable_thinking is not None and self.config.model_name.lower().startswith("gemma-4-"):
+            payload["chat_template_kwargs"] = {"enable_thinking": self.config.enable_thinking}
         if tools:
             payload["tools"] = tools
             payload["tool_choice"] = tool_choice

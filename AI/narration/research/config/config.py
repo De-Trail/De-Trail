@@ -12,7 +12,7 @@ class ResearchConfig:
     area: AreaResearchConfig = field(default_factory=AreaResearchConfig)
     poi: PoiResearchConfig = field(default_factory=PoiResearchConfig)
     web: WebResearchConfig = field(default_factory=WebResearchConfig)
-    max_facts_per_worker: int = 16
+    max_facts_per_worker: int = 30
     min_fact_chars: int = 30
     max_fact_chars: int = 700
     max_context_chars: int = 600
@@ -53,9 +53,9 @@ class IngestionLimits:
     wiki_max_excerpts_per_article: int = 12
     web_max_query_chars: int = WebResearchConfig().max_query_chars
     web_snippet_chars: int = WebResearchConfig().snippet_chars
-    web_max_searches: int = 3
+    web_max_searches: int = AreaResearchConfig().max_searches
     web_max_results_per_search: int = 5
-    web_max_pages: int = 3
+    web_max_pages: int = AreaResearchConfig().max_pages
     web_max_inline_pages_per_search: int = 2
     web_max_extract_attempts: int = 6
     web_max_page_chars: int = 5_000
@@ -73,9 +73,9 @@ class IngestionLimits:
     poi_model_max_tool_calls: int = 20
     model_max_rounds: int = 8
     model_max_tool_calls: int = 16
-    model_max_output_tokens: int = 3_000
+    model_max_output_tokens: int = 10_000
     model_timeout_s: int = 600
-    max_facts_per_worker: int = 16
+    max_facts_per_worker: int = 30
     min_fact_chars: int = 30
     max_fact_chars: int = 700
     max_context_chars: int = 600

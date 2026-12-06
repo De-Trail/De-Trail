@@ -27,6 +27,7 @@ from narration.welcome.manager import WelcomeManager
 from narration.welcome.domain import WelcomeRequest
 
 logger = logging.getLogger(__name__)
+RESEARCH_REPLAY_GRACE_S = 5.0
 
 
 class NarrationManager:
@@ -141,6 +142,10 @@ class NarrationManager:
                     state.material_revision += 1
                     self._event(state, 'sources_ready', worker=result.worker)
                     await self._refill(state)
+                logger.info(
+                    'Research started session_id=%s city=%r district=%r neighbourhood=%r',
+                    state.session.session_id, location.city, location.district, location.neighbourhood,
+                )
                 result = await self.research.collect(ResearchRequest(location), on_source_ready=source_ready)
                 await self.storage.save_research(result)
                 state.material_revision += 1
@@ -150,28 +155,69 @@ class NarrationManager:
             self._event(state, 'research_failed', error=f'{type(exc).__name__}: {exc}')
         finally:
             state.research_task = None
+            if state.repeat_timer is not None:
+                await self._refill(state)
 
     async def _refill(self, state):
         async with state.lock:
             if state.closed or state.location is None:
                 return
-            for lane in (Lane.AREA, Lane.POI):
-                if lane in state.tasks or any((i.narration.lane == lane for i in state.queue.state().ready)):
-                    continue
-                state.tasks[lane] = asyncio.create_task(self._prepare(state, lane, state.location, state.revision, state.material_revision))
 
-    async def _prepare(self, state, lane, location, revision, material_revision):
+            lanes = (Lane.AREA, Lane.POI)
+            ready = state.queue.state().ready
+            excluded = frozenset(state.used | state.reserved | state.failed)
+            snapshot = (state.revision, state.material_revision, excluded)
+            exhausted = {lane for lane in lanes if state.exhausted.get(lane) == snapshot}
+            can_repeat = (
+                bool(state.used) and len(exhausted) == len(lanes)
+                and not (state.tasks or ready or state.reserved or state.playing
+                         or state.delivery or state.retry_delivery)
+            )
+            if can_repeat and state.research_task is not None:
+                loop = asyncio.get_running_loop()
+                if state.repeat_timer is None:
+                    def resume_after_research_grace():
+                        timer.cancel()  # Mark the grace period elapsed before rechecking the session.
+                        loop.create_task(self._refill(state))
+
+                    timer = loop.call_later(RESEARCH_REPLAY_GRACE_S, resume_after_research_grace)
+                    state.repeat_timer = timer
+                    return
+                if not state.repeat_timer.cancelled():
+                    return
+
+            if state.repeat_timer is not None:
+                state.repeat_timer.cancel()
+                state.repeat_timer = None
+            if can_repeat:
+                used_count = len(state.used)
+                state.used.clear()
+                state.exhausted.clear()
+                exhausted.clear()
+                excluded = frozenset(state.reserved | state.failed)
+                self._event(state, 'narration_cycle_reset', used_count=used_count)
+                logger.info('Narration cycle reset session_id=%s used=%d', state.session.session_id, used_count)
+
+            for lane in lanes:
+                if lane in exhausted or lane in state.tasks or any(i.narration.lane == lane for i in ready):
+                    continue
+                state.tasks[lane] = asyncio.create_task(
+                    self._prepare(state, lane, state.location, state.revision, state.material_revision, excluded),
+                )
+
+    async def _prepare(self, state, lane, location, revision, material_revision, excluded):
         fact = None
         started = time.perf_counter()
         generation_started = None
         phase = 'selection'
         settings_revision = state.settings_revision
+        empty_selection = False
         try:
-            excluded = frozenset(state.used | state.reserved | state.failed)
             result = await self.retrieval.select_next(RetrievalRequest(location, state.session.preferences, lane, excluded))
             self._event(state, 'material_selected', lane=lane.value, selection=asdict(result))
             fact = result.selected
             if fact is None:
+                empty_selection = True
                 logger.info('No narration material session_id=%s lane=%s excluded=%d used=%d failed=%d selection_seconds=%.3f',
                     state.session.session_id,lane.value,len(excluded),len(state.used),len(state.failed),time.perf_counter()-started)
                 return
@@ -220,8 +266,12 @@ class NarrationManager:
                 state.failed.add(fact.fact_id)
             self._event(state, 'generation_failed', lane=lane.value, error=f'{type(exc).__name__}: {exc}')
         finally:
-            state.tasks.pop(lane, None)
-            if not state.closed and (revision != state.revision or material_revision != state.material_revision):
+            async with state.lock:
+                state.tasks.pop(lane, None)
+                if empty_selection:
+                    state.exhausted[lane] = (revision, material_revision, excluded)
+                refresh = empty_selection or revision != state.revision or material_revision != state.material_revision
+            if refresh:
                 await self._refill(state)
 
     async def update_preferences(self, session_id: str, preferences: Preferences) -> None:
@@ -405,6 +455,9 @@ class NarrationManager:
         async with state.lock:
             state.closed = True
             state.welcome_ready.set()
+            if state.repeat_timer is not None:
+                state.repeat_timer.cancel()
+                state.repeat_timer = None
             tasks = list(state.tasks.values()) + ([state.research_task] if state.research_task else [])
             for task in tasks:
                 task.cancel()

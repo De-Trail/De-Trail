@@ -23,6 +23,7 @@ class ClarinConfig:
     top_p: float = 0.9
     max_tokens: int = 3_000
     request_timeout_seconds: int = 600
+    enable_thinking: bool | None = None
 
     def __post_init__(self) -> None:
         parsed = urlsplit(self.base_url)

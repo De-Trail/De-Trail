@@ -100,7 +100,8 @@ def test_canonical_json_merges_contexts_and_replays_without_encoding(tmp_path):
     asyncio.run(run())
 
 
-def test_research_publishes_excerpts_and_feeds_waiting_session(tmp_path):
+def test_research_publishes_excerpts_and_feeds_waiting_session(tmp_path, caplog):
+    caplog.set_level('INFO', logger='narration.manager')
     from narration.research import ResearchManager
     from narration.research.wikipedia import WikipediaResearchManager
     from narration.research.workers import WikimediaIngestionWorker
@@ -123,6 +124,10 @@ def test_research_publishes_excerpts_and_feeds_waiting_session(tmp_path):
         events=manager.diagnostics(session.session_id)['events']
         assert any(e['event']=='sources_ready' for e in events)
         assert not any(e['event']=='research_failed' for e in events)
+        starts = [message for message in caplog.messages if message.startswith('Research started ')]
+        assert len(starts) == 1
+        assert f'session_id={session.session_id}' in starts[0]
+        assert "city='Wrocław'" in starts[0]
         await manager.close()
     asyncio.run(run())
 
@@ -155,4 +160,56 @@ def test_material_commit_during_empty_read_is_not_a_lost_wakeup(tmp_path):
         item=await manager.next_narration(session.session_id,timeout_s=3)
         assert item and item.lane==Lane.AREA
         await manager.close()
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('research_pending', [False, True])
+def test_repeats_facts_after_both_lanes_are_exhausted(tmp_path, monkeypatch, research_pending):
+    class PendingResearch:
+        async def collect(self, request, *, on_source_ready):
+            await asyncio.Event().wait()
+
+    async def run():
+        manager = make_manager(tmp_path / 'store.json')
+        await seed(manager)
+        session = await manager.start_session(Preferences('history'))
+        another = await manager.start_session(Preferences('history'))
+
+        try:
+            await manager.update_position(another.session_id, Position(51, 17))
+            other_item = await manager.next_narration(another.session_id, timeout_s=2)
+            assert other_item is not None
+            await manager.acknowledge(another.session_id, other_item.narration_id)
+
+            if research_pending:
+                monkeypatch.setattr('narration.manager.RESEARCH_REPLAY_GRACE_S', 0.02)
+                manager.config = replace(manager.config, research_enabled=True)
+                manager.research = PendingResearch()
+            await manager.update_position(session.session_id, Position(51, 17))
+            used = set()
+            lanes = set()
+            for index in range(6):
+                item = await manager.next_narration(session.session_id, timeout_s=2)
+                assert item is not None
+                assert item.fact_id not in used
+                assert not any(e['event'] == 'narration_cycle_reset'
+                               for e in manager.diagnostics(session.session_id)['events'])
+                used.add(item.fact_id)
+                lanes.add(item.lane)
+                await manager.acknowledge(session.session_id, item.narration_id)
+                if index < 5:
+                    assert set(manager.diagnostics(session.session_id)['used_fact_ids']) == used
+
+            repeated = await manager.next_narration(session.session_id, timeout_s=2)
+            assert repeated is not None
+            assert repeated.fact_id in used
+            assert lanes == {Lane.POI, Lane.AREA}
+            diagnostics = manager.diagnostics(session.session_id)
+            resets = [e['used_count'] for e in diagnostics['events'] if e['event'] == 'narration_cycle_reset']
+            assert resets == [6]
+            assert diagnostics['used_fact_ids'] == []
+            assert manager.diagnostics(another.session_id)['used_fact_ids'] == [other_item.fact_id]
+        finally:
+            await manager.close()
+
     asyncio.run(run())

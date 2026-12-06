@@ -13,6 +13,11 @@ class AppConfig(BaseSettings):
                                      case_sensitive=False, extra='ignore', hide_input_in_errors=True)
     ai_mock: bool = False
     ai_run_stream_worker: bool = True
+    demo_replay: bool = False
+    record_demo: bool = False
+    demo_cache_radius_m: int = 200
+    demo_start_exit_m: int = 150
+    demo_start_return_m: int = 50
     ai_api_key: str = ''
     tavily_api_key: str = ''
     ai_base_url: str = ModelsConfig().base_url
@@ -55,6 +60,10 @@ class AppConfig(BaseSettings):
     ai_warm_encoder_on_start: bool = True
 
     @property
+    def uses_live_pipeline(self) -> bool:
+        return self.record_demo or not self.ai_mock
+
+    @property
     def resolved_database_url(self) -> str:
         if self.ai_database_url.strip():
             return self.ai_database_url
@@ -66,7 +75,7 @@ class AppConfig(BaseSettings):
     def validate_runtime(self):
         """Fail before consuming requests; report variable names, never secret values."""
         missing = []
-        if not self.ai_mock:
+        if self.uses_live_pipeline:
             if not self.ai_api_key.strip(): missing.append('AI_API_KEY')
             if self.ai_research_enabled and not self.tavily_api_key.strip():
                 missing.append('TAVILY_API_KEY')
@@ -85,12 +94,14 @@ class AppConfig(BaseSettings):
             raise ValueError('AI_STREAM_START_ID must be $ or a Redis stream ID such as 0-0')
         if not self.ai_heartbeat_path.strip():
             raise ValueError('AI_HEARTBEAT_PATH must not be empty')
+        if self.demo_cache_radius_m <= 0 or not 0 < self.demo_start_return_m < self.demo_start_exit_m:
+            raise ValueError('Demo distances must be positive and DEMO_START_RETURN_M below DEMO_START_EXIT_M')
         for name in ('ai_research_model','ai_narration_model','ai_encoder_model','ai_user_agent'):
             if not getattr(self,name).strip():
                 raise ValueError(name.upper() + ' must not be empty')
-        if not self.ai_mock and (urlsplit(self.ai_base_url).scheme != 'https' or not urlsplit(self.ai_base_url).hostname):
+        if self.uses_live_pipeline and (urlsplit(self.ai_base_url).scheme != 'https' or not urlsplit(self.ai_base_url).hostname):
             raise ValueError('AI_BASE_URL must be an absolute HTTPS URL')
-        if not self.ai_mock and self.ai_storage_backend == 'postgres':
+        if self.uses_live_pipeline and self.ai_storage_backend == 'postgres':
             if urlsplit(self.resolved_database_url).scheme not in ('postgresql', 'postgres'):
                 raise ValueError('AI_DATABASE_URL must be a PostgreSQL DSN, without +asyncpg')
             address = urlsplit(self.resolved_database_url)
@@ -119,7 +130,8 @@ class AppConfig(BaseSettings):
             publish_timeout_s=self.ai_publish_timeout_s, mock_image_url=self.ai_mock_image_url)
 
     def public_summary(self):
-        return dict(mode='mock' if self.ai_mock else 'live', storage=self.ai_storage_backend,
+        return dict(mode='live' if self.uses_live_pipeline else 'mock', storage=self.ai_storage_backend,
+                    record_demo=self.record_demo, demo_replay=self.demo_replay and not self.record_demo,
                     research_enabled=self.ai_research_enabled,
                     request_timeout_s=self.ai_request_timeout_s,
                     model_timeout_s=self.ai_model_timeout_s,

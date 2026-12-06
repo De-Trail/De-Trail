@@ -1,12 +1,15 @@
 """Behavior and wire compatibility tests; no external providers required."""
 import asyncio
 import json
+import sqlite3
 import uuid
+from contextlib import closing
 from dataclasses import replace
 from types import SimpleNamespace
 import pytest
 from narration.domain import Narration, NarrationDelivery, Lane, Position, Preferences, LocationContext
 from workers.redis_narration.config import IntegrationConfig
+from workers.redis_narration.demo_cache import DemoCache
 from workers.redis_narration.input_mapper import InputMapper
 from workers.redis_narration.output_mapper import OutputMapper
 from workers.redis_narration.manager import RedisNarrationManager
@@ -112,6 +115,133 @@ def test_publication_failure_releases_fragment_for_retry():
         assert redis.published[-1]['message']['narration_id'] == identifier
         await manager.close()
     asyncio.run(run())
+
+
+def test_demo_cache_replays_a_loop_without_regenerating_narration(tmp_path):
+    class CountingPipeline(MockPipeline):
+        requests = []
+
+        async def reserve_next_narration(self, session_id, **kwargs):
+            self.requests.append(self.sessions[session_id]['position'].lat)
+            return await super().reserve_next_narration(session_id, **kwargs)
+
+    async def run():
+        path = tmp_path / 'demo.sqlite3'
+        redis, pipeline = MemoryRedis(), CountingPipeline()
+
+        def build():
+            return RedisNarrationManager(
+                pipeline, redis, demo_cache=DemoCache(path, radius_m=200, exit_m=150, return_m=50),
+            )
+
+        async def send(lat, session='external', narration=True):
+            before = len(redis.published)
+            await manager.submit(str(before), event(narration, session=session, lat=lat))
+            await manager.wait_idle()
+            return [row['message'] for row in redis.published[before:]]
+
+        start, far, overlap = 51.0, 51.003, 51.0017
+        manager = build()
+        try:
+            await send(far, narration=False)
+            original = await send(start)
+            assert [message['type'] for message in original] == ['pois', 'narration']
+            assert await send(start) == []
+            await send(far)
+            await manager.close()
+
+            manager = build()
+            assert await send(overlap) == []  # Both close enough to match, still outside the start gate.
+            replayed = await send(start + 0.0003)
+            assert replayed[1]['text'] == original[1]['text']
+            assert replayed[0]['data'] == original[0]['data']
+            assert replayed[0]['narration_id'] == replayed[1]['narration_id']
+            assert replayed[1]['narration_id'] != original[1]['narration_id']
+            assert (await send(far))[0]['data'][0]['lat'] == far
+
+            redis.values['preferences:new'] = '{"interests":"invalid but irrelevant to cache hits"}'
+            redis.fail_type = 'narration'
+            assert (await send(overlap, session='new'))[-1]['type'] == 'error'
+            redis.fail_type = None
+            assert (await send(overlap, session='new'))[0]['data'][0]['lat'] == far
+            assert (await send(overlap, session='new'))[0]['data'][0]['lat'] == start
+            assert await send(overlap, session='new') == []
+            assert pipeline.requests == [start, far]
+        finally:
+            await manager.close()
+
+    asyncio.run(run())
+
+
+def test_record_demo_always_generates_and_records_multiple_fragments_at_one_position(tmp_path):
+    class RecordingPipeline(MockPipeline):
+        requests = 0
+
+        async def reserve_next_narration(self, session_id, **kwargs):
+            self.requests += 1
+            delivery = await super().reserve_next_narration(session_id, **kwargs)
+            narration = replace(
+                delivery.narration, text=f'Fragment {self.requests}', is_welcome=self.requests == 1,
+            )
+            return replace(delivery, narration=narration)
+
+    async def run():
+        path = tmp_path / 'recording.sqlite3'
+        redis, pipeline = MemoryRedis(), RecordingPipeline()
+        cache = DemoCache(path, radius_m=200, exit_m=150, return_m=50)
+        recorder = RedisNarrationManager(pipeline, redis, demo_cache=cache, record_demo=True)
+        try:
+            for entry_id in ('1', '2', '3'):
+                await recorder.handle(entry_id, event())
+            assert pipeline.requests == 3
+            with closing(sqlite3.connect(path)) as db:
+                assert db.execute('SELECT count(*) FROM clips').fetchone()[0] == 2
+                assert db.execute('SELECT count(*) FROM tour_progress').fetchone()[0] == 0
+                assert db.execute('SELECT count(*) FROM published_clips').fetchone()[0] == 0
+        finally:
+            await recorder.close()
+
+        redis.published.clear()
+        replay = RedisNarrationManager(pipeline, redis, demo_cache=cache)
+        try:
+            for entry_id in ('4', '5', '6'):
+                await replay.handle(entry_id, event(session='show'))
+            texts = [row['message']['text'] for row in redis.published if row['message']['type'] == 'narration']
+            assert texts == ['Fragment 2', 'Fragment 3']
+            assert pipeline.requests == 3
+        finally:
+            await replay.close()
+
+    asyncio.run(run())
+
+
+def test_demo_cache_upgrade_preserves_existing_replay_progress(tmp_path):
+    path = tmp_path / 'legacy.sqlite3'
+    identifier = str(uuid.uuid4())
+    messages = (
+        {'type': 'pois', 'narration_id': identifier, 'data': []},
+        {'type': 'narration', 'narration_id': identifier, 'text': 'Original text'},
+    )
+    with closing(sqlite3.connect(path)) as db, db:
+        db.executescript("""
+            CREATE TABLE clips (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL,
+                messages TEXT NOT NULL, UNIQUE (lat, lon));
+            CREATE TABLE published_clips (session_id TEXT NOT NULL, clip_id INTEGER NOT NULL,
+                PRIMARY KEY (session_id, clip_id));
+            INSERT INTO published_clips VALUES ('original', 42);
+        """)
+        db.execute('INSERT INTO clips VALUES (42, 51, 17, ?)', (json.dumps(messages),))
+
+    cache = DemoCache(path, radius_m=200, exit_m=150, return_m=50)
+    position = Position(51, 17)
+    assert cache.lookup('original', position) == (True, None)
+    covered, clip = cache.lookup('new', position)
+    assert covered and clip.id == 42
+    assert clip.messages[1]['text'] == 'Original text'
+    cache.save_published(position, messages)
+    cache.save_published(position, (messages[0], {**messages[1], 'text': 'Different text'}))
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute('SELECT count(*) FROM clips').fetchone()[0] == 2
 
 
 def test_empty_discovery_and_area_delivery_are_valid():

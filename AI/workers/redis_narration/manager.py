@@ -2,7 +2,9 @@
 import asyncio
 import json
 import logging
+import sqlite3
 import time
+import uuid
 from collections import deque
 from dataclasses import asdict
 from workers.redis_narration.config import IntegrationConfig, RedisWorkerConfig
@@ -13,13 +15,15 @@ from workers.redis_narration.session_registry import SessionRegistry
 logger = logging.getLogger(__name__)
 
 class RedisNarrationManager:
-    def __init__(self, pipeline, client, *, config=None, stream_config=None):
+    def __init__(self, pipeline, client, *, config=None, stream_config=None, demo_cache=None, record_demo=False):
         self.pipeline, self.client = pipeline, client
         self.config = config or IntegrationConfig()
         self.stream_config = stream_config or RedisWorkerConfig()
         self.input = InputMapper(self.config)
         self.output = OutputMapper(self.config)
         self.registry = SessionRegistry(pipeline)
+        self.demo_cache = demo_cache
+        self.record_demo = record_demo
         self._slots = asyncio.Semaphore(self.config.max_concurrent_requests)
         self.jobs = {}
         self._pending_plans = {}
@@ -50,6 +54,20 @@ class RedisNarrationManager:
             if receivers == 0:
                 raise ConnectionError('No subscriber is available for the session channel')
         self.event('published', session_id=session_id, message=message)
+
+    async def _replay_demo(self, request) -> bool:
+        session_id = request.session_id
+        covered, cached = await asyncio.to_thread(self.demo_cache.lookup, session_id, request.position)
+        if not covered:
+            logger.info('Demo cache miss session_id=%s', session_id)
+            return False
+        if cached is not None:
+            identifier = str(uuid.uuid4())
+            for message in cached.messages:
+                await self.publish(session_id, {**message, 'narration_id': identifier})
+            await asyncio.to_thread(self.demo_cache.mark_published, session_id, cached.id)
+            logger.info('Demo cache hit session_id=%s clip_id=%d', session_id, cached.id)
+        return True
 
     async def submit(self, entry_id, payload):
         if self._closed:
@@ -99,6 +117,10 @@ class RedisNarrationManager:
         try:
             async with asyncio.timeout(self.config.request_timeout_s):
                 async with self._slots:
+                    if self.demo_cache is not None and not self.record_demo:
+                        route = self.input.map(payload)
+                        if route.narration and await self._replay_demo(route):
+                            return
                     prefs_raw, settings_raw = await asyncio.gather(
                         self.client.get(self.stream_config.pref_cache + session_id),
                         self.client.get(self.config.narration_cache + session_id))
@@ -122,10 +144,20 @@ class RedisNarrationManager:
                                 logger.warning('Narration wait finished without a fragment entry_id=%s session_id=%s pipeline_session_id=%s request_seconds=%.3f',
                                     entry_id,session_id,state.internal_id,time.perf_counter()-started)
                                 raise TimeoutError('No narration is ready')
-                            for message in self.output.delivery(delivery):
+                            messages = self.output.delivery(delivery)
+                            for message in messages:
                                 await self.publish(session_id, message)
-                            await self.pipeline.confirm_delivery(state.internal_id, delivery.narration.narration_id)
+                            narration = delivery.narration
+                            await self.pipeline.confirm_delivery(state.internal_id, narration.narration_id)
                             delivery = None
+                            if self.demo_cache is not None and not narration.is_welcome:
+                                try:
+                                    await asyncio.to_thread(
+                                        self.demo_cache.save_published, request.position, messages,
+                                        session_id=None if self.record_demo else session_id,
+                                    )
+                                except sqlite3.Error:
+                                    logger.exception('Could not save demo narration session_id=%s', session_id)
                         else:
                             result = await self.pipeline.discover_places(request.position, request.preferences)
                             self.event('discovery', session_id=session_id, places=[p.__dict__ for p in result.places],

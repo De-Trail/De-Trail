@@ -1,15 +1,17 @@
 """Composition root for the production async worker and explicit offline mock."""
 from dataclasses import replace
+from pathlib import Path
 import redis.asyncio as redis
 from config import AppConfig
 from workers.redis_narration.config import RedisWorkerConfig, IntegrationConfig
+from workers.redis_narration.demo_cache import DemoCache
 from workers.redis_narration.manager import RedisNarrationManager
 from workers.redis_narration.redis_stream_worker import RedisStreamWorker
 
 def build_redis_narration_worker(app_config=None, *, pipeline=None, client=None):
     settings = app_config or AppConfig()
     if pipeline is None:
-        if settings.ai_mock:
+        if not settings.uses_live_pipeline:
             from workers.redis_narration.mock import MockPipeline
             pipeline = MockPipeline()
         else:
@@ -42,5 +44,16 @@ def build_redis_narration_worker(app_config=None, *, pipeline=None, client=None)
         reconnect_grace_s=settings.ai_reconnect_grace_s, cleanup_interval_s=settings.ai_cleanup_interval_s,
         shutdown_timeout_s=settings.ai_shutdown_timeout_s,
         warm_encoder_on_start=settings.ai_warm_encoder_on_start)
-    manager = RedisNarrationManager(pipeline,client,config=integration,stream_config=stream)
+    demo_cache = None
+    if settings.demo_replay or settings.record_demo:
+        demo_cache = DemoCache(
+            Path(__file__).with_name('data') / 'demo_replay.sqlite3',
+            radius_m=settings.demo_cache_radius_m,
+            exit_m=settings.demo_start_exit_m,
+            return_m=settings.demo_start_return_m,
+        )
+    manager = RedisNarrationManager(
+        pipeline, client, config=integration, stream_config=stream, demo_cache=demo_cache,
+        record_demo=settings.record_demo,
+    )
     return RedisStreamWorker(manager,client=client,config=stream)

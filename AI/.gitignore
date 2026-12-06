@@ -4,5 +4,6 @@
 /_reference/pipeline_prototype/experiments/output/
 /narration/diagnostics/output/
 
-/data/
+/data/*
+!/data/demo_replay.sqlite3
 /.env
