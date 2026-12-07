@@ -53,7 +53,7 @@ def test_invalid_postgres_configuration_fails_before_connecting():
     with pytest.raises(ValueError,match='without .asyncpg'):config.validate_runtime()
 
 
-def test_example_contains_provider_credentials_and_disabled_demo_flags():
+def test_example_contains_provider_and_demo_settings():
     root=Path(__file__).resolve().parents[1]
     text=(root/'.env.example').read_text(encoding='utf-8')
     settings = dict(line.split('=', 1) for line in text.splitlines()
@@ -61,8 +61,12 @@ def test_example_contains_provider_credentials_and_disabled_demo_flags():
     assert settings == {
         'AI_API_KEY': '',
         'TAVILY_API_KEY': '',
+        'AI_NARRATION_MODEL': 'gemma-4-26b-a4b-it',
+        'AI_RESEARCH_MODEL': 'gemma-4-26b-a4b-it',
         'DEMO_REPLAY': 'false',
         'RECORD_DEMO': 'false',
+        'DEMO_START_EXIT_M': '150',
+        'DEMO_START_RETURN_M': '50',
     }
 
 
