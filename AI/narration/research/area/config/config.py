@@ -3,8 +3,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class AreaResearchConfig:
-    max_searches: int = 5
-    max_pages: int = 6
+    max_searches: int = 2
+    max_pages: int = 3
     max_total_chars: int = 30000
     excluded_domains: tuple[str, ...] = ('wikipedia.org',)
 

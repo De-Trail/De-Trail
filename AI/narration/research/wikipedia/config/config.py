@@ -6,12 +6,12 @@ import math
 class WikipediaResearchConfig:
     max_areas: int = 5
     max_articles: int = 3
-    max_section_chars: int = 10000
+    max_section_chars: int = 15_000
     max_excerpt_chars: int = 3000
     max_excerpts_per_article: int = 12
     max_requests: int = 12
     languages: tuple[str, ...] = ('pl','en')
-    max_full_extract_chars: int = 12000
+    max_full_extract_chars: int = 15_000
     timeout_s: float = 12
     search_radius_m: float = 30000
     city_search_radius_m: float = 30000

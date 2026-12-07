@@ -48,7 +48,7 @@ WIKI_SKIPPED_HEADINGS = frozenset({
 class IngestionLimits:
     wiki_max_areas: int = 5
     wiki_max_articles: int = 3
-    wiki_max_section_chars: int = 8_000
+    wiki_max_section_chars: int = WikipediaResearchConfig().max_section_chars
     wiki_max_excerpt_chars: int = 1_000
     wiki_max_excerpts_per_article: int = 12
     web_max_query_chars: int = WebResearchConfig().max_query_chars
