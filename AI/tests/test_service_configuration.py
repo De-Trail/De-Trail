@@ -53,12 +53,17 @@ def test_invalid_postgres_configuration_fails_before_connecting():
     with pytest.raises(ValueError,match='without .asyncpg'):config.validate_runtime()
 
 
-def test_example_contains_only_provider_credentials():
+def test_example_contains_provider_credentials_and_disabled_demo_flags():
     root=Path(__file__).resolve().parents[1]
     text=(root/'.env.example').read_text(encoding='utf-8')
-    keys={line.split('=',1)[0] for line in text.splitlines() if '=' in line and not line.startswith('#')}
-    assert keys == {'AI_API_KEY','TAVILY_API_KEY'}
-    assert 'NVIDIA_API_KEY=' not in text
+    settings = dict(line.split('=', 1) for line in text.splitlines()
+                    if '=' in line and not line.startswith('#'))
+    assert settings == {
+        'AI_API_KEY': '',
+        'TAVILY_API_KEY': '',
+        'DEMO_REPLAY': 'false',
+        'RECORD_DEMO': 'false',
+    }
 
 
 def test_heartbeat_written_by_reader_is_used_by_healthcheck(tmp_path):
