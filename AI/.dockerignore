@@ -1,0 +1,11 @@
+_reference/
+**/__pycache__/
+.pytest*/
+**/.pytest_cache/
+
+.env
+.env.*
+!.env.example
+data/
+narration/diagnostics/output/
+.git/

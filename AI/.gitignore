@@ -1,0 +1,9 @@
+/experiments
+/_reference
+/.pytest_ingestion_*/
+/_reference/pipeline_prototype/experiments/output/
+/narration/diagnostics/output/
+
+/data/*
+!/data/demo_replay.sqlite3
+/.env
