@@ -1,0 +1,59 @@
+@startuml
+!include ../c4.iuml
+
+System(mobile, "Aplikacja mobilna", "Android, Kotlin")
+System_Ext(ai, "Moduł generowania treści", "publikuje wyniki w Redis")
+System_Ext(redis, "Redis", "stan sesji, Pub/Sub, strumień zdarzeń, broker Celery")
+System_Ext(pg, "PostgreSQL + PostGIS", "użytkownicy, trasy, punkty POI")
+System_Ext(osrm, "OSRM", "trasy piesze")
+System_Ext(places, "Google Places API", "wyszukiwanie miejsc")
+System_Ext(tts, "Edge TTS", "synteza mowy")
+
+Boundary(backend, "Aplikacja serwerowa") {
+  Boundary(api, "Warstwa API") {
+    Component(r_session, "dashboard_stream", "FastAPI WebSocket", "Sesja zwiedzania i planowania w czasie rzeczywistym")
+    Component(r_route, "route, map", "FastAPI REST", "Statystyki i mapa trasy, proxy do OSRM")
+    Component(r_planer, "web_planer, web_history", "FastAPI REST", "Zapis zaplanowanych tras, historia i podsumowanie")
+    Component(r_user, "narration_settings, onboarding", "FastAPI REST", "Ustawienia narracji i ankieta wstępna")
+    Component(r_search, "search", "FastAPI REST", "Wyszukiwanie miejsc")
+  }
+
+  Boundary(svc, "Usługi") {
+    Component(s_session, "SessionService", "Python", "Stan sesji przechowywany w Redis")
+    Component(s_tts, "TTSFactory", "Python", "Wybór dostawcy syntezy mowy")
+  }
+
+  Boundary(workers, "Zadania w tle") {
+    Component(w_narr, "narrative_worker", "Celery", "Synteza narracji w kolejce narrative")
+    Component(w_clean, "cleanup_worker", "Celery beat", "Usuwanie starych plików audio co godzinę")
+  }
+
+  ComponentDb(models, "Modele danych", "SQLAlchemy, GeoAlchemy2", "Dostęp do bazy w trybie asynchronicznym")
+}
+
+Rel(mobile, r_session, "Sesja zwiedzania", "WebSocket")
+Rel(mobile, r_route, "Statystyki i mapa trasy", "REST")
+Rel(mobile, r_planer, "Zaplanowane trasy", "REST")
+Rel(mobile, r_user, "Ustawienia i ankieta", "REST")
+Rel(mobile, r_search, "Wyszukiwanie miejsc", "REST")
+
+Rel(r_session, s_session, "Stan sesji")
+Rel(r_session, s_tts, "Synteza fragmentów narracji")
+Rel(r_session, redis, "Zdarzenia lokalizacji i wyniki sesji")
+Rel(ai, redis, "Publikacja wyników", "Pub/Sub")
+Rel(s_tts, tts, "Synteza mowy")
+Rel(w_narr, s_tts, "Synteza mowy")
+Rel(s_session, redis, "Stan sesji")
+
+Rel(r_route, osrm, "Trasa piesza", "HTTP")
+Rel(r_search, places, "Zapytanie tekstowe", "HTTPS")
+
+Rel(r_session, models, "Zapis trasy i punktów")
+Rel(r_planer, models, "Zapis i odczyt tras")
+Rel(r_route, models, "Odczyt trasy")
+Rel(r_user, models, "Preferencje i ustawienia")
+Rel(models, pg, "Zapytania SQL, PostGIS")
+Rel(w_clean, redis, "Harmonogram", "Celery beat")
+
+LEGENDA_KOMPONENTY()
+@enduml

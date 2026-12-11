@@ -1,0 +1,59 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #444444
+skinparam SequenceLifeLineBorderColor #888888
+skinparam ArrowColor #444444
+skinparam NoteBackgroundColor #F4F4F4
+skinparam NoteBorderColor #888888
+skinparam SequenceGroupBorderColor #888888
+skinparam ActorBackgroundColor #FFFFFF
+skinparam ActorBorderColor #444444
+hide footbox
+
+actor "Użytkownik" as user
+participant "Aplikacja mobilna" as app
+participant "Sesja WebSocket" as ws
+database "Redis" as redis
+participant "Moduł generowania treści" as ai
+participant "Synteza mowy" as tts
+database "PostgreSQL" as db
+
+user -> app : rozpoczęcie zwiedzania
+app -> ws : połączenie WebSocket
+ws --> app : sesja utworzona
+app -> ws : start_tour
+ws -> db : utworzenie trasy
+ws --> app : tour_start
+
+loop dla każdej lokalizacji
+  app -> ws : lokalizacja
+  ws -> db : dopisanie punktu do przebiegu trasy
+  ws -> redis : zdarzenie lokalizacji (strumień)
+  redis -> ai : odczyt zdarzenia
+  ai -> redis : wyniki (kanał sesji)
+  redis -> ws : punkty POI i tekst narracji
+  ws --> app : pois
+  ws -> db : zapis punktów POI
+  ws -> tts : synteza fragmentów (równolegle, do 20)
+  tts --> ws : nagranie i czasy słów
+  ws --> app : transkrypcja, ramki audio, narration_done
+end
+
+alt zakończenie przez użytkownika
+  app -> ws : end_tour
+  ws -> db : zakończenie trasy i obliczenie długości
+else utrata połączenia
+  app -x ws : rozłączenie
+  ws -> redis : znacznik okresu łaski (60 s)
+  note over ws
+    wznowienie przed upływem czasu
+    przywraca trasę (tour_reconnect)
+  end note
+  note over ws
+    brak wznowienia: zakończenie trasy
+    i usunięcie stanu sesji
+  end note
+end
+@enduml
