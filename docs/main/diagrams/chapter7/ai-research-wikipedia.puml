@@ -1,0 +1,20 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ArrowColor #42546A
+skinparam activityBackgroundColor #EEF4FA
+skinparam activityBorderColor #506B87
+
+start
+:Znajdź artykuły dla obszarów;
+:Zapisz wstęp i uzupełnij go\no dostępne sekcje;
+:Powiadom menedżera narracji,\nże materiał źródłowy jest gotowy;
+fork
+  :Wyodrębnij fakty za pomocą modelu;
+  :Zapisz fakty i źródła;
+fork again
+  :Pobierz lub wykorzystaj zapisany obraz;
+  :Opublikuj obraz i zapisz jego pochodzenie;
+end fork
+stop
+@enduml

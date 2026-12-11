@@ -1,0 +1,17 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ArrowColor #42546A
+skinparam activityBackgroundColor #EEF4FA
+skinparam activityBorderColor #506B87
+
+start
+:Pobierz obiekty z katalogu;
+:Zbuduj krótką listę według\nkategorii i odległości;
+:Model wybiera obiekty z listy;
+:Zapisz tożsamość wybranych obiektów;
+:Wyszukaj źródła o wybranych POI;
+:Zweryfikuj przypisanie faktów i źródeł;
+:Zapisz fakty w bazie wiedzy;
+stop
+@enduml

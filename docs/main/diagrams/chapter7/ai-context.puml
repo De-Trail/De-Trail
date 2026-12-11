@@ -1,0 +1,35 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam ArrowColor #42546A
+skinparam RectangleBackgroundColor #EEF4FA
+skinparam RectangleBorderColor #506B87
+skinparam DatabaseBackgroundColor #E8F3E9
+skinparam DatabaseBorderColor #527956
+
+rectangle "Żądanie asynchroniczne\nPozycja, sesja, rodzaj operacji" as request
+rectangle "Ustalenie adresu i obszaru" as geo
+rectangle "Wyszukanie i ranking POI" as planner
+rectangle "Wybór materiału i redakcja tekstu" as story
+rectangle "Zbieranie materiałów" as collect
+rectangle "Lista miejsc" as places
+rectangle "Tekst, obraz i dane punktu" as response
+database "Baza wiedzy" as db
+database "Magazyn obrazów" as images
+
+request -down-> geo
+geo -down-> planner : planer
+geo -down-> story : zwiedzanie
+geo -[dashed]down-> collect : odświeżenie
+planner -down-> places
+story -down-> response
+story <-right- db : odczyt
+collect -down-> db : zapis
+collect -down-> images : zapis obrazu
+legend bottom
+|= Linia |= Znaczenie |
+| Ciągła | Kolejność etapów |
+| Przerywana | Zadanie w tle |
+endlegend
+@enduml

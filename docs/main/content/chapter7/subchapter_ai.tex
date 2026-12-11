@@ -1,1 +1,99 @@
 \section{Serwis AI}
+
+Serwis AI przygotowuje spersonalizowaną narrację podczas zwiedzania i wyszukuje interesujące miejsca na potrzeby planera tras. Informacje zebrane dla jednej sesji uzupełniają bazę wiedzy, z której serwis może korzystać także podczas kolejnych sesji.
+
+\subsection*{Słownik pojęć serwisu AI}
+\begin{description}
+  \item[Punkt POI] Punkt zainteresowania (ang. \textit{point of interest}), np. zabytek lub muzeum. Ma identyfikator w katalogu miejsc, nazwę, kategorię i współrzędne.
+  \item[Obszar] Jednostka używana do grupowania wiedzy o okolicy, np. osiedle, dzielnica lub miasto.
+  \item[Fakt atomowy] Pojedyncza, samodzielna informacja o obszarze lub punkcie POI, np. rok otwarcia muzeum. W bazie może mieć kontekst, tagi i powiązania ze źródłami.
+  \item[Obserwacja] Zapis informacji wyodrębnionej z materiału źródłowego wraz z odwołaniem do tego materiału. Na przykład dwie różnie sformułowane wzmianki o tym samym roku otwarcia muzeum mogą być zapisane jako dwie obserwacje powiązane z jednym faktem atomowym.
+  \item[Wersja źródła] Zapis konkretnej treści pozyskanej pod danym adresem, np. tekstu strony lub fragmentu wyniku wyszukiwania. Pozwala ustalić, na jakiej treści oparto obserwację.
+  \item[Fragment źródłowy] Krótki wycinek artykułu zapisany tymczasowo jako materiał do szybkiego przygotowania narracji, gdy brakuje jeszcze opracowanych faktów o danym obszarze.
+  \item[Fragment narracji] Gotowy tekst przeznaczony do przekazania podczas sesji zwiedzania. Może opowiadać o konkretnym obiekcie albo o jego okolicy.
+\end{description}
+
+\subsection{Zakres serwisu}
+Aplikacja serwerowa asynchronicznie przekazuje do serwisu AI współrzędne, identyfikator sesji i rodzaj operacji. Serwis odczytuje preferencje i ustawienia narracji przypisane do sesji, a następnie obsługuje odpowiedni tryb:
+\begin{itemize}
+  \item \textbf{Planowanie trasy.} Serwis korzysta z ogólnodostępnych danych mapowych, aby znaleźć pobliskie punkty POI. Porządkuje je według odległości i atrakcyjności kategorii, dbając o różnorodność wyników.
+  \item \textbf{Zwiedzanie.} Serwis ustala na podstawie współrzędnych obszar i, gdy dane na to pozwalają, adres użytkownika. Następnie dobiera materiał zgodnie z pozycją oraz zainteresowaniami i przygotowuje tekst narracji. Zwraca tekst oraz odnośnik do obrazu związanego z obszarem narracji lub do obrazu zastępczego. Dla narracji o okolicy metadane zawierają bieżące współrzędne z żądania i nazwę obszaru ustaloną na ich podstawie. Dla narracji o konkretnym obiekcie wskazują ten obiekt.
+\end{itemize}
+
+Podczas zwiedzania serwis uzupełnia bazę wiedzy o fakty z otagowanymi tematami, kontekstem i odsyłaczami do źródeł. Zbiera informacje o okolicy i wybranych obiektach z kilku klas źródeł internetowych oraz pozyskuje obrazy ilustrujące opisywane obszary. Pamięć podręczna pozwala ponownie wykorzystywać wyniki ustalania adresu, odczyty katalogu miejsc oraz wcześniej obliczone reprezentacje tekstu. Gotowe fragmenty narracji są buforowane w obrębie sesji.
+
+Rysunek \ref{fig:chapter7/ai-context} pokazuje kolejność obsługi żądania i zadania uruchamiane w tle. Dwie usługi towarzyszące przechowują odpowiednio wiedzę i obrazy.
+
+\pumlfigure{chapter7/ai-context}{Przepływ danych i zadania wykonywane w tle w serwisie AI}
+
+\subsection{Decyzje architektoniczne i stos technologiczny}
+
+\paragraph{Asynchroniczny odbiór i przygotowanie fragmentów}
+Serwis napisano w języku Python. Adapter wykorzystuje Redis Streams do odbioru zadań i Redis Pub/Sub do publikowania wyników. Odczyt strumienia jest oddzielony od wykonania zadania, a liczba równocześnie obsługiwanych żądań jest ograniczona. Stan poszczególnych sesji jest rozdzielony. Dla jednej sesji adapter scala równoczesne żądania narracji, a w trybie planera może pominąć wynik starszego żądania, jeżeli otrzymał już nowsze współrzędne.
+
+\paragraph{Rozdzielenie pozyskiwania wiedzy i narracji}
+Po ustaleniu kontekstu pozycji serwis może jednocześnie dobierać materiały z bazy i uzupełniać ją w tle. Pozyskiwanie wiedzy jest odświeżane przy zmianie obszaru administracyjnego lub po przesunięciu się poza próg wynikający z promienia wyszukiwania. Trzy zadania pozyskiwania danych działają współbieżnie. Blokujące operacje sieciowe i zapisy realizują wątki robocze, dzięki czemu nie zatrzymują pętli zdarzeń serwisu. Pojedynczy przebieg ma limity zapytań, stron i wywołań modelu. Po zapisaniu nowego materiału zadanie powiadamia menedżera narracji, który może ponowić próbę przygotowania fragmentu bez czekania na następną aktualizację pozycji.
+
+\paragraph{Źródła, modele i reprezentacja tekstu}
+Nominatim służy do geokodowania odwrotnego, a Overture Maps dostarcza obiekty z identyfikatorami, położeniem i kategoriami. Artykuły i obrazy pochodzą z usług Wikimedia. Pozostałe źródła serwis znajduje za pomocą wyszukiwarki internetowej Tavily lub przez bibliotekę DDGS, która w domyślnej konfiguracji korzysta z wyszukiwarki DuckDuckGo. Model językowy dostępny przez API CLARIN opracowuje materiał źródłowy i redaguje narrację. Lokalny model kodujący z biblioteki \textit{Sentence Transformers} wykonuje inne zadanie: zamienia tekst na wektor opisujący jego znaczenie. Wektory służą do porównywania obserwacji o tym samym obiekcie lub obszarze oraz do dopasowywania faktów do opisu zainteresowań użytkownika. Jeśli użytkownik wskazał zainteresowania w postaci etykiet, mogą one posłużyć jako tekst wejściowy dla modelu kodującego. Tagi faktów pozostają metadanymi tematycznymi. Ranking opiera się na podobieństwie znaczeń.
+
+\paragraph{Trwały zapis i pamięć podręczna}
+PostgreSQL przechowuje wiedzę i metadane obrazów. PostGIS wspiera zapytania o obiekty w promieniu danej pozycji, a pgvector przechowuje i porównuje wektory. Pliki obrazów są zapisywane w MinIO, a w bazie wiedzy pozostają ich adresy i informacje o pochodzeniu. Powtórne użycie tego samego obrazu nie wymaga ponownego przesyłania pliku do magazynu.
+
+Pamięć podręczna geokodowania indeksuje wyniki według zaokrąglonych współrzędnych i języka. Planer zapisuje kandydatów z większego obszaru niż promień zwracanych wyników. Trafienie wymaga, aby zapamiętany obszar w całości obejmował zasięg nowego zapytania i aby wpis był nadal aktualny. Odległości i kolejność miejsc są liczone ponownie dla współrzędnych bieżącego żądania. Serwis wykorzystuje zapisane wektory faktów oraz ograniczoną pamięć podręczną wektorów tekstów obliczanych podczas doboru narracji.
+
+\paragraph{Tryb demonstracyjny}
+W opcjonalnym trybie demonstracyjnym adapter może odtworzyć wcześniej zapisane odpowiedzi dla obsługiwanego obszaru. Tryb nagrywania zapisuje odpowiedzi przygotowane przez działający proces generowania.
+
+\subsection{Architektura logiczna i projekt danych}
+Adapter Redis odpowiada za odbiór zdarzeń, odczyt ustawień sesji i publikację odpowiedzi. Klasa \path{NarrationManager} koordynuje operacje domenowe i utrzymuje odrębny stan każdej sesji, w tym pozycję, ustawienia, kolejkę gotowych fragmentów i historię dostarczonych narracji. Komponenty domenowe odpowiadają za poszczególne etapy:
+\begin{itemize}
+  \item \path{geocoding} ustala adres i hierarchię administracyjną pozycji, a \path{discovery} wyszukuje pobliskie miejsca dla planera,
+  \item \path{research} uruchamia trzy niezależne zadania: badanie artykułów Wikipedii, wyszukiwanie materiałów o dzielnicy lub mieście oraz badanie konkretnych obiektów POI,
+  \item \path{storage} zapisuje źródła, obserwacje i fakty oraz udostępnia materiał do wyszukiwania,
+  \item \path{retrieval} wybiera materiał dla danej pozycji i preferencji, \path{generation} tworzy tekst, a \path{queueing} zarządza gotowymi fragmentami sesji.
+\end{itemize}
+Zadania badawcze mają własne reguły doboru źródeł i budżety, a dzielą mechanizm wykonania, walidacji wyników oraz zapisu. Zadania internetowe udostępniają modelowi narzędzia wyszukiwania i odczytu stron. Zadanie Wikipedii przekazuje modelowi wcześniej przygotowane artykuły. Kolejność pracy komponentów oraz współbieżne ścieżki przygotowania narracji przedstawia rysunek \ref{fig:chapter7/ai-components}.
+
+\pumlfigure{chapter7/ai-components}{Przebieg żądania przez komponenty serwisu AI}
+
+Baza odwzorowuje hierarchię obszarów administracyjnych i przypisuje obiekty POI do obszarów. Fakt dotyczy jednego obiektu albo obszaru. Ma temat, tagi oraz kontekst potrzebny do narracji i może być powiązany z kilkoma źródłami. Obserwacja przechowuje pierwotną treść pozyskaną w konkretnym zadaniu. Kilka obserwacji może wskazywać ten sam fakt, a odwołania do wersji źródeł pozwalają odtworzyć pochodzenie informacji.
+
+\subsection{Projekt najważniejszych procesów}
+
+\subsubsection{Równoległe pozyskiwanie materiału}
+Podczas zwiedzania aktualizacja pozycji może uruchomić pozyskiwanie wiedzy w tle. Koordynator uruchamia równolegle trzy zadania robocze (ang. \textit{workers}): jedno dla Wikipedii, drugie dla dzielnicy i miasta oraz trzecie dla konkretnych punktów POI. Każde zadanie zapisuje własne wyniki. Menedżer narracji może skorzystać z materiału, gdy tylko zostanie udostępniony (rysunek \ref{fig:chapter7/ai-research-flow}).
+
+\pumlfigure[0.92\linewidth]{chapter7/ai-research-flow}{Uruchomienie i przebieg równoległych zadań pozyskiwania wiedzy}
+
+\paragraph{Wikipedia}
+Zadanie szuka artykułów od najbardziej szczegółowego dostępnego obszaru, np. osiedla, po szersze jednostki administracyjne. Przy wyszukiwaniu lokalnym wykorzystuje nazwę i położenie. Najpierw zapisuje krótkie fragmenty z wprowadzenia artykułu, a po pobraniu dalszych sekcji może zastąpić je pełniejszym materiałem. Po przygotowaniu źródeł powiadamia menedżera narracji. Tymczasowe fragmenty źródłowe pozwalają przygotować narrację o obszarze, zanim powstaną opracowane fakty, co skraca czas oczekiwania. Z treści tych samych artykułów model wyodrębnia następnie fakty atomowe. Po ich zapisaniu dla danego obszaru serwis dobiera materiał z faktów. Równoległe zadanie publikuje dostępne obrazy z informacją o autorze i licencji (rysunek \ref{fig:chapter7/ai-research-wikipedia}).
+
+\pumlfigure{chapter7/ai-research-wikipedia}{Przygotowanie fragmentów i obrazów z Wikipedii}
+
+\paragraph{Dzielnica i miasto}
+Zadanie wyszukuje źródła o najbliższym nazwanym obszarze i mieście. Wyniki porządkuje według zgodności wzmianki o dzielnicy i mieście oraz oceny dostawcy wyszukiwania. Wikipedia jest pomijana w tej ścieżce, ponieważ ma osobny proces pozyskiwania danych. Model może ponawiać wyszukiwanie i odczytywać strony w ramach przyznanego budżetu. Zapis przyjmuje fakty przypisane do wskazanych obszarów i powiązane z materiałem udostępnionym modelowi (rysunek \ref{fig:chapter7/ai-research-area}).
+
+\pumlfigure[0.53\linewidth]{chapter7/ai-research-area}{Wyszukiwanie i opracowywanie źródeł o dzielnicy oraz mieście}
+
+\paragraph{Punkty POI}
+Zadanie pobiera obiekty w określonym promieniu i buduje krótką listę według kategorii turystycznej, odległości i różnorodności. Model wybiera z niej ograniczoną liczbę identyfikatorów, a dopiero potem wyszukuje źródła o tych obiektach. Nazwy i współrzędne są pobierane z katalogu, z kolei informacje do narracji pochodzą ze źródeł internetowych. Walidacja odrzuca m.in. fakty o obiektach spoza zatwierdzonej listy, niedozwolone tagi i odwołania do nieznanych źródeł (rysunek \ref{fig:chapter7/ai-research-poi}).
+
+\pumlfigure[0.50\linewidth]{chapter7/ai-research-poi}{Wybór obiektów i zbieranie wiedzy o punktach POI}
+
+\subsubsection{Zapis i deduplikacja wiedzy}
+Przed zapisem serwis sprawdza poprawność powiązań faktu z obiektem lub obszarem, tagów oraz odwołań do materiałów pokazanych modelowi. Źródła są identyfikowane przez znormalizowane adresy URL, a treści źródeł są wersjonowane. Ponowny zapis tej samej obserwacji wykorzystuje jej istniejące powiązanie z faktem.
+
+Dla nowej obserwacji model kodujący oblicza wektor treści przed założeniem blokady transakcyjnej. Pod blokadą przypisaną do obiektu albo obszaru serwis sprawdza ponownie, czy obserwacja już istnieje, i wyszukuje najbardziej podobny aktywny fakt o tym samym przedmiocie. Jeżeli podobieństwo kosinusowe osiąga skonfigurowany próg, obserwacja zostaje dołączona do istniejącego faktu. W pozostałych przypadkach powstaje nowy fakt. Transakcja zachowuje treść obserwacji, wersje źródeł, tagi i kontekst, dzięki czemu równoległe zadania mogą wzbogacać wspólny wpis. Próg podobieństwa steruje łączeniem zapisów. Ocena wiarygodności nadal zależy od źródeł.
+
+Rysunek \ref{fig:chapter7/ai-knowledge-erd} przedstawia tabele i najważniejsze pola wykorzystywane przy zapisie wiedzy. Wpis w \path{facts} należy do dokładnie jednego obszaru lub punktu POI, a pole \path{kind} rozróżnia fakt atomowy i fragment źródłowy. Fragmenty źródłowe są zapisywane w bazie jako materiał tymczasowy, aby można było szybko przygotować narrację jeszcze przed zapisaniem faktów dla danego obszaru. Tabele \path{fact_sources} i \path{observation_sources} łączą odpowiednio fakty i obserwacje z konkretnymi wersjami źródeł.
+
+\pumlfigure{chapter7/ai-knowledge-erd}{Diagram ERD bazy wiedzy serwisu AI}
+
+\subsubsection{Dobór materiału i generowanie narracji}
+Serwis przygotowuje fragmenty o najbliższym punkcie POI i o okolicy w osobnych zadaniach. Dla okolicy w pierwszej kolejności rozważa bardziej szczegółowy obszar, np. dzielnicę, a w obrębie jednego obszaru lub obiektu szereguje dostępne fakty według dopasowania semantycznego do preferencji. Gdy baza nie ma jeszcze opracowanych faktów o danym obszarze, do dyspozycji są zapisane fragmenty źródłowe. Na początku sesji serwis może dostarczyć powitanie podczas przygotowywania kolejnych treści.
+
+Gotowy fragment o POI ma pierwszeństwo przed gotowym fragmentem o okolicy. Publikacja następuje po zarezerwowaniu fragmentu, a nieudana wysyłka pozostawia go dostępnego do ponowienia. Przebieg pojedynczego żądania i przykład testu ponownej publikacji opisano w sekcji \ref{sec:ai-impl}.
+
+\subsubsection{Wyszukiwanie obiektów dla planera}
+Tryb planowania korzysta z tego samego mechanizmu filtrowania kategorii i dbania o różnorodność co badanie POI, z własnymi limitami odległości i liczby wyników. Współrzędne wskazane na mapie służą jako punkt odniesienia rankingu. Serwis wczytuje aktualne metadane wybranych miejsc z magazynu i zwraca listę wyników bez uruchamiania generowania tekstu.

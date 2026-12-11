@@ -1,0 +1,39 @@
+@startdot
+digraph ai {
+  graph [rankdir=TB, bgcolor="transparent", nodesep=0.25, ranksep=0.44, pad=0.14];
+  node [shape=box, style="rounded,filled", fillcolor="#EEF4FA", color="#506B87",
+        fontname="DejaVu Sans", fontsize=12, margin="0.13,0.10"];
+  edge [color="#42546A", fontname="DejaVu Sans", fontsize=10, arrowsize=0.65];
+
+  adapter [label="Adapter Redis\nOdbierz żądanie i odczytaj ustawienia"];
+  session [label="Zarządzanie sesją\nWybierz tryb i ustal kontekst pozycji"];
+  geocoding [label="Geokodowanie odwrotne\nUstal adres i obszar"];
+  planner [label="Planer\nWyszukiwanie i ranking"];
+  poi [label="Narracja o POI\nFakt, następnie tekst"];
+  area [label="Narracja o okolicy\nMateriał, następnie tekst"];
+  research [label="Pozyskiwanie wiedzy\nZadania w tle", fillcolor="#F5F6F8"];
+  result [label="Przygotuj listę miejsc"];
+  queue [label="Kolejka narracji\nZarezerwuj gotowy fragment"];
+  storage [label="Baza wiedzy", shape=cylinder, style=filled, fillcolor="#E8F3E9", color="#527956"];
+  publish [label="Adapter Redis\nOpublikuj wynik"];
+
+  adapter -> session -> geocoding;
+  geocoding -> planner [label="planer"];
+  geocoding -> poi [label="zwiedzanie"];
+  geocoding -> area [label="zwiedzanie"];
+  geocoding -> research [label="odświeżanie", style=dashed];
+  planner -> result;
+  poi -> queue;
+  area -> queue;
+  research -> storage [label="zapis", style=dashed];
+  storage:nw -> poi:se [constraint=false, label="odczyt", color="#527956", fontcolor="#37533B"];
+  storage:n -> area:se [constraint=false, label="odczyt", color="#527956", fontcolor="#37533B"];
+  result -> publish;
+  queue -> publish;
+
+  { rank=same; planner; poi; area; research; }
+  planner -> poi -> area -> research [style=invis];
+  { rank=same; result; queue; storage; }
+  result -> queue -> storage [style=invis];
+}
+@enddot

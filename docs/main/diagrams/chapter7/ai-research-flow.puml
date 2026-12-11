@@ -1,0 +1,29 @@
+@startdot
+digraph research {
+  graph [rankdir=TB, bgcolor="transparent", nodesep=0.24, ranksep=0.43, pad=0.14];
+  node [shape=box, style="rounded,filled", fillcolor="#EEF4FA", color="#506B87",
+        fontname="DejaVu Sans", fontsize=12, margin="0.13,0.10"];
+  edge [color="#42546A", fontname="DejaVu Sans", fontsize=10, arrowsize=0.65];
+
+  location [label="Aktualizacja pozycji podczas zwiedzania"];
+  trigger [label="Zmiana obszaru lub przekroczenie progu przemieszczenia"];
+  manager [label="ResearchManager\nUruchomienie trzech workerów równolegle"];
+  wiki [label="Wikipedia\nPrzygotowanie fragmentów,\nfaktów i obrazów"];
+  area [label="Dzielnica i miasto\nWyszukiwanie i opracowanie\nźródeł o obszarze"];
+  poi [label="Punkty POI\nWybór obiektów i opracowanie\nźródeł o tych miejscach"];
+  store [label="Baza wiedzy\nZapis materiału przez każdy worker", shape=cylinder, style=filled,
+         fillcolor="#E8F3E9", color="#527956"];
+  ready [label="Powiadomienie menedżera narracji\no dostępnym materiale"];
+
+  location -> trigger -> manager;
+  manager -> wiki;
+  manager -> area;
+  manager -> poi;
+  { rank=same; wiki; area; poi; }
+  wiki -> area -> poi [style=invis];
+  wiki -> store;
+  area -> store;
+  poi -> store;
+  store -> ready [label="po zapisie materiału", style=dashed];
+}
+@enddot

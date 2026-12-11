@@ -1,0 +1,26 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ParticipantBackgroundColor #EEF4FA
+skinparam ParticipantBorderColor #506B87
+skinparam ParticipantFontSize 16
+skinparam ArrowFontSize 14
+skinparam ArrowColor #42546A
+skinparam SequenceLifeLineBorderColor #8695A4
+skinparam SequenceGroupBorderColor #506B87
+skinparam SequenceGroupFontSize 13
+skinparam SequenceMessageAlign center
+hide footbox
+
+participant "Serwis AI" as Worker
+participant "Model LLM\nw chmurze CLARIN" as LLM
+
+Worker -> LLM : Kontekst i definicje narzędzi
+loop Wywołania w ramach limitu
+  LLM --> Worker : Nazwa narzędzia i argumenty
+  Worker -> Worker : Sprawdza i wykonuje wywołanie
+  Worker -> LLM : Historia z wynikiem wywołania
+end
+LLM --> Worker : Końcowy JSON z faktami
+Worker -> Worker : Sprawdza fakty i źródła
+@enduml

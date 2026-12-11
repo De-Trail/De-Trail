@@ -1,1 +1,223 @@
-\section{Serwis AI}
+\section{Serwis AI}\label{sec:ai-impl}
+
+Kod serwisu rozdziela obsługę komunikatów Redis od logiki sesji, dostępu do katalogu i bazy wiedzy oraz pracy z modelami. Poniżej opisano wykonanie żądania od przyjęcia współrzędnych do zwrócenia listy miejsc lub narracji. Osobno przedstawiono zapis faktów, ponieważ wiele zadań może równocześnie uzupełniać wiedzę o tym samym obszarze.
+
+\subsection{Odbiór żądań i obsługa sesji}
+
+\paragraph{Odczyt strumienia}
+\path{RedisStreamWorker} pobiera porcje zdarzeń ze strumienia \path{location:events} za pomocą \path{XREAD}. Kursor zawiera ostatni przekazany identyfikator wpisu. Przy starcie od pozycji \texttt{\$} worker najpierw ustala konkretny identyfikator końca strumienia za pomocą \path{XREVRANGE}. Kolejne odczyty, także po pustej porcji, wznawia już od konkretnego kursora. Zapobiega to pominięciu zdarzenia, które pojawiło się między kolejnymi odczytami. Kursor jest przechowywany w pamięci procesu, a obsługa strumienia nie korzysta z grupy konsumentów ani potwierdzeń \path{XACK}.
+
+\paragraph{Walidacja i współbieżność}
+\path{InputMapper} sprawdza identyfikator sesji oraz zakresy \path{lat} i \path{lng}. Pole \path{is_narration} wybiera tryb. Adapter odczytuje równolegle klucze \path{preferences:{session_id}} i \path{narration:{session_id}}, z których pobiera zainteresowania i język. Lista zainteresowań służy do zbudowania opisu tekstowego przekazywanego do rankingu i generatora.
+
+\path{RedisNarrationManager} tworzy zadania indeksowane parą identyfikatora sesji i trybu. Kolejne żądanie narracji o tym samym kluczu jest scalane z aktywnym zadaniem. W przypadku planera menedżer zachowuje najnowsze oczekujące żądanie i sprawdza jego numer wersji przed publikacją. Jeżeli w międzyczasie przyszedł nowszy wybór punktu na mapie, starsza odpowiedź jest pomijana. Semafor ogranicza liczbę równocześnie wykonywanych zadań, blokada sesji serializuje operacje zmieniające jej stan, a limit czasu żądania obejmuje także oczekiwanie na semafor.
+
+\paragraph{Dane wyjściowe}
+Wyniki są publikowane jako JSON na kanale \path{tour:{session_id}}. Dwa komunikaty składające się na jedną narrację mają wspólny identyfikator \path{narration_id}. Gdy narracja dotyczy okolicy, punkt w odpowiedzi ma współrzędne bieżącego żądania i nazwę najbardziej szczegółowego rozpoznanego obszaru. Ulica i numer ustalone przez geokodowanie pozostają w kontekście lokalizacji. Pole \path{photos} zawiera odnośnik do obrazu związanego z miejscem lub obszarem, a przy jego braku wskazuje obraz zastępczy.
+
+\begin{table}[H]
+  \centering
+  \caption{Komunikaty publikowane przez serwis AI}\label{tab:ai-redis-responses}
+  \begin{tabular}{@{}lp{0.70\linewidth}@{}}
+    \toprule
+    \textbf{Typ} & \textbf{Zawartość} \\
+    \midrule
+    \path{pois} & Identyfikator i lista punktów z nazwą, współrzędnymi, opisem i adresem obrazu. W trybie planera jest to jedyny komunikat wyniku. \\
+    \path{narration} & Identyfikator narracji i tekst wygenerowanego fragmentu. \\
+    \path{error} & Opis błędu, np. po upływie limitu oczekiwania na gotowy fragment. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Wyszukiwanie miejsc dla planera}
+\path{DiscoveryManager} najpierw sprawdza pamięć podręczną obszarów. Pomyślny odczyt katalogu dostarcza kandydatów w promieniu domyślnie 5 km, z których na potrzeby jednego żądania wybierane są miejsca w promieniu 1{,}2 km. Każdy wpis ma swój środek, zasięg i czas pobrania. Po odrzuceniu wpisów starszych niż skonfigurowany czas ważności (domyślnie 30 minut) serwis szuka wpisu, który w całości pokrywa nowe zapytanie. Warunek z listingu \ref{lst:ai-discovery-coverage} sprawdza, czy odległość między środkami powiększona o promień zapytania mieści się w promieniu pobranego obszaru.
+
+\begin{lstlisting}[language=Python, caption={Warunek ponownego użycia wpisu pamięci podręcznej planera}, label={lst:ai-discovery-coverage}]
+distance = _distance_m(
+    position.lat, position.lon, entry.center.lat, entry.center.lon
+)
+if distance + self.config.radius_m <= entry.radius_m:
+    self._cache.move_to_end(key)
+    return entry
+\end{lstlisting}
+
+Odległości kandydatów są liczone ponownie względem punktu wskazanego przez użytkownika. Filtr odrzuca m.in. obiekty spoza promienia i kategorie spoza rodzin turystycznych. Ranking sortuje kandydatów według priorytetu kategorii, następnie odległości, nazwy i identyfikatora. Limity liczby obiektów z jednej rodziny kategorii pozwalają pokazać różne typy miejsc. Serwis uzupełnia wynik aktualnymi metadanymi z magazynu i zwraca maksymalnie pięć miejsc w konfiguracji domyślnej. Nieudany lub niepełny odczyt katalogu nie zastępuje poprawnego wpisu pamięci podręcznej.
+
+\subsection{Wykonanie zadań pozyskiwania wiedzy}
+
+\paragraph{Odświeżanie obszaru}
+\path{NarrationManager.update_position} zwiększa numer rewizji przed geokodowaniem. Po uzyskaniu odpowiedzi sprawdza, czy numer wciąż jest aktualny. Chroni to stan przed nadpisaniem nowszej pozycji wynikiem wolniejszego odczytu. Menedżer porównuje krotkę zawierającą kraj, region, miasto, dzielnicę i osiedle z poprzednim kluczem obszaru. Nowe pozyskiwanie wiedzy zleca po zmianie klucza albo po przemieszczeniu się o co najmniej połowę promienia wyszukiwania POI względem pozycji startowej ostatniego przebiegu. Jeśli trwa już zadanie badawcze tej sesji, najnowszy kontekst czeka na obsługę w \path{research_pending}.
+
+\paragraph{Trzy zadania i wcześniejszy dostęp do materiału}
+\path{ResearchManager.collect} uruchamia zadania równolegle za pomocą \path{asyncio.gather} z parametrem \path{return_exceptions=True}. Wrapper wykonuje blokujące operacje poza pętlą zdarzeń za pomocą \path{asyncio.to_thread}. Zapis fragmentów Wikipedii odbywa się w fazie przygotowania źródeł. Po zakończeniu tej fazy wywołanie \path{on_source_ready} zwiększa rewizję materiału sesji i daje menedżerowi możliwość ponowienia doboru narracji. Podział na zadania pokazano na rysunku \ref{fig:chapter7/ai-research-flow}. Wyodrębnianie faktów atomowych i publikacja obrazów zaczynają się następnie równolegle w \path{asyncio.TaskGroup}. Dzięki temu odbiorca może dostać narrację wygenerowaną na podstawie fragmentu źródłowego jeszcze podczas przetwarzania pełnych materiałów.
+
+Listing \ref{lst:ai-wiki-early-source} pokazuje kolejność operacji w zadaniu Wikipedii. Powiadomienie następuje po zapisaniu materiału źródłowego i przed uruchomieniem dwóch dalszych operacji.
+
+\begin{lstlisting}[language=Python, caption={Powiadomienie o zapisanych fragmentach przed ekstrakcją faktów}, label={lst:ai-wiki-early-source}]
+prepared = await _thread_call(
+    worker.prepare_sources, provider_location(request.location)
+)
+if on_source_ready:
+    await on_source_ready(ResearchResult(
+        'wikimedia', reports=(asdict(prepared.report),), stored=True
+    ))
+async with asyncio.TaskGroup() as tasks:
+    extraction = tasks.create_task(
+        _thread_call(worker.extract_facts, prepared)
+    )
+    tasks.create_task(_thread_call(worker.publish_images, prepared))
+report = extraction.result()
+\end{lstlisting}
+
+\paragraph{Pętla modelu i zapis wyników}
+W przypadku zadań badających obszar i POI funkcja \path{run_model_loop} może kilka razy przekazać modelowi wyniki narzędzi \path{web_search} i \path{read_page}. Ogranicza liczbę rund oraz wywołań narzędzi. W ścieżce POI model najpierw pobiera listę z katalogu i zatwierdza identyfikatory przez \path{select_pois}, a dopiero później wyszukuje źródła dla wybranych obiektów. Identyfikatory dopuszczonych obiektów oraz dostępnych źródeł są sprawdzane ponownie przed zapisem. Materiał z wyniku wyszukiwania może zostać zapisany jako krótki wycinek, jeżeli właśnie ten tekst był podstawą informacji przekazanej przez model. Wynik zadania Wikipedii jest opracowywany na podstawie wcześniej pobranych artykułów.
+
+Serwis dołącza do żądania wysyłanego do chmurowego API CLARIN definicje narzędzi i schematy ich argumentów w polu \path{tools}. Model odpowiada żądaniem wywołania funkcji w \path{tool_calls}. Serwis sprawdza argumenty i wykonuje funkcję po swojej stronie, a jej wynik dopisuje do historii jako wiadomość o roli \path{tool} z tym samym identyfikatorem wywołania. Model dostaje uzupełnioną historię w kolejnej rundzie. Gdy zwróci końcowy JSON zamiast następnego wywołania, serwis sprawdza jego strukturę, identyfikatory źródeł i przypisania faktów. Rysunek \ref{fig:chapter8/ai-cloud-tool-loop} przedstawia tę wymianę dla wyszukiwania źródeł.
+
+\pumlfigure[0.74\linewidth]{chapter8/ai-cloud-tool-loop}{Wymiana wywołań narzędzi między serwisem AI a modelem w CLARIN}
+
+Listing \ref{lst:ai-tool-definitions} pokazuje schematy dwóch narzędzi używanych do wyszukiwania źródeł o obszarze. Model przekazuje zapytanie jako \path{query}, a przy odczycie wskazuje identyfikator wyniku \path{hit_id}.
+
+\begin{lstlisting}[language=Python, caption={Definicje narzędzi wyszukiwania i odczytu źródła}, label={lst:ai-tool-definitions}]
+search = function_tool(
+    "web_search", "Search the web.",
+    {"query": {"type": "string"}}, ["query"],
+)
+read_page = function_tool(
+    "read_page", "Read a search result.",
+    {"hit_id": {"type": "string"}}, ["hit_id"],
+)
+tools = [search, read_page]
+\end{lstlisting}
+
+\noindent\begin{minipage}{\linewidth}
+Listing \ref{lst:ai-tool-call-loop} pokazuje obsługę jednej rundy. Serwis sprawdza budżet i argumenty przed wykonaniem funkcji. Wynik lub komunikat błędu dopisuje do historii z identyfikatorem wywołania.
+
+\begin{lstlisting}[language=Python, caption={Wykonanie narzędzia i przekazanie wyniku do modelu}, label={lst:ai-tool-call-loop}]
+reply = model.create(report.messages, tools=tools, tool_choice="auto")
+calls = reply.get("tool_calls") or []
+if calls:
+    report.messages.append({
+        "role": "assistant", "content": reply.get("content") or "",
+        "tool_calls": calls,
+    })
+    for call in calls:
+        tool_calls_used += 1
+        function = call.get("function") or {}
+        raw_args = function.get("arguments") or "{}"
+        try:
+            if tool_calls_used > limits.model_max_tool_calls:
+                raise ValueError("Tool call budget exhausted")
+            args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+            if not isinstance(args, dict):
+                raise ValueError("Tool arguments must be an object")
+            result = handler(str(function.get("name") or ""), args)
+        except Exception as exc:
+            result = {"error": f"{type(exc).__name__}: {exc}"}
+        report.messages.append({
+            "role": "tool", "tool_call_id": call.get("id", ""),
+            "content": json.dumps(result, ensure_ascii=False),
+        })
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Transakcyjny zapis i deduplikacja faktów}
+W metodzie \path{PostgresKnowledgeRepository.add_fact} identyfikator obserwacji wynika z identyfikatora obszaru lub POI, znormalizowanego tematu i znormalizowanej treści. Jeżeli taka obserwacja jest już w bazie, serwis może wykorzystać powiązany z nią fakt i pominąć kodowanie. Dla nowej obserwacji oblicza i normalizuje wektor przed wejściem do transakcji z blokadą. Blokada doradcza PostgreSQL (\path{pg_advisory_xact_lock}) jest obliczana z identyfikatora obszaru albo obiektu, więc dwa zadania aktualizujące ten sam obiekt rozstrzygają deduplikację kolejno. W transakcji ponownie sprawdzana jest obecność obserwacji, ponieważ inny worker mógł ją w międzyczasie zapisać. Obie ścieżki pokazano na rysunku \ref{fig:chapter8/ai-fact-write}.
+
+\pumlfigure[0.87\linewidth]{chapter8/ai-fact-write}{Decyzje podejmowane podczas zapisu obserwacji w PostgreSQL}
+
+Wektory faktów są przechowywane w kolumnie \path{facts.embedding} typu \path{vector(384)}, udostępnianego przez rozszerzenie PostgreSQL pgvector do zapisu i porównywania wektorów. Jeśli obserwacja jest nowa, wyszukiwanie obejmuje aktywne fakty atomowe przypisane do tego samego obiektu albo obszaru i zakodowane tym samym modelem. Listing \ref{lst:ai-fact-similarity} pokazuje zapytanie używane w tej transakcji. Operator \path{<=>} zwraca odległość kosinusową, a odejmując ją od jedności serwis uzyskuje podobieństwo. Pierwszy wynik ma najmniejszą odległość. Jeżeli jego podobieństwo osiąga skonfigurowany próg, obserwacja zostaje dołączona do tego faktu. W przeciwnym przypadku otrzymuje nowy wpis nadrzędny.
+
+\begin{lstlisting}[language=SQL, caption={Wyszukiwanie kandydatów do scalenia obserwacji}, label={lst:ai-fact-similarity}]
+SELECT fact_id, 1 - (embedding <=> %s::vector) AS similarity
+FROM facts
+WHERE kind = 'atomic_fact' AND embedding_model = %s
+  AND COALESCE((data->>'active')::boolean, true)
+  AND COALESCE(data->>'duplicate_of', '') = ''
+  AND (area_id = %s OR place_id = %s)
+ORDER BY embedding <=> %s::vector, fact_id
+LIMIT %s
+\end{lstlisting}
+
+W tej samej transakcji repozytorium zapisuje oryginalną treść obserwacji oraz uzupełnia tagi, konteksty i powiązania z wersjami źródeł. Powtórne dodanie istniejącego powiązania nie tworzy duplikatu dzięki kluczom złożonym i \texttt{ON CONFLICT DO NOTHING}. Fragmenty źródłowe są obsługiwane osobną operacją: uaktualnienie materiału dezaktywuje poprzednie fragmenty danego źródła dla danego obszaru i zapisuje nowy zestaw w jednej transakcji.
+
+\subsection{Dobór i generowanie narracji}
+
+\paragraph{Dobór kandydatów}
+Dla ścieżki POI \path{RetrievalManager} wybiera najbliższy obiekt z bazy w skonfigurowanym promieniu. PostgreSQL stosuje \path{ST_DWithin} do ograniczenia obszaru i \path{ST_Distance} do porządkowania punktów. W ścieżce obszarowej menedżer przegląda rozpoznaną hierarchię od najbardziej szczegółowego obszaru. Dla każdego poziomu odczytuje ograniczoną liczbę faktów, wykluczając identyfikatory wykorzystane, zarezerwowane lub zakończone błędem w danej sesji. Gdy dla danego przedmiotu w bazie brakuje faktów atomowych, może sięgnąć po aktywne fragmenty źródłowe. Historia wykorzystania wszystkich faktów danego przedmiotu sama w sobie nie uruchamia tego mechanizmu.
+
+Ranking najpierw uwzględnia poziom obszaru, później podobieństwo kosinusowe tekstu do wektora zainteresowań, a przy remisie identyfikator faktu. Serwis wykorzystuje wektory zgodne z bieżącym modelem i oblicza brakujące wartości. Dzięki temu zwykle nie koduje od nowa treści zapisanych faktów. Wektory obliczane przez moduł doboru są zapamiętywane w pamięci podręcznej o ograniczonej pojemności.
+
+\paragraph{Generowanie i walidacja}
+\path{GenerationManager} przekazuje modelowi jeden wybrany fakt lub fragment źródłowy, konteksty skrócone do wspólnego budżetu znaków, język, preferencje i końcówkę poprzedniej narracji. Dla fragmentu źródłowego dodaje instrukcję przygotowania ogólnego wprowadzenia do okolicy. Generator oczekuje odpowiedzi JSON z tekstem i identyfikatorem użytego faktu. Listing \ref{lst:ai-narration-validation} pokazuje końcową walidację po odczytaniu odpowiedzi. Odrzucenie odpowiedzi zwalnia rezerwację faktu i wyklucza go z dalszych prób w tej sesji do zmiany warunków przewidzianej przez menedżera, np. zmiany preferencji.
+
+\begin{lstlisting}[language=Python, caption={Sprawdzenie identyfikatora faktu i tekstu zwróconego przez model}, label={lst:ai-narration-validation}]
+output = json.loads(raw)
+if output.get('used_fact_ids') != [fact['fact_id']]:
+    raise ValueError('Invalid used_fact_ids')
+text = output.get('text')
+if (not isinstance(text, str) or not text.strip()
+        or len(text) > self.config.max_output_chars):
+    raise ValueError('Invalid narration length')
+\end{lstlisting}
+
+\paragraph{Dwie ścieżki i ponowne przygotowanie}
+\path{NarrationManager._refill} uruchamia najwyżej jedno zadanie przygotowania w każdej ścieżce, jeśli nie ma już dla niej gotowego fragmentu. Po dobraniu materiału pod blokadą sprawdza aktualność rewizji pozycji i rezerwuje identyfikator faktu. Wywołanie modelu odbywa się po zwolnieniu blokady. Po powrocie modelu serwis sprawdza, czy ustawienia sesji się nie zmieniły. Pozwala to odrzucić wynik wygenerowany w poprzednim języku lub przy wcześniejszych preferencjach.
+
+Każda ścieżka ma jeden buforowany fragment. \path{QueueManager} budzi oczekującego odbiorcę za pomocą \path{asyncio.Condition}. Jeżeli gotowe są oba fragmenty, odbiorca pobiera narrację o POI. Jeżeli gotowy jest tylko materiał o obszarze, kolejka może zwrócić go od razu. Po wyczerpaniu obu ścieżek serwis daje trwającemu pozyskiwaniu wiedzy krótki czas na dostarczenie nowych treści. Jeśli obie ścieżki nadal są wyczerpane i nie ma gotowego ani zarezerwowanego fragmentu, menedżer może dopuścić ponowne użycie wykorzystanych faktów.
+
+\subsection{Rezerwacja i publikacja narracji}
+Dla zwykłego żądania adapter rezerwuje gotowy tekst, pobiera jego metadane i publikuje kolejno \path{pois} oraz \path{narration}. W przypadku wcześniejszej nieudanej wysyłki menedżer wybiera zachowaną rezerwację przed nową treścią. Powitanie, jeśli jest włączone i jeszcze nie zostało dostarczone, ma pierwszeństwo przed zwykłą kolejką. Diagram sekwencji na rysunku \ref{fig:chapter8/ai-narration-sequence} wiąże te operacje z obsługą komunikatów Redis.
+
+\pumlfigure{chapter8/ai-narration-sequence}{Diagram sekwencji obsługi żądania narracji}
+
+Po obu publikacjach adapter wywołuje \path{confirm_delivery}, a menedżer dopisuje fragment do historii i oznacza jego fakt jako wykorzystany. Wynik \path{PUBLISH} równy zero oznacza brak subskrybenta i jest traktowany jako nieudana wysyłka. W razie błędu lub anulowania przed potwierdzeniem obsługa zwalnia rezerwację i zachowuje fragment do ponowienia. Jeżeli pierwszy komunikat dotarł przed niepowodzeniem drugiego, kolejne żądanie może ponownie opublikować oba pod tym samym identyfikatorem. Potwierdzenie obejmuje transport Redis, więc serwis może aktualizować historię bez zdarzenia zakończenia odtwarzania na urządzeniu. Rysunek \ref{fig:chapter8/ai-delivery-state} pokazuje przejścia między stanami fragmentu.
+
+\pumlfigure[0.92\linewidth]{chapter8/ai-delivery-state}{Stany fragmentu podczas publikowania i ponawiania odpowiedzi}
+
+\subsection{Testy serwisu AI}
+
+\paragraph{Testy z atrapami modelu i usług}
+Testy adaptera Redis korzystają z atrapy transportu. Sprawdzają kolejność i format odpowiedzi, niezależność sesji, pomijanie nieaktualnych wyników planera oraz zachowanie identyfikatora narracji po częściowej publikacji. Testy potoku sprawdzają, czy nowy materiał budzi oczekującego odbiorcę bez dodatkowej pozycji GPS, oraz czy kolejka wybiera gotowy fragment POI przed fragmentem o okolicy.
+
+Atrapy modeli zwracają zaprogramowane odpowiedzi \path{tool_calls} i końcowy JSON. Na przykład \path{AreaModel} prosi kolejno o wyszukanie i odczyt strony, po czym zwraca fakt z identyfikatorem źródła otrzymanym w poprzedniej rundzie. \path{PoiModel} zaczyna od pobrania i wyboru obiektów katalogowych. Osobne przypadki sprawdzają odrzucenie faktu wskazującego nieudostępnione źródło oraz zachowanie zapisanych fragmentów Wikipedii po błędzie modelu. Testy uruchamiają logikę serwisu z powtarzalnymi odpowiedziami bez połączenia z chmurą.
+
+\paragraph{Testy integracyjne bazy}
+Testy integracyjne PostgreSQL uruchamiają zapytania w odrębnym schemacie po ustawieniu \path{AI_TEST_DATABASE_URL}. Obejmują równoległy zapis obserwacji, przypisanie wersji źródeł, transakcyjną wymianę fragmentów źródłowych i wyszukiwanie punktów według odległości.
+
+\noindent\begin{minipage}{\linewidth}
+Listing \ref{lst:ai-delivery-retry} pokazuje najważniejsze kroki testu ponownej publikacji. Pierwsze wywołanie publikuje punkt i napotyka błąd podczas wysyłki tekstu. Po ustąpieniu błędu kolejne żądanie dostarcza narrację z pierwotnym identyfikatorem.
+
+\begin{lstlisting}[language=Python, caption={Ponowienie publikacji z tym samym identyfikatorem narracji}, label={lst:ai-delivery-retry}]
+redis.fail_type = 'narration'
+await manager.handle('1', event())
+state = next(iter(pipeline.sessions.values()))
+identifier = state['delivery'].narration.narration_id
+
+redis.fail_type = None
+await manager.handle('2', event())
+assert state['delivery'] is None
+assert redis.published[-1]['message']['narration_id'] == identifier
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Próby z modelami w chmurze}
+Modele sprawdzano w dwóch środowiskach. \textbf{NVIDIA NIM} służyło do prób prototypu. Długie czasy odpowiedzi i przekroczenia limitu czasu sprawiły, że środowisko okazało się zbyt niestabilne dla projektu. Do dalszego rozwoju i uruchomienia serwisu wybrano \textbf{CLARIN}, gdzie sprawdzano kolejne warianty modelu Gemma. Tabela \ref{tab:ai-model-trials} podsumowuje wyniki prób i wybór modelu.
+
+\begin{table}[H]
+  \centering
+  \caption{Próby modeli w NVIDIA NIM i CLARIN}\label{tab:ai-model-trials}
+  \begin{tabular}{@{}p{0.19\linewidth}p{0.28\linewidth}p{0.45\linewidth}@{}}
+    \toprule
+    \textbf{Środowisko} & \textbf{Model} & \textbf{Wynik próby i decyzja} \\
+    \midrule
+    NVIDIA NIM & \path{z-ai/glm-5.3-flash} & Model wykonał wyszukiwanie i odczyt źródeł. Jeden przebieg prototypu trwał około 265 sekund wraz z wywołaniami narzędzi, a inne próby zakończyły się po przekroczeniu limitu czasu. GLM był zbyt wolny dla projektu. \\
+    \addlinespace
+    CLARIN & \path{gemma-4-31b-it} & Potwierdzono poprawną wymianę z narzędziem i sprawdzono opracowanie dłuższego materiału z Wikipedii. Po wyłączeniu wariantu zastąpiono go Gemmą 26B. \\
+    \addlinespace
+    CLARIN & \path{gemma-4-26b-a4b-it} & Obecnie używany do pozyskiwania wiedzy i redagowania narracji. W próbach projektowych dawał dobry kompromis między jakością treści a czasem odpowiedzi. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Notebooki diagnostyczne pozwalają powtórzyć scenariusz i prześledzić wywołania narzędzi oraz czasy odpowiedzi. W pozyskiwaniu wiedzy sprawdzano poprawność wywołań i zgodność faktów ze źródłami. Przy generowaniu narracji oceniano zgodność tekstu z faktem, płynność i czas do uzyskania fragmentu. Wybór Gemmy 26B oparto na próbach projektowych, które różniły się wejściami i limitami.

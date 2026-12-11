@@ -1,0 +1,17 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ArrowColor #42546A
+skinparam activityBackgroundColor #EEF4FA
+skinparam activityBorderColor #506B87
+
+start
+:Przygotuj identyfikatory dzielnicy i miasta;
+repeat
+  :Wyszukaj i uszereguj wyniki\nwedług trafności lokalnej;
+  :Odczytaj potrzebne strony;
+repeat while (Potrzeba kolejnego zapytania\ni pozostał budżet?) is (tak) not (nie)
+:Opracuj fakty i zweryfikuj źródła;
+:Zapisz fakty dla właściwego obszaru;
+stop
+@enduml

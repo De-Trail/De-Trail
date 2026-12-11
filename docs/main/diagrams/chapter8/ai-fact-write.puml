@@ -1,0 +1,32 @@
+@startdot
+digraph fact_write {
+  graph [rankdir=TB, bgcolor="transparent", nodesep=0.25, ranksep=0.38, pad=0.14];
+  node [shape=box, style="rounded,filled", fillcolor="#EEF4FA", color="#506B87",
+        fontname="DejaVu Sans", fontsize=12, margin="0.13,0.09"];
+  edge [color="#42546A", fontname="DejaVu Sans", fontsize=10, arrowsize=0.65];
+
+  observation [label="Wyznacz identyfikator obserwacji"];
+  check [label="Czy obserwacja już istnieje?", shape=diamond, fillcolor="#FFF4D9"];
+  encode [label="Oblicz wektor treści"];
+  lock [label="Otwórz transakcję i zablokuj obszar lub POI"];
+  verify [label="Czy obserwacja istnieje pod blokadą?", shape=diamond, fillcolor="#FFF4D9"];
+  reuse [label="Użyj dotychczasowego faktu"];
+  compare [label="Porównaj z faktami o tym samym obszarze lub POI"];
+  merge [label="Dołącz obserwację do faktu"];
+  insert [label="Utwórz fakt i dodaj obserwację"];
+  commit [label="Uzupełnij źródła, tagi i konteksty\nZatwierdź transakcję", fillcolor="#E8F3E9"];
+
+  observation -> check;
+  check -> lock [label="tak"];
+  check -> encode [label="nie"];
+  encode -> lock;
+  lock -> verify;
+  verify -> reuse [label="tak"];
+  verify -> compare [label="nie"];
+  compare -> merge [label="próg osiągnięty"];
+  compare -> insert [label="poniżej progu\nlub brak kandydata"];
+  reuse -> commit;
+  merge -> commit;
+  insert -> commit;
+}
+@enddot

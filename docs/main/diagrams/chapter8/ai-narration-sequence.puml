@@ -1,0 +1,37 @@
+@startuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam shadowing false
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #444444
+skinparam SequenceLifeLineBorderColor #888888
+skinparam ArrowColor #444444
+skinparam SequenceGroupBorderColor #888888
+hide footbox
+
+participant "Aplikacja\nserwerowa" as Backend
+participant "Redis" as Redis
+participant "Adapter AI" as Adapter
+participant "Menedżer\nnarracji" as Narration
+participant "Przygotowanie\ntreści" as Preparation
+
+Backend -> Redis : Zapisuje pozycję
+Redis --> Adapter : XREAD
+Adapter -> Redis : Pobiera ustawienia
+Adapter -> Narration : Aktualizuje sesję
+Narration ->> Preparation : Uzupełnia kolejkę
+opt Odświeżenie wiedzy
+  Narration ->> Preparation : Zleca zebranie wiedzy
+end
+Adapter -> Narration : Rezerwuje fragment
+opt Kolejka jeszcze pusta
+  Preparation -->> Narration : Gotowy fragment
+end
+Narration --> Adapter : Fragment i metadane
+Adapter -> Redis : PUBLISH pois, narration
+alt Obie publikacje udane
+  Redis -->> Backend : Metadane punktu i tekst
+  Adapter -> Narration : Potwierdza dostarczenie
+else Błąd lub anulowanie
+  Adapter -> Narration : Zwalnia rezerwację
+end
+@enduml

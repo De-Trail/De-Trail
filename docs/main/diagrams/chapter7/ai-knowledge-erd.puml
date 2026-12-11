@@ -1,0 +1,80 @@
+@startuml
+!include ../erd.iuml
+
+entity "areas" as areas {
+  * area_id <<PK>>
+  --
+  parent_id <<FK>>
+  kind
+  name
+}
+
+entity "places" as places {
+  * place_id <<PK>>
+  --
+  * area_id <<FK>>
+  * overture_id <<U>>
+  location
+}
+
+entity "facts" as facts {
+  * fact_id <<PK>>
+  --
+  area_id <<FK>>
+  place_id <<FK>>
+  * kind
+  * content
+  embedding
+  * contexts
+}
+
+entity "fact_tags" as fact_tags {
+  * fact_id <<PK, FK>>
+  * tag <<PK>>
+}
+
+entity "fact_observations" as observations {
+  * observation_id <<PK>>
+  --
+  * fact_id <<FK>>
+  * content
+  similarity
+}
+
+entity "sources" as sources {
+  * source_id <<PK>>
+  --
+  * url <<U>>
+}
+
+entity "source_versions" as versions {
+  * version_id <<PK>>
+  --
+  * source_id <<FK>>
+  * content_hash
+  * evidence_text
+  * evidence_kind
+}
+
+entity "fact_sources" as fact_sources {
+  * fact_id <<PK, FK>>
+  * version_id <<PK, FK>>
+}
+
+entity "observation_sources" as observation_sources {
+  * observation_id <<PK, FK>>
+  * version_id <<PK, FK>>
+}
+
+areas |o--o{ areas
+areas ||-right-o{ places
+areas |o--o{ facts
+places |o--o{ facts
+facts ||-left-o{ fact_tags
+facts ||-down-o{ observations
+facts ||-right-o{ fact_sources
+observations ||-right-o{ observation_sources
+sources ||-down-o{ versions
+versions ||-left-o{ fact_sources
+versions ||-left-o{ observation_sources
+@enduml

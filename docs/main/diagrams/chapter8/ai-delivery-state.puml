@@ -1,0 +1,20 @@
+@startdot
+digraph delivery {
+  graph [rankdir=TB, bgcolor="transparent", nodesep=0.32, ranksep=0.44, pad=0.16];
+  node [shape=box, style="rounded,filled", fillcolor="#EEF4FA", color="#506B87",
+        fontname="DejaVu Sans", fontsize=12, margin="0.13,0.10"];
+  edge [color="#42546A", fontname="DejaVu Sans", fontsize=10, arrowsize=0.68];
+
+  ready [label="Gotowy fragment w kolejce"];
+  reserved [label="Fragment zarezerwowany"];
+  retry [label="Oczekuje na ponowienie\nZachowany identyfikator", fillcolor="#FFF4D9"];
+  delivered [label="Dostarczony\nFragment w historii sesji", fillcolor="#E8F3E9"];
+
+  ready -> reserved [label="reserve_next_narration"];
+  reserved -> delivered [label="publikacja obu komunikatów\nconfirm_delivery"];
+  reserved -> retry [label="błąd lub anulowanie\nrelease_delivery"];
+  retry -> reserved [label="kolejne żądanie"];
+
+  { rank=same; delivered; retry; }
+}
+@enddot
