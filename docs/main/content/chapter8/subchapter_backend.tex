@@ -1,1 +1,225 @@
 \section{Aplikacja serwerowa}
+
+Kod aplikacji serwerowej podzielono na katalogi \path{app} (interfejs API, usługi, modele i schematy danych), \path{workers} (zadania Celery), \path{migrations} (migracje bazy danych) oraz \path{tests} (testy automatyczne). Poniżej opisano rozwiązania, które wymagały najwięcej uwagi przy implementacji.
+
+\subsection{Obsługa sesji i okresu łaski}
+Obsługa połączenia WebSocket wykonuje dwa zadania asynchroniczne. Pierwsze odbiera komunikaty od aplikacji, a drugie przekazuje wyniki z kanału Redis. Gdy któreś z nich zakończy działanie, drugie jest anulowane. Dzięki temu sesja nie zostaje w stanie, w którym jedna jej część działa bez drugiej. Mechanizm ten przedstawia listing \ref{lst:backend-tasks}.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Python, caption={Uruchomienie i anulowanie równoległych zadań sesji}, label={lst:backend-tasks}]
+client_task = asyncio.create_task(
+    _handle_client(websocket, db, redis, session_id, session_svc,
+                   user_id, state, disconnect_event)
+)
+worker_task = asyncio.create_task(
+    _handle_worker(websocket, pubsub, state, narration_cfg, session_id)
+)
+
+done, pending = await asyncio.wait(
+    [client_task, worker_task],
+    return_when=asyncio.FIRST_COMPLETED,
+)
+for task in pending:
+    task.cancel()
+\end{lstlisting}
+\end{minipage}
+
+Po rozłączeniu sesja nie jest kończona od razu. Blok \path{finally} rozróżnia dwa przypadki: rozłączenie w trakcie trasy, które uruchamia okres łaski, oraz zakończenie trasy przez użytkownika, które od razu zapisuje jej stan w bazie. Listing \ref{lst:backend-grace} pokazuje tę logikę wraz z zadaniem sprawdzającym po upływie czasu.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Python, caption={Okres łaski po rozłączeniu i jego zakończenie}, label={lst:backend-grace}]
+# blok finally obsługi sesji
+if state["mode"] == "tour" and current_route_id is not None:
+    if disconnected:
+        await redis.set(f"session:{session_id}:grace", "1")
+        asyncio.create_task(_grace_cleanup(session_id, current_route_id))
+    else:
+        await _finalize_route(db, current_route_id)
+        await teardown_tour_session(redis, session_svc, session_id, pubsub)
+
+# zadanie uruchamiane po rozłączeniu
+async def _grace_cleanup(session_id: str, route_id: str) -> None:
+    await asyncio.sleep(GRACE_SECONDS)
+    redis = get_redis()
+    deleted = await redis.delete(f"session:{session_id}:grace")
+    if deleted:  # znacznik nadal istnieje, więc sesja nie została wznowiona
+        async with AsyncSessionLocal() as db:
+            await _finalize_route(db, route_id)
+        await teardown_tour_session(redis, SessionService(redis), session_id, pubsub=None)
+\end{lstlisting}
+\end{minipage}
+
+Wznowienie sesji polega na usunięciu tego samego znacznika w Redis. Jeśli klient połączy się ponownie przed upływem czasu, znacznik zostaje usunięty, a zadanie sprawdzające nie znajduje go i nie kończy trasy. Dzięki temu oba przypadki korzystają z jednego mechanizmu, bez osobnego licznika czasu.
+
+\subsection{Aktualizacja trasy w bazie przestrzennej}
+Każda lokalizacja użytkownika zapisywana jest jako jedno zapytanie SQL, które dokleja punkt do istniejącej geometrii. Operacja działa po stronie bazy, więc serwer nie przesyła całej trasy do pamięci aplikacji przy każdej lokalizacji. Listing \ref{lst:backend-location} pokazuje trzy przypadki: pierwszy punkt, drugi punkt tworzący odcinek oraz kolejne punkty.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Python, caption={Dołączanie lokalizacji do przebiegu trasy w PostGIS}, label={lst:backend-location}]
+async def _save_location(db, route_id: str, lat: float, lng: float) -> None:
+    result = await db.execute(
+        text("SELECT ST_NPoints(path) FROM routes WHERE id = :route_id::uuid")
+        .bindparams(route_id=route_id)
+    )
+    n_points = result.scalar()
+
+    if n_points is None:   # brak geometrii: pierwszy punkt
+        sql = ("UPDATE routes SET path = ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) "
+               "WHERE id = :route_id::uuid")
+    elif n_points == 1:    # drugi punkt: powstaje odcinek
+        sql = ("UPDATE routes SET path = ST_MakeLine(path, "
+               "ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)) WHERE id = :route_id::uuid")
+    else:                  # kolejne punkty: dołączenie na końcu linii
+        sql = ("UPDATE routes SET path = ST_AddPoint(path, ST_MakePoint(:lng, :lat)) "
+               "WHERE id = :route_id::uuid")
+
+    await db.execute(text(sql).bindparams(lng=lng, lat=lat, route_id=route_id))
+    await db.commit()
+\end{lstlisting}
+\end{minipage}
+
+Długość trasy jest wyliczana dopiero po jej zakończeniu. Funkcja \path{ST_Length} działa na typie geografii, więc wynik jest podany w metrach z uwzględnieniem kształtu Ziemi. Trasa z mniej niż dwoma punktami nie otrzymuje czasu zakończenia, co pozwala odróżnić przypadkowe uruchomienie od prawdziwej wycieczki.
+
+\subsection{Przekazywanie narracji i transmisja binarna}
+Tekst narracji dzielony jest na fragmenty, a każdy fragment jest syntetyzowany jako osobne zadanie asynchroniczne. Ograniczenie liczby jednocześnie działających syntez, realizowane semaforem, chroni dostawcę mowy przed przeciążeniem przy wielu równoległych sesjach. Wyniki wysyłane są w kolejności ukończenia, a nie w kolejności tekstu. Listing \ref{lst:backend-narration} przedstawia tę część (fragment, w którym pominięto obsługę transkrypcji i słów).
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Python, caption={Równoległa synteza i wysyłanie fragmentów narracji (fragment)}, label={lst:backend-narration}]
+_tts_semaphore = asyncio.Semaphore(20)   # maksymalnie 20 syntez naraz
+
+async def _synth(chunk_id: int, sentence: str):
+    async with _tts_semaphore:
+        try:
+            result = await tts.synthesize(
+                sentence,
+                language=cfg["language"],
+                speed=cfg["speed"] * 10,
+                pitch=cfg["pitch"],
+                loudness=cfg["volume"],
+            )
+            return chunk_id, result.audio, result.words
+        except Exception:
+            return chunk_id, None, []
+
+tasks = [asyncio.create_task(_synth(cid, s)) for cid, s in chunks]
+for coro in asyncio.as_completed(tasks):
+    chunk_id, audio, words = await coro
+    if audio is None:
+        continue
+    header = struct.pack(">16s4s", narration_bytes, chunk_id.to_bytes(4, "big"))
+    await websocket.send_bytes(header + audio)
+\end{lstlisting}
+\end{minipage}
+
+Ramka binarna składa się z 16-bajtowego identyfikatora narracji w postaci UUID, 4-bajtowego numeru fragmentu w kolejności big-endian oraz danych audio. Format ten jest zgodny z odbiorem po stronie aplikacji mobilnej. Błąd syntezy jednego fragmentu nie przerywa przesyłania pozostałych, a brakujący fragment jest po prostu pomijany.
+
+\subsection{Pośredniczenie w usługach zewnętrznych}
+Aplikacja mobilna nie wywołuje bezpośrednio usług zewnętrznych wyszukiwania miejsc i wyznaczania tras pieszych. Serwer przekazuje te zapytania dalej. Dzięki temu wewnętrzny adres silnika OSRM nie jest znany aplikacji, a serwer może ograniczyć dane zwracane z usługi wyszukiwania. Listing \ref{lst:backend-proxy} przedstawia przekazanie zapytania do silnika OSRM.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Python, caption={Przekazanie zapytania o trasę pieszą do silnika OSRM}, label={lst:backend-proxy}]
+@router.get("/api/route-geojson")
+async def get_route_geojson(points: List[str] = Query(...)):
+    points_str = ";".join(points)
+    osrm_url = (f"http://osrm-foot:5000/route/v1/foot/{points_str}"
+                "?overview=full&geometries=geojson")
+    async with httpx.AsyncClient() as client:
+        resp = await client.get(osrm_url)
+    return resp.json()
+\end{lstlisting}
+\end{minipage}
+
+Wyszukiwanie miejsc działa podobnie. Zapytanie tekstowe trafia do Google Places API z nagłówkiem \path{X-Goog-FieldMask}, który ogranicza odpowiedź do nazwy, adresu i położenia. Wyniki bez współrzędnych są odrzucane, a błąd zewnętrznej usługi zwracany jest jako odpowiedź \texttt{502}.
+
+\subsection{Zapis zaplanowanej trasy}
+Zapis trasy z planera wykonywany jest w jednej transakcji. Identyfikator trasy jest potrzebny do zapisania punktów POI, dlatego trasa jest najpierw dodawana z opróżnieniem sesji, a dopiero potem następuje zatwierdzenie (listing \ref{lst:backend-planner-save}). Jeśli któryś z zapisów się nie powiedzie, zatwierdzenie nie następuje, więc w bazie nie zostaje niepełny rekord trasy.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Python, caption={Zapis zaplanowanej trasy wraz z punktami POI w jednej transakcji}, label={lst:backend-planner-save}]
+route = Route(user_id=current_user.id, name=body.name)
+db.add(route)
+await db.flush()          # uzyskanie identyfikatora trasy
+
+for poi in body.pois:
+    db.add(RoutePoi(
+        route_id=route.id,
+        poi_id=poi.poi_id,
+        name=poi.name,
+        lat=poi.lat,
+        lng=poi.lng,
+        description=poi.description,
+    ))
+
+await db.commit()
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Synteza mowy i przeliczanie parametrów}
+Dostawca Edge TTS zamienia ustawienia użytkownika na parametry biblioteki \path{edge-tts}. Każdy parametr jest przeliczany względem wartości neutralnej 50 (listing \ref{lst:backend-tts}). Przy tym przeliczeniu ustawienia domyślne dają głos bez zmian, a użytkownik zmieniający suwak widzi proporcjonalną zmianę tempa, wysokości i głośności.
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Python, caption={Przeliczanie ustawień narracji na parametry dostawcy Edge TTS}, label={lst:backend-tts}]
+def _map_rate(value: int) -> str:
+    pct = value - 50
+    sign = "+" if pct >= 0 else ""
+    return f"{sign}{pct}%"
+
+def _map_pitch(value: int) -> str:
+    hz = value - 50
+    sign = "+" if hz >= 0 else ""
+    return f"{sign}{hz}Hz"
+
+communicate = edge_tts.Communicate(
+    text,
+    voice,                          # dobierany po języku, domyślnie angielski
+    rate=_map_rate(speed),
+    pitch=_map_pitch(pitch),
+    volume=_map_volume(loudness),
+    boundary="WordBoundary",        # znaczniki czasu słów do podświetlania
+)
+\end{lstlisting}
+\end{minipage}
+
+Dostawca Edge TTS zwraca również znaczniki czasu słów, które serwer przesyła do aplikacji. Dzięki nim interfejs może podświetlać aktualnie czytane słowo.
+
+\subsection{Czyszczenie plików dźwiękowych}
+Pliki narracji nie są przechowywane trwale. Zadanie cykliczne usuwa pliki starsze niż czas życia określony w konfiguracji. Harmonogram jest zdefiniowany w konfiguracji Celery (listing \ref{lst:backend-cleanup}).
+
+\noindent\begin{minipage}{\linewidth}
+  \begin{lstlisting}[language=Python, caption={Zadanie czyszczenia plików i jego harmonogram (skrócone)}, label={lst:backend-cleanup}]
+@celery_app.task(name="workers.cleanup_worker.cleanup_audio")
+def cleanup_audio() -> dict:
+    now = time.time()
+    deleted = 0
+    for fname in os.listdir(settings.AUDIO_DIR):
+        fpath = os.path.join(settings.AUDIO_DIR, fname)
+        if (os.path.isfile(fpath)
+                and now - os.path.getmtime(fpath) > settings.AUDIO_FILE_TTL_SECONDS):
+            os.remove(fpath)
+            deleted += 1
+    return {"deleted": deleted}
+
+celery_app.conf.beat_schedule = {
+    "cleanup-audio-files-hourly": {
+        "task": "workers.cleanup_worker.cleanup_audio",
+        "schedule": crontab(minute=0),
+    },
+}
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Testy aplikacji serwerowej}
+Zestaw testów składa się z około 80 funkcji testowych umieszczonych w 22 plikach. Testy obejmują ankietę i ustawienia użytkownika, dzielenie tekstu i synteza mowy (fabryka dostawców, dostawca Edge TTS), historię tras i wyszukiwanie miejsc, zadania w tle oraz jeden test przepływu użytkownika od końca do końca.
+
+Testy korzystają z osobnej bazy danych uruchamianej w kontenerze. Przed uruchomieniem tworzony jest schemat na podstawie modeli, a zależność dostępu do bazy zostaje zastąpiona bazą testową. Dzięki temu testy nie wpływają na dane robocze i można je uruchomić wielokrotnie.
+
+\subsection{Ograniczenia obecnej wersji}
+Opisane wyżej mechanizmy działają w aplikacji, ale kilka elementów pozostaje niepełnych i trzeba je traktować jako kierunek dalszych prac:
+\begin{itemize}
+  \item dostawca Google TTS nie został zaimplementowany i zgłasza wyjątek przy próbie użycia,
+  \item podział tekstu na fragmenty nie rozdziela jeszcze zdań, lecz traktuje tekst jako jeden fragment,
+  \item zadanie generowania narracji w kolejce Celery istnieje, ale ścieżka sesji zwiedzania nie korzysta z niego,
+  \item moduł segmentacji HLS dla strumieniowania dźwięku został przygotowany, ale nie jest podłączony do przepływu danych i wymaga poprawek przed użyciem,
+  \item w bazie nie są zapisywane kraj i miasto trasy, więc statystyki z tymi wartościami pozostają puste,
+  \item zaplanowana trasa nie zapisuje kolejności przystanków, ponieważ w tabeli punktów POI nie ma pola kolejności.
+\end{itemize}

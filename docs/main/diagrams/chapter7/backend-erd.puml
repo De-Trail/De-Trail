@@ -1,0 +1,56 @@
+@startuml
+!include ../erd.iuml
+
+entity "users" as users {
+  * id : UUID <<PK>>
+  --
+  name : TEXT
+  gender : TEXT
+  language : TEXT
+}
+
+entity "user_preferences" as prefs {
+  * id : UUID <<PK>>
+  --
+  * user_id : UUID <<FK>> <<U>>
+  interests : JSON
+}
+
+entity "user_narration_settings" as narration {
+  * id : UUID <<PK>>
+  --
+  * user_id : UUID <<FK>> <<U>>
+  settings : JSON
+}
+
+entity "routes" as routes {
+  * id : UUID <<PK>>
+  --
+  * user_id : UUID <<FK>>
+  name : TEXT
+  started_at : TIMESTAMP
+  ended_at : TIMESTAMP
+  path : GEOMETRY(LINESTRING)
+  distance_m : REAL
+  country : TEXT
+  city : TEXT
+}
+
+entity "route_pois" as pois {
+  * id : UUID <<PK>>
+  --
+  * route_id : UUID <<FK>>
+  poi_id : TEXT
+  name : TEXT
+  lat : REAL
+  lng : REAL
+  description : TEXT
+  image_url : TEXT
+  received_at : TIMESTAMP
+}
+
+users |o--o| prefs
+users |o--o| narration
+users ||--o{ routes
+routes ||--o{ pois
+@enduml

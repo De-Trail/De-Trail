@@ -1,1 +1,162 @@
 \section{Aplikacja serwerowa}
+
+Aplikacja serwerowa jest centralnym elementem systemu. Udostępnia interfejs REST oraz trwałe połączenie WebSocket, przechowuje dane w relacyjnej bazie przestrzennej i koordynuje przetwarzanie, które odbywa się poza obsługą żądań: generowanie narracji oraz czyszczenie plików dźwiękowych. Aplikację napisano w języku Python w wersji 3.11 z użyciem frameworka FastAPI. Odpowiada ona za:
+\begin{itemize}
+  \item prowadzenie sesji zwiedzania w czasie rzeczywistym i rejestrowanie przebytej trasy,
+  \item przekazywanie punktów POI, transkrypcji i nagrań narracji do aplikacji mobilnej,
+  \item wyszukiwanie miejsc i wyznaczanie tras pieszych w module planowania,
+  \item zapisywanie zaplanowanych tras oraz obliczanie historii i statystyk użytkownika,
+  \item udostępnianie ustawień narracji oraz ankiety wstępnej, czyli preferencji zwiedzania.
+\end{itemize}
+
+\subsection{Decyzje architektoniczne i stos technologiczny}
+Sesja zwiedzania jest długotrwałym połączeniem, w którym serwer w tym samym czasie czeka na lokalizację użytkownika, bazę danych, Redis, zewnętrzne interfejsy API i wynik syntezy mowy. Dlatego aplikację oparto na modelu asynchronicznym (\path{asyncio}). Pozwala on obsługiwać wiele takich połączeń w jednym procesie bez tworzenia osobnego wątku dla każdego z nich. Wybrane technologie przedstawia tabela \ref{tab:backend-stack}.
+
+\begin{table}[H]
+  \centering
+  \caption{Składniki aplikacji serwerowej}\label{tab:backend-stack}
+  \begin{tabularx}{\linewidth}{l l >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Składnik}       & \textbf{Technologia}                         & \textbf{Zastosowanie}                                                  \\
+    \midrule
+    Interfejs API          & FastAPI, Uvicorn                             & REST i WebSocket, walidacja danych wejściowych i wyjściowych          \\
+    Baza danych            & PostgreSQL 16 z rozszerzeniem PostGIS        & przechowywanie tras jako geometrii i obliczanie odległości            \\
+    Dostęp do bazy        & SQLAlchemy 2.0 (asyncpg), GeoAlchemy2       & asynchroniczne zapytania i mapowanie typów geometrycznych             \\
+    Stan i komunikacja    & Redis                                        & stan sesji, kanały Pub/Sub, strumień zdarzeń lokalizacji              \\
+    Zadania w tle         & Celery z brokerem Redis                      & synteza mowy w osobnej kolejce, cykliczne czyszczenie plików          \\
+    Usługi zewnętrzne     & OSRM, Google Places API, edge-tts           & wyszukiwanie miejsc, wyznaczanie tras pieszych, synteza mowy         \\
+    Wdrożenie             & Docker, Google Cloud Run                     & wieloetapowy obraz kontenera, sondy stanu usługi                      \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Obraz wdrożeniowy budowany jest w dwóch etapach: pierwszy instaluje zależności, a drugi, lżejszy, zawiera tylko środowisko uruchomieniowe, w tym FFmpeg. Usługa udostępnia trzy punkty kontrolne stanu: \path{/live}, \path{/ready} oraz \path{/health}, z których platforma wdrożeniowa korzysta do wykrywania awarii i kierowania ruchu.
+
+\subsection{Architektura logiczna}
+Kod podzielono na cztery warstwy. Routery przyjmują żądania, walidują je i przekazują dalej. Usługi zawierają logikę biznesową, w tym obsługę sesji zwiedzania oraz wybór dostawcy syntezy mowy. Modele opisują tabele bazy danych. Workery Celery wykonują zadania, które nie powinny blokować obsługi żądań.
+
+Obsługa sesji zwiedzania opiera się na dwóch współbieżnych zadaniach. Pierwsze odbiera komunikaty od aplikacji mobilnej i przekazuje lokalizacje do kolejki zdarzeń. Drugie nasłuchuje kanału Redis, na którym moduł generowania treści publikuje wyniki, i przesyła je z powrotem do aplikacji. Gdy jedno z zadań kończy działanie, drugie jest anulowane, a stan sesji zostaje uporządkowany.
+
+Trwały stan sesji przechowywany jest w Redis, a nie w pamięci procesu. Dzięki temu sesja może przetrwać rozłączenie połączenia, a dane nie są związane z jedną instancją serwera. Tabela \ref{tab:backend-redis} przedstawia klucze i struktury używane przez aplikację.
+
+\begin{table}[H]
+  \centering
+  \caption{Struktury danych przechowywane w Redis}\label{tab:backend-redis}
+  \begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Klucz lub struktura}      & \textbf{Znaczenie}                                                     \\
+    \midrule
+    \texttt{session:\{id\}:meta}      & identyfikator użytkownika i trasy przypisany do sesji                  \\
+    \texttt{session:\{id\}:grace}     & znacznik trwającego okresu łaski po rozłączeniu                        \\
+    \texttt{preferences:\{id\}}       & zapisane przy starcie sesji zainteresowania użytkownika                \\
+    \texttt{narration:\{id\}}         & ustawienia narracji użytkownika na czas sesji                          \\
+    \texttt{tour:\{id\}}              & kanał Pub/Sub, na który moduł generowania treści publikuje wyniki      \\
+    \path{location:events}            & strumień zdarzeń lokalizacji przekazywanych do modułu generowania treści \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Podział aplikacji na komponenty oraz jej powiązania z aplikacją mobilną, bazą danych, Redis i usługami zewnętrznymi przedstawia rysunek \ref{fig:chapter7/backend-components}.
+
+\pumlfigure[0.95\linewidth]{chapter7/backend-components}{Diagram komponentów aplikacji serwerowej}
+
+\subsection{Sesja zwiedzania w czasie rzeczywistym}
+Połączenie WebSocket rozpoczyna się w trybie podglądu. W tym trybie użytkownik widzi punkty POI w pobliżu i może planować trasę, ale żadna trasa nie jest jeszcze zapisana w bazie. Po otrzymaniu polecenia rozpoczęcia zwiedzania serwer tworzy rekord trasy, przełącza sesję w tryb zwiedzania i zapisuje identyfikator trasy w stanie sesji. Dopiero w tym trybie lokalizacje są zapisywane jako przebieg trasy, a każde zdarzenie lokalizacji może wywołać generowanie narracji.
+
+\paragraph{Okres łaski po rozłączeniu} Utrata zasięgu w czasie zwiedzania jest częsta, dlatego rozłączenie nie kończy trasy od razu. Serwer ustawia znacznik okresu łaski i uruchamia zadanie, które po 60 sekundach sprawdza, czy sesja została wznowiona. Jeśli tak, trasa jest kontynuowana, a klient otrzymuje komunikat \path{tour_reconnect}. Jeśli nie, trasa zostaje zakończona, a stan sesji usunięty. Aplikacja mobilna ponawia połączenie co 10 sekund, więc w okresie łaski mieści się kilka prób, zanim sesja wygaśnie.
+
+\paragraph{Protokół komunikatów} Tabela \ref{tab:backend-messages} zestawia komunikaty wymieniane między serwerem a aplikacją mobilną w czasie sesji.
+
+\begin{table}[H]
+  \centering
+  \caption{Komunikaty wymieniane podczas sesji zwiedzania}\label{tab:backend-messages}
+  \begin{tabularx}{\linewidth}{l l >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Komunikat}        & \textbf{Kierunek}          & \textbf{Znaczenie}                                                     \\
+    \midrule
+    \path{start_tour}         & aplikacja $\rightarrow$ serwer & rozpoczęcie zwiedzania i utworzenie trasy                         \\
+    \path{end_tour}           & aplikacja $\rightarrow$ serwer & zakończenie zwiedzania                                             \\
+    \path{start_planning}     & aplikacja $\rightarrow$ serwer & żądanie punktów POI dla wskazanego miejsca na mapie              \\
+    lokalizacja               & aplikacja $\rightarrow$ serwer & szerokość i długość geograficzna, opcjonalnie żądanie narracji    \\
+    \path{tour_start}         & serwer $\rightarrow$ aplikacja & potwierdzenie rozpoczęcia trasy wraz z jej identyfikatorem       \\
+    \path{tour_reconnect}     & serwer $\rightarrow$ aplikacja & wznowienie sesji po rozłączeniu                                   \\
+    \path{pois}               & serwer $\rightarrow$ aplikacja & punkty POI w pobliżu wraz z adresem zdjęcia                       \\
+    \path{narration_transcript} & serwer $\rightarrow$ aplikacja & podział tekstu narracji na fragmenty                             \\
+    \path{narration_words}    & serwer $\rightarrow$ aplikacja & czasy odczytu poszczególnych słów                                 \\
+    ramka binarna             & serwer $\rightarrow$ aplikacja & fragment nagrania dźwiękowego z identyfikatorem narracji          \\
+    \path{narration_done}     & serwer $\rightarrow$ aplikacja & zakończenie przesyłania narracji                                  \\
+    \path{error}              & serwer $\rightarrow$ aplikacja & informacja o błędzie, np. wygaśnięciu sesji                        \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Przebieg typowej sesji, od rozpoczęcia zwiedzania po zakończenie lub okres łaski, przedstawia rysunek \ref{fig:chapter7/backend-seq-tour}.
+
+\pumlfigure[0.85\linewidth]{chapter7/backend-seq-tour}{Diagram sekwencji sesji zwiedzania po stronie serwera}
+
+\subsection{Zapis przebytej trasy w bazie przestrzennej}
+Trasa zwiedzania jest przechowywana jako linia w PostGIS. Pierwsza lokalizacja tworzy punkt, druga zamienia go w odcinek, a każda kolejna dołącza nowy punkt na końcu linii. Dzięki temu przebieg trasy rośnie bez odczytywania całej geometrii do pamięci aplikacji. Po zakończeniu długość trasy jest obliczana na elipsoidzie Ziemi, co daje wynik w metrach z dokładnością wystarczającą dla pieszych wycieczek. Trasa z jednym punktem nie jest uznawana za zakończoną.
+
+Ten sam rodzaj rekordu przechowuje trasy w trzech różnych stanach, które rozróżnia obecność geometrii i daty zakończenia (tabela \ref{tab:backend-route-states}). Dzięki temu nie trzeba utrzymywać osobnej tabeli dla zaplanowanych tras.
+
+\begin{table}[H]
+  \centering
+  \caption{Stany trasy w bazie danych}\label{tab:backend-route-states}
+  \begin{tabularx}{\linewidth}{l c c >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Stan}                        & \textbf{Geometria} & \textbf{Zakończona} & \textbf{Opis}                                      \\
+    \midrule
+    zwiedzanie w toku                    & tak                & nie                 & trasa rejestrowana na bieżąco                      \\
+    zakończona wycieczka                 & tak                & tak                 & długość i czas trwania wyliczone                   \\
+    zaplanowana trasa                    & nie                & nie                 & zapisana w planerze, z nazwą i listą punktów POI    \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Schemat tabel związanych z użytkownikiem, trasami i punktami POI przedstawia rysunek \ref{fig:chapter7/backend-erd}. Tabele uwierzytelniania i konfiguracji systemu zostały pominięte, ponieważ nie są częścią opisywanych funkcji.
+
+\pumlfigure[0.85\linewidth]{chapter7/backend-erd}{Diagram ERD bazy danych aplikacji serwerowej}
+
+\subsection{Przepływ narracji}
+Serwer nie generuje tekstu narracji samodzielnie. Lokalizacje użytkownika trafiają do strumienia Redis, z którego odczytuje je moduł generowania treści. Ten moduł publikuje wyniki na kanale sesji, a serwer przekazuje je do aplikacji mobilnej. Komunikaty o punktach POI są przekazywane i zapisywane w bazie wraz z adresem zdjęcia, a tekst narracji jest dzielony na fragmenty i zamieniany na mowę.
+
+Synteza mowy wykonywana jest równolegle dla wszystkich fragmentów, a liczba jednocześnie działających syntez jest ograniczona. Fragmenty są wysyłane w kolejności gotowości, a nie w kolejności tekstu. Każdy fragment dźwięku ma nagłówek z identyfikatorem narracji i numerem fragmentu, dzięki czemu aplikacja mobilna może je poukładać. Zamiast kodować dźwięk w tekście, serwer wysyła go jako ramkę binarną, co pozwala uniknąć narzutu kodowania.
+
+\paragraph{Preferencje w pamięci podręcznej} Preferencje zainteresowań i ustawienia narracji są odczytywane z bazy raz, na początku sesji, i zapisywane w Redis. Moduł generowania treści korzysta z nich przy każdym zdarzeniu lokalizacji, więc nie trzeba wykonywać zapytania do bazy dla każdego punktu trasy.
+
+\subsection{Planowanie trasy}
+Moduł planowania korzysta z trzech funkcji serwera.
+
+\paragraph{Wyszukiwanie miejsc} Zapytania tekstowe są przekazywane do Google Places API. Serwer ogranicza listę zwracanych pól do nazwy, adresu i położenia, co zmniejsza ilość przesyłanych danych i ogranicza koszt zapytań.
+
+\paragraph{Wyznaczanie trasy pieszej} Żądanie z listą przystanków jest przekazywane do serwera OSRM z profilem pieszym. Serwer OSRM zwraca przebieg trasy w postaci GeoJSON, który aplikacja rysuje na mapie. Pośrednictwo serwera ukrywa wewnętrzny adres usługi przed aplikacją.
+
+\paragraph{Zapis trasy} Zaplanowana trasa wraz z punktami POI zapisywana jest w jednej transakcji. Jeśli którykolwiek zapis się nie powiedzie, nie powstaje niepełny rekord.
+
+\subsection{Synteza mowy i pliki dźwiękowe}
+\paragraph{Wybór dostawcy} Synteza mowy odbywa się za wspólnym interfejsem. Fabryka wybiera konkretnego dostawcę na podstawie konfiguracji. Obecnie działa dostawca Edge TTS, który obsługuje dziesięć języków i dobiera głos na podstawie języka narracji. Dostawca Google TTS jest przygotowany w architekturze, ale nie został jeszcze zaimplementowany.
+
+\paragraph{Przeliczanie ustawień użytkownika} Ustawienia narracji w aplikacji mobilnej są zapisane w skali, w której wartość 50 oznacza wartość neutralną. Serwer przelicza je na parametry dostawcy. Tabela \ref{tab:backend-tts-mapping} przedstawia tę zamianę.
+
+\begin{table}[H]
+  \centering
+  \caption{Przeliczanie ustawień narracji na parametry syntezy}\label{tab:backend-tts-mapping}
+  \begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Ustawienie}  & \textbf{Przeliczenie}                                                    \\
+    \midrule
+    tempo                & wartość suwaka pomnożona przez 10, a następnie odchylenie od 50 w procentach \\
+    wysokość głosu       & odchylenie od 50 w hercach                                                \\
+    głośność             & odchylenie od 50 w procentach                                             \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Domyślne tempo 5 po przeliczeniu daje wartość 50, a więc tempo bazowe bez zmian. Dzięki temu użytkownik, który nie zmienia ustawień, słyszy głos w domyślnym tempie dostawcy.
+
+\paragraph{Pliki audio} Każdy wygenerowany plik nosi nazwę identyfikatora zadania Celery. Zadanie cykliczne uruchamiane co godzinę usuwa pliki starsze niż ustalony czas życia, domyślnie 3600 sekund. Czyszczenie plików wykonywane jest jako zadanie Celery, więc odbywa się poza obsługą żądań użytkowników.
+
+\subsection{Ankieta wstępna i historia tras}
+\paragraph{Ankieta wstępna} Pytania ankiety są przechowywane w dwóch wersjach językowych. Odpowiedzi są sprawdzane względem tego samego katalogu, więc aplikacja nie może zapisać wartości spoza listy. Wybory wielokrotne są usuwane z duplikatów przed zapisem. Język konta jest ustawiany przy pobraniu pytań, dzięki czemu kolejne zapytania zwracają tekst w tym samym języku.
+
+\paragraph{Statystyki} Podsumowanie historii i panel użytkownika są obliczane w bazie danych za pomocą agregacji: liczby tras, łącznej długości i łącznego czasu trwania. Dzięki temu aplikacja mobilna nie pobiera wszystkich tras, aby sumować je na urządzeniu.
