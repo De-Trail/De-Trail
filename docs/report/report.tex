@@ -52,7 +52,7 @@ Badania wydajności oraz testy potwierdziły poprawność komunikacji modułów 
 \end{abstract}
 
 \section{Wstęp}
-Turystyka cieszy się stale rosnącą popularnością, a liczba podróży na całym świecie zwiększa się z każdym rokiem~\cite{WSTAW_CYTAT_UN_TOURISM}.
+Turystyka cieszy się stale rosnącą popularnością, a liczba podróży na całym świecie zwiększa się z każdym rokiem~\cite{alonso2026barometer}.
 Pomysł na stworzenie projektu wyniknął z pewnej zaobserwowanej potrzeby: to, czego brakuje turystom, to interaktywny, ciekawy sposób przedstawienia tego, co mogą zobaczyć wokół siebie.
 Tradycyjne audioprzewodniki i~aplikacje turystyczne wymagają często wcześniejszego planowania tras oraz dłuższej konfiguracji. Nierzadko użytkownik musi również nieustannie monitorować działanie takich aplikacji podczas spacerowania i zwiedzania.
 Z kolei zwiedzanie miast i~odkrywanie nowych miejsc bez przewodnika wiąże się z~koniecznością samodzielnego wyszukiwania informacji oraz korzystania z~gotowych, wcześniej zaplanowanych i najpopularniejszych tras turystycznych, a turyści, którzy sami próbują wyszukiwać informacje o odwiedzanych miejscach, często znajdują tylko te o najbardziej popularnych atrakcjach, pomijając mniej oczywiste, lecz wartościowe punkty na mapie.
@@ -101,10 +101,10 @@ Na początku prac sformułowano siedem głównych celów projektu wraz z~kryteri
 \end{table}
 
 \section{Prace związane i~przyjęte podejście}
-Rozwiązania z zakresu inteligentnych przewodników turystycznych są już dostępne na rynku, m.in. \emph{Audiala}\cite{WSTAW_CYTAT_AUDIALA}, \emph{RoadWhisper}\cite{WSTAW_CYTAT_ROADWHISPER} czy \emph{InVicinity AI}\cite{WSTAW_CYTAT_INVICINITY_AI}.
+Rozwiązania z zakresu inteligentnych przewodników turystycznych są już dostępne na rynku, m.in. \emph{Audiala}~\cite{audiala}, \emph{RoadWhisper}~\cite{roadwhisper} czy \emph{InVicinity AI}~\cite{invicinity}.
 Zawierają one podobne funkcjonalności, jednak często ograniczają się do odtwarzania wcześniej przygotowanych treści lub wymagają aktywnej interakcji użytkownika z~aplikacją podczas zwiedzania.
 
-W~literaturze problemu wskazuje się na wysoki potencjał systemów z zakresu inteligentnej turystyki (\emph{Smart Tourism}), czyli podejścia, które łączy nowoczesne technologie cyfrowe z wygodą podróżnych, ekologią i lokalną kulturą ~\cite{gretzel2015smart}, a systemy z tego zakresu opierają się na dostosowywaniu treści do kontekstu użytkownika.
+W~literaturze problemu wskazuje się na wysoki potencjał systemów z zakresu inteligentnej turystyki (\emph{Smart Tourism}), czyli podejścia, które łączy nowoczesne technologie cyfrowe z wygodą podróżnych, ekologią i lokalną kulturą~\cite{gretzel2015smart}, a systemy z tego zakresu opierają się na dostosowywaniu treści do kontekstu użytkownika.
 Publikacje wspominają również o innym aspekcie - \emph{Retrieval-Augmented Generation} (RAG)~\cite{lewis2020rag}, w~którym generowanie odpowiedzi przez model językowy opiera się na uprzednio sprawdzonych, wiarygodnych źródłach wiedzy. Projekt De\_Trail wykorzystuje oba podejścia, łącząc generowanie personalizowanych narracji z~danymi geograficznymi i~informacjami z~wiarygodnych źródeł.
 
 \paragraph{Architektura.}
@@ -131,14 +131,14 @@ Schemat działania projektu De\_Trail przedstawiono na rys.~\ref{fig:data-flow}.
 
 W~projekcie De\_Trail przepływ danych podczas generowania narracji ma charakter potokowy: \emph{monintorowanie pozycji GPS $\rightarrow$ zbieranie i filtrowanie informacji $\rightarrow$ dynamiczna baza wiedzy o regionie $\rightarrow$ generowanie narracji}.
 Tworzenie narracji jest wzbogacone o~mechanizm śledzenia źródeł -- każdy wygenerowany fragment narracji przechowuje identyfikatory wykorzystanych faktów, co pomaga ograniczyć potencjalne halucynacje modelu.
-Zamiast generować opowieści wyłącznie na podstawie wiedzy modelu, system pobiera strukturę punktów zainteresowania (POI) z~katalogu Overture Maps~\cite{overture_places}, ustala adres przez Nominatim~\cite{nominatim_policy} i~wzbogaca opis danymi pobranymi z różnych źródeł internetowych, np. Wikipedii.
-Istotnym elementem procesu generowania narracji jest odseparowanie modułu AI (odpowiedzialnego za przetwarzanie danych geograficznych, wyszukiwanie informacji oraz generowanie ostatecznej narracji) od głównego serwera API poprzez asynchroniczną kolejkę zadań Redis + Celery.
+Zamiast generować opowieści wyłącznie na podstawie wiedzy modelu, system pobiera strukturę punktów zainteresowania (POI) z~katalogu Overture Maps~\cite{overture_places}, ustala adres przez Nominatim~\cite{nominatim_policy} i~wzbogaca opis danymi pobranymi z różnych źródeł internetowych, np. Wikipedii~\cite{wikipedia}.
+Istotnym elementem procesu generowania narracji jest odseparowanie modułu AI (odpowiedzialnego za przetwarzanie danych geograficznych, wyszukiwanie informacji oraz generowanie ostatecznej narracji) od głównego serwera API poprzez asynchroniczną kolejkę zadań Redis + Celery~\cite{celery}.
 
 \paragraph{Technologie.}
 Warstwę kliencką zrealizowano jako natywną aplikację na system Android~\cite{android_dev} w~języku Kotlin z~interfejsem napisanym w~Jetpack Compose, klientem sieciowym Ktor~\cite{ktor_docs}, mapami Google Maps SDK~\cite{google_maps} oraz lokalną bazą danych SQLite.
 Warstwę backend zbudowano w~języku Python w~oparciu o~framework FastAPI~\cite{fastapi}, ORM SQLAlchemy oraz relacyjno-przestrzenną bazę danych PostgreSQL z~rozszerzeniem PostGIS~\cite{postgis}.
 Komunikację asynchroniczną realizuje broker Redis wraz z~kolejką Celery~\cite{celery}, a~moduł AI wykorzystuje modele udostępniane w~ramach infrastruktury CLARIN-PL~\cite{clarin_pl} oraz syntezator mowy Edge~TTS.
-Całość usług serwerowych skonteneryzowano przy użyciu narzędzia Docker.
+Całość usług serwerowych skonteneryzowano przy użyciu narzędzia Docker~\cite{docker}.
 
 \begin{center}
     \techicon{Android}{Android}
@@ -158,7 +158,7 @@ Całość usług serwerowych skonteneryzowano przy użyciu narzędzia Docker.
 \paragraph{Ograniczenia i ryzyka.}
 Podczas projektowania systemu zidentyfikowano również ograniczenia i~ryzyka, które mają wpływ na jego funkcjonalność:
 \begin{itemize}
-    \item zależność od usług zewnętrznych dostawców API (m.in. CLARIN-PL\cite{WSTAW_CYTAT_CLARIN_PL}, Google Maps\cite{WSTAW_CYTAT_GOOGLE_MAPS}, OpenStreetMap\cite{WSTAW_CYTAT_OPEN_STREET_MAP}, Nominatim\cite{WSTAW_CYTAT_NOMINATIM}, Overture\cite{WSTAW_CYTAT_OVERTURE})
+    \item zależność od usług zewnętrznych dostawców API (m.in. CLARIN-PL~\cite{clarin_pl}, Google Maps~\cite{google_maps}, OpenStreetMap~\cite{osm_overpass}, Nominatim~\cite{nominatim_policy}, Overture~\cite{overture_places})
     \item koszty dostępu do API oraz narzędzi deweloperskich (w obecnej wersji projekt korzysta jedynie z darmowych funkcjonalności)
     \item jakość danych geograficznych pochodzących z map oraz serwisów geograficznych
     \item jakość i szybkość generowanej narracji - ogólna wydajność systemu
@@ -196,7 +196,7 @@ W~ramach prac projektowych udało się zrealizować wszystkie zaplanowane funkcj
 \begin{itemize}
     \item \textbf{kompletny przepływ przetwarzania} -- aplikacja mobilna, serwer backendowy, kolejka zadań, bazy danych oraz moduł AI komunikują się bez błędów w~pełnym cyklu od odczytu pozycji GPS po odtworzenie nagrania;
     \item \textbf{spersonalizowana forma narracji} -- generowane treści mają charakter ciągłej, angażującej opowieści dopasowanej do zainteresowań użytkownika;
-    \item \textbf{integracja usług zewnętrznych} -- poprawnie zintegrowano kluczowe usługi i~źródła danych, m.in. CLARIN-PL, Google Maps, OpenStreetMap, Nominatim oraz Overture Maps.
+    \item \textbf{integracja usług zewnętrznych} -- poprawnie zintegrowano kluczowe usługi i~źródła danych, m.in. CLARIN-PL~\cite{clarin_pl}, Google Maps~\cite{google_maps}, OpenStreetMap~\cite{osm_overpass}, Nominatim~\cite{nominatim_policy} oraz Overture Maps~\cite{overture_places}.
 \end{itemize}
 
 \paragraph{Ograniczenia i~elementy niezrealizowane.}
@@ -214,14 +214,14 @@ Analiza wykazała, że wnioskowanie modelu językowego (LLM) odpowiada za ok.\ 9
 
 Uzyskany wynik bezpośrednio wpłynął na docelową architekturę systemu:
 \begin{enumerate}
-    \item przeniesiono proces wyszukiwania i~generowania narracji do asynchronicznych zadań w~tle (Redis + Celery), izolując sesje użytkowników i~łącząc duplikaty żądań dla tego samego obszaru;
+    \item przeniesiono proces wyszukiwania i~generowania narracji do asynchronicznych zadań w~tle (Redis + Celery~\cite{celery}), izolując sesje użytkowników i~łącząc duplikaty żądań dla tego samego obszaru;
     \item wdrożono mechanizm buforowania w~kolejce, dzięki któremu wygenerowany fragment narracji nie jest tracony w~przypadku chwilowego braku odbiorcy po stronie WebSocket;
     \item oparto identyfikację obiektów na lokalnie przetwarzanym katalogu Overture Maps~\cite{overture_places} zamiast wykonywać każdorazowo kosztowne zapytania do zewnętrznych wyszukiwarek.
 \end{enumerate}
 
 \subsection{Testy automatyczne, integracyjne i~end-to-end}
 Jakość i~poprawność działania systemu zweryfikowano wielopoziomową strategią testowania, obejmującą łącznie \textbf{376 testów automatycznych} w~całym projekcie (w~tym testy aplikacji mobilnej z~wykorzystaniem Robolectric~\cite{robolectric}, testy modułu AI oraz testy backendu).
-Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektorów 384-wymiarowych, Wikipedia, wyszukiwarki, Overture Maps, Google Places oraz Edge~TTS) zastępowano w~niektórych testach deterministycznymi atrapami uruchamianymi wyłącznie w~jawnym trybie testowym, podczas gdy baza PostgreSQL + PostGIS, API oraz logika domenowa działały w~pełnym środowisku uruchomieniowym.
+Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektorów 384-wymiarowych, Wikipedia~\cite{wikipedia}, wyszukiwarki, Overture Maps~\cite{overture_places}, Google Places oraz Edge~TTS) zastępowano w~niektórych testach deterministycznymi atrapami uruchamianymi wyłącznie w~jawnym trybie testowym, podczas gdy baza PostgreSQL + PostGIS~\cite{postgis}, API oraz logika domenowa działały w~pełnym środowisku uruchomieniowym.
 
 \begin{table}[h]
     \centering
@@ -243,7 +243,7 @@ Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektor�
     \end{tabular}
 \end{table}
 
-Rozkład 80 testów backendu zrealizowanych w~środowisku \texttt{pytest} przedstawia tab.~\ref{tab:testy}.
+Rozkład 80 testów backendu zrealizowanych w~środowisku \texttt{pytest}~\cite{pytest} przedstawia tab.~\ref{tab:testy}.
 Oprócz testów jednostkowych i~kontraktowych (weryfikujących m.in.\ format komunikatów Redis, granice importów między modułami, sumy kontrolne SHA-256 migracji bazodanowych oraz walidację konfiguracji bez ujawniania kluczy dostępowych) wykonano również:
 \begin{itemize}
     \item \textbf{test E2E warstwy API i~WebSocket} -- pełny scenariusz na uruchomionej instancji serwera obejmujący sprawdzenie stanu usługi (\emph{health check}), rejestrację i~logowanie, zapis odpowiedzi z~onboardingu, konfigurację parametrów narracji, odczyt dashboard oraz przesłanie lokalizacji przez WebSocket z~odbiorem listy pobliskich punktów (\texttt{pois});
