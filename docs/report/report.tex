@@ -65,6 +65,7 @@ oraz \emph{miłośnika historii} (oczekującego głębszego kontekstu historyczn
 Projekt odopowiada więc na potrzeby indywidualnych odbiorców - turystów - którzy chcą podróżować, zwiedzać lub spacerować i~poznawać historię oraz charakter odwiedzanych miejsc w~formie ciekawej opowieści, którą mogą odsłuchiwać w czasie spacerowania.
 
 Na początku prac sformułowano pięć głównych celów projektu wraz z~kryteriami sukcesu (tab.~\ref{tab:cele}).
+\textbf{TODO}
 
 \begin{table}[h]
     \centering
@@ -74,23 +75,44 @@ Na początku prac sformułowano pięć głównych celów projektu wraz z~kryteri
         \toprule
         \textbf{ID} & \textbf{Cel projektowy} & \textbf{Kryterium sukcesu} \\
         \midrule
-        C1 & Kontekstowe wykrywanie punktów na mapie (POI) & Wyszukiwanie punktów w~zadanym promieniu od pozycji GPS \\
-        C2 & Personalizowana narracja i~synteza mowy & Unikalny tekst dopasowany do profilu, zamieniony na audio \\
-        C3 & Bezobsługowe zwiedzanie w~tle & Działanie GPS i~odtwarzanie audio przy zablokowanym ekranie \\
-        C4 & Zarządzanie trasą i~historią wycieczek & Planowanie tras oraz lokalny zapis odbytych spacerów \\
-        C5 & Stabilność, izolacja i~weryfikacja systemu & Poprawne przejście testów jednostkowych, integracyjnych i~E2E \\
+        C1 & \textbf{TODO}Kontekstowe wykrywanie punktów na mapie (POI) & Wyszukiwanie punktów w~zadanym promieniu od pozycji GPS \\
+        C2 & \textbf{TODO}Personalizowana narracja i~synteza mowy & Unikalny tekst dopasowany do profilu, zamieniony na audio \\
+        C3 & \textbf{TODO}Bezobsługowe zwiedzanie w~tle & Działanie GPS i~odtwarzanie audio przy zablokowanym ekranie \\
+        C4 & \textbf{TODO}Zarządzanie trasą i~historią wycieczek & Planowanie tras oraz lokalny zapis odbytych spacerów \\
+        C5 & \textbf{TODO}Stabilność, izolacja i~weryfikacja systemu & Poprawne przejście testów jednostkowych, integracyjnych i~E2E \\
         \bottomrule
     \end{tabular}
 \end{table}
 
 \section{Prace związane i~przyjęte podejście}
-Dostępne na rynku przewodniki mobilne opierają się zazwyczaj na statycznych bazach nagrań przygotowanych dla wybranych zabytków lub na gotowych trasach wymagających ręcznego przełączania kolejnych punktów.
-Z~kolei bezpośrednie odpytywanie dużych modeli językowych (LLM) o~współrzędne geograficzne niesie ryzyko halucynacji faktograficznych oraz wysokich opóźnień.
-W~literaturze problemu wskazuje się na potencjał systemów inteligentnej turystyki (\emph{Smart Tourism}) dostosowujących treść do kontekstu użytkownika~\cite{gretzel2015smart} oraz podejścia \emph{Retrieval-Augmented Generation} (RAG)~\cite{lewis2020rag}, w~którym generowanie odpowiedzi przez model językowy opiera się na uprzednio pobranych, wiarygodnych źródłach wiedzy.
+Rozwiązania z zakresu inteligentnych przewodników turystycznych są dostępne na rynku, m.in. \emph{Audiala}\cite{WSTAW_CYTAT_AUDIALA}, \emph{RoadWhisper}\cite{WSTAW_CYTAT_ROADWHISPER} czy \emph{InVicinity AI}\cite{WSTAW_CYTAT_INVICINITY_AI}. Zawierają one podobne funkcjonalności, jednak często ograniczają się do odtwarzania wcześniej przygotowanych treści lub wymagają aktywnej interakcji użytkownika z~aplikacją podczas zwiedzania.
+W~literaturze problemu wskazuje się na wysoki potencjał systemów z zakresu inteligentnej turystyki (\emph{Smart Tourism}), dostosowujących treść do kontekstu użytkownika. Sam termin \emph{inteligentna turystyka} dotyczy podejścia do podróżowania, które łączy nowoczesne technologie cyfrowe z wygodą podróżnych, ekologią i lokalną kulturą - ~\cite{gretzel2015smart}.
+Publikacje wspominają również o innym aspekcie - \emph{Retrieval-Augmented Generation} (RAG)~\cite{lewis2020rag}, w~którym generowanie odpowiedzi przez model językowy opiera się na uprzednio sprawdzonych, wiarygodnych źródłach wiedzy.
+
+W fazie projektowej założono następujące funkcjonalności projektowanego systemu:
+\begin{itemize}
+     \item Odtwarzanie narracji i sterowanie nią za pomocą gestów słuchawek w trybie podróży
+     \item Zwiedzanie bez konieczności wchodzenia w skomplikowane interakcje z aplikacją
+     \item Generowanie narracji na podstawie preferencji użytkownika
+     \item Wyświetlanie szczegółów wycieczki oraz trasy na mapie
+     \item Przeglądanie historii wycieczek
+     \item Planowanie wycieczek i nawigacja po zaplanowanych trasach
+\end{itemize}
+
+\textbf{TODO} Tutaj jakiś diagramik przepływu danych (albo ogólnie jak jest generowana narracja)
 
 W~projekcie De\_Trail przyjęto architekturę potokową typu \emph{pozycja GPS $\rightarrow$ wiedza ze źródeł $\rightarrow$ narracja $\rightarrow$ mowa}, wzbogaconą o~śledzenie źródeł (każdy wygenerowany fragment narracji przechowuje identyfikatory wykorzystanych faktów).
 Zamiast generować opowieści wyłącznie na podstawie wiedzy parametrycznej modelu, system pobiera strukturę punktów zainteresowania (POI) z~katalogu Overture Maps~\cite{overture_places}, ustala kontekst adresowy przez Nominatim~\cite{nominatim_policy} i~wzbogaca opis danymi z~Wikipedii oraz stron internetowych.
 Kluczową decyzją projektową -- podjętą po profilowaniu prototypu -- było odseparowanie wolnego etapu wnioskowania AI od głównego serwera API poprzez asynchroniczną kolejkę zadań.
+
+Podczas projektowania systemu zidentyfikowano również ograniczenia i~ryzyka, które mogłyby wpłynąć na jego funkcjonalność:
+\begin{itemize}
+    \item zależność od usług zewnętrznych dostawców API
+    \item koszty dostępu do API oraz narzędzi deweloperskich
+    \item jakość danych geograficznych
+    \item jakość i szybkość generowanej narracji - wydajność systemu
+    \item kompatybilność z urządzeniami końcowymi użytkowników
+\end{itemize}
 
 \paragraph{Technologie.}
 Warstwę kliencką zrealizowano jako natywną aplikację na system Android~\cite{android_dev} w~języku Kotlin z~interfejsem w~Jetpack Compose, klientem sieciowym Ktor~\cite{ktor_docs}, mapami Google Maps SDK~\cite{google_maps} oraz lokalną bazą danych SQLite.
@@ -106,10 +128,9 @@ Całość usług serwerowych skonteneryzowano przy użyciu narzędzia Docker.
     \techicon{Docker}{Docker}
 \end{center}
 
-\paragraph{Architektura, założenia i~ograniczenia.}
-System podzielono na trzy główne komponenty współpracujące za pośrednictwem REST API (konta, onboarding, ustawienia, historia) oraz dwukierunkowego kanału WebSocket (strumieniowanie pozycji GPS, odbiór transkryptu oraz plików audio MP3), co przedstawiono na rys.~\ref{fig:arch}.
-Założono, że moduł AI działa jako niezależny proces roboczy pobierający zadania z~kolejki Redis, dzięki czemu awaria lub opóźnienie modelu językowego nie blokuje obsługi połączeń użytkowników.
-Ograniczeniem obecnej wersji jest obsługa wyłącznie urządzeń z~systemem Android, wymóg aktywnego połączenia sieciowego do generowania nowych narracji w~czasie rzeczywistym oraz brak zrealizowanego pilotażu terenowego z~udziałem zewnętrznej grupy badawczej na obecnym etapie prac.
+\paragraph{Architektura.}
+System podzielono na trzy moduły współpracujące za pośrednictwem REST API (zarządzanie kontem i ustawieniami, onboarding, historia tras) oraz dwukierunkowego kanału WebSocket (strumieniowanie pozycji GPS, narracji tekstowej i głosowej, planowanie tras), co przedstawiono na rys.~\ref{fig:arch}.
+Moduł AI działa jako niezależny proces roboczy pobierający zadania z~kolejki Redis, przez co możliwe jest skalowanie liczby instancji w~zależności od obciążenia systemu.
 
 \begin{figure}[htbp]
     \centering
@@ -119,6 +140,9 @@ Ograniczeniem obecnej wersji jest obsługa wyłącznie urządzeń z~systemem And
     \caption{Architektura systemu De\_Trail i~przepływ danych między aplikacją mobilną, backendem, kolejką Redis oraz modułem AI.}
     \label{fig:arch}
 \end{figure}
+
+\paragraph{Ograniczenia.}
+Ograniczeniem obecnej wersji jest obsługa wyłącznie urządzeń z~systemem Android, wymóg aktywnego połączenia sieciowego do generowania nowych narracji w~czasie rzeczywistym oraz brak zrealizowanego pilotażu terenowego z~udziałem zewnętrznej grupy badawczej na obecnym etapie prac.
 
 \section{Wyniki}
 
@@ -215,7 +239,7 @@ Dalszy rozwój systemu De\_Trail zaplanowano w~następujących obszarach:
 \end{itemize}
 
 \section*{Podziękowania}
-Zespół dziękuje opiekunowi projektu za merytoryczne wsparcie na każdym etapie prac oraz infrastrukturze CLARIN-PL za udostępnienie modeli językowych wykorzystanych w~module generowania narracji.
+Zespół dziękuje opiekunowi i mentorowi projektu za merytoryczne wsparcie na każdym etapie prac oraz pracownikom uczelni związanym z projektem CLARIN-PL za udostępnienie infrastruktury sztucznej inteligencji.
 
 \bibliographystyle{plain}
 \bibliography{references}
