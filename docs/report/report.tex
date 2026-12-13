@@ -8,6 +8,7 @@
 \usepackage{booktabs}
 \usepackage{mathastext}  % cyfry i litery w trybie matematycznym czcionką tekstu (Fira Sans)
 \usepackage{caption}
+\usepackage{tabularx}
 % mniejsze podpisy: ,,Rysunek 1.'' / ,,Tabela 1.''; podpisy tabel nad tabelą
 \captionsetup{font=small, labelfont=bf, labelsep=period, skip=6pt}
 \captionsetup[table]{position=top}
@@ -57,80 +58,57 @@ Zwiedzanie miast i~odkrywanie nowych miejsc bez przewodnika wiąże się z~konie
 Powyższe czynniki mogą prowadzić do rozpraszania uwagi podczas zwiedzania, a sama podróż nierzadko wymaga czasochłonnego przygotowania.
 W celu wyeliminowania tych problemów powstał projekt \textbf{De\_Trail}. Jego nazwa (\emph{Detour + Trail}) oddaje ideę swobodnego zbaczania z najpopularniejszych szlaków i~poznawania otoczenia w~sposób spontaniczny, bez konieczności trzymania się odgórnie narzuconego planu.
 
-Projekt adresuje cztery główne grupy użytkowników (\emph{User Personas}), które zdefiniowano w fazie projektowej:
-\emph{studenta podróżnika} (poszukującego ciekawych, niskobudżetowych miejsc do odwiedzenia i jednocześnie efektywnego wykorzystania czasu zwiedzania),
-\emph{użytkownika niskozaawansowanego} (wymagającego minimalnej konfiguracji aplikacji bez konieczności ciągłego nadzoru nad jej działaniem),
-\emph{rodzica z~dziećmi} (potrzebującego elastycznego planu podróży z możliwością swobodnego zwiedzania i~angażującej, przystępnej narracji o odwiedzanych miejscach)
-oraz \emph{miłośnika historii} (oczekującego głębszego kontekstu historycznego, ciekawych faktów i wielu informacji).
-Projekt odopowiada więc na potrzeby indywidualnych odbiorców - turystów - którzy chcą podróżować, zwiedzać lub spacerować i~poznawać historię oraz charakter odwiedzanych miejsc w~formie ciekawej opowieści, którą mogą odsłuchiwać w czasie spacerowania.
+Projekt adresuje cztery główne grupy użytkowników (\emph{User Personas}), które zdefiniowano w fazie projektowej (tab.~\ref{tab:uzytkownicy}):
+
+\begin{table}[h]
+    \centering
+    \caption{Grupy użytkowników De\_Trail.}
+    \label{tab:uzytkownicy}
+    \begin{tabularx}{\linewidth}{lX}
+        \toprule
+        \textbf{Grupa} & \textbf{Opis} \\
+        \midrule
+        student podróżnik & poszukujący ciekawych, niskobudżetowych miejsc do odwiedzenia i jednocześnie efektywnego wykorzystania czasu zwiedzania \\
+        użytkownik niskozaawansowany & wymagający minimalnej konfiguracji aplikacji bez konieczności ciągłego nadzoru nad jej działaniem \\
+        rodzic z~dziećmi & potrzebujący elastycznego planu podróży z możliwością swobodnego zwiedzania i~angażującej, przystępnej narracji o odwiedzanych miejscach \\
+        miłośnik historii & oczekujący głębszego kontekstu historycznego, ciekawych faktów i wielu informacji \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Projekt odopowiada więc na potrzeby indywidualnych odbiorców - turystów - którzy chcą podróżować oraz zwiedzać i~poznawać historię oraz charakter odwiedzanych miejsc w~formie ciekawej opowieści, którą mogą odsłuchiwać w czasie spacerowania.
 
 Na początku prac sformułowano pięć głównych celów projektu wraz z~kryteriami sukcesu (tab.~\ref{tab:cele}).
 \textbf{TODO}
 
-\begin{table}[h]
+% W preambule: \usepackage{tabularx}
+\begin{table}[htbp]
     \centering
     \caption{Cele projektu De\_Trail i~kryteria ich sukcesu.}
     \label{tab:cele}
-    \begin{tabular}{lll}
+    \begin{tabularx}{\linewidth}{lXX}
         \toprule
         \textbf{ID} & \textbf{Cel projektowy} & \textbf{Kryterium sukcesu} \\
         \midrule
-        C1 & \textbf{TODO}Kontekstowe wykrywanie punktów na mapie (POI) & Wyszukiwanie punktów w~zadanym promieniu od pozycji GPS \\
-        C2 & \textbf{TODO}Personalizowana narracja i~synteza mowy & Unikalny tekst dopasowany do profilu, zamieniony na audio \\
-        C3 & \textbf{TODO}Bezobsługowe zwiedzanie w~tle & Działanie GPS i~odtwarzanie audio przy zablokowanym ekranie \\
-        C4 & \textbf{TODO}Zarządzanie trasą i~historią wycieczek & Planowanie tras oraz lokalny zapis odbytych spacerów \\
-        C5 & \textbf{TODO}Stabilność, izolacja i~weryfikacja systemu & Poprawne przejście testów jednostkowych, integracyjnych i~E2E \\
+        C1 & Kontekstowe wykrywanie punktów na mapie (POI) & Wyszukiwanie punktów w~zadanym promieniu od pozycji GPS \\
+        C2 & Personalizowana narracja i~synteza mowy & Unikalny tekst dopasowany do profilu, zamieniony na audio \\
+        C3 & Bezobsługowe zwiedzanie w~tle & Działanie GPS i~odtwarzanie audio przy zablokowanym ekranie \\
+        C4 & Zarządzanie trasą i~historią wycieczek & Planowanie tras oraz lokalny zapis odbytych spacerów \\
+        C5 & Stabilność, izolacja i~weryfikacja systemu & Poprawne przejście testów jednostkowych, integracyjnych i~E2E \\
         \bottomrule
-    \end{tabular}
+    \end{tabularx}
 \end{table}
 
 \section{Prace związane i~przyjęte podejście}
-Rozwiązania z zakresu inteligentnych przewodników turystycznych są dostępne na rynku, m.in. \emph{Audiala}\cite{WSTAW_CYTAT_AUDIALA}, \emph{RoadWhisper}\cite{WSTAW_CYTAT_ROADWHISPER} czy \emph{InVicinity AI}\cite{WSTAW_CYTAT_INVICINITY_AI}. Zawierają one podobne funkcjonalności, jednak często ograniczają się do odtwarzania wcześniej przygotowanych treści lub wymagają aktywnej interakcji użytkownika z~aplikacją podczas zwiedzania.
-W~literaturze problemu wskazuje się na wysoki potencjał systemów z zakresu inteligentnej turystyki (\emph{Smart Tourism}), dostosowujących treść do kontekstu użytkownika. Sam termin \emph{inteligentna turystyka} dotyczy podejścia do podróżowania, które łączy nowoczesne technologie cyfrowe z wygodą podróżnych, ekologią i lokalną kulturą - ~\cite{gretzel2015smart}.
-Publikacje wspominają również o innym aspekcie - \emph{Retrieval-Augmented Generation} (RAG)~\cite{lewis2020rag}, w~którym generowanie odpowiedzi przez model językowy opiera się na uprzednio sprawdzonych, wiarygodnych źródłach wiedzy.
+Rozwiązania z zakresu inteligentnych przewodników turystycznych są już dostępne na rynku, m.in. \emph{Audiala}\cite{WSTAW_CYTAT_AUDIALA}, \emph{RoadWhisper}\cite{WSTAW_CYTAT_ROADWHISPER} czy \emph{InVicinity AI}\cite{WSTAW_CYTAT_INVICINITY_AI}.
+Zawierają one podobne funkcjonalności, jednak często ograniczają się do odtwarzania wcześniej przygotowanych treści lub wymagają aktywnej interakcji użytkownika z~aplikacją podczas zwiedzania.
 
-W fazie projektowej założono następujące funkcjonalności projektowanego systemu:
-\begin{itemize}
-     \item Odtwarzanie narracji i sterowanie nią za pomocą gestów słuchawek w trybie podróży
-     \item Zwiedzanie bez konieczności wchodzenia w skomplikowane interakcje z aplikacją
-     \item Generowanie narracji na podstawie preferencji użytkownika
-     \item Wyświetlanie szczegółów wycieczki oraz trasy na mapie
-     \item Przeglądanie historii wycieczek
-     \item Planowanie wycieczek i nawigacja po zaplanowanych trasach
-\end{itemize}
-
-\textbf{TODO} Tutaj jakiś diagramik przepływu danych (albo ogólnie jak jest generowana narracja)
-
-W~projekcie De\_Trail przyjęto architekturę potokową typu \emph{pozycja GPS $\rightarrow$ wiedza ze źródeł $\rightarrow$ narracja $\rightarrow$ mowa}, wzbogaconą o~śledzenie źródeł (każdy wygenerowany fragment narracji przechowuje identyfikatory wykorzystanych faktów).
-Zamiast generować opowieści wyłącznie na podstawie wiedzy parametrycznej modelu, system pobiera strukturę punktów zainteresowania (POI) z~katalogu Overture Maps~\cite{overture_places}, ustala kontekst adresowy przez Nominatim~\cite{nominatim_policy} i~wzbogaca opis danymi z~Wikipedii oraz stron internetowych.
-Kluczową decyzją projektową -- podjętą po profilowaniu prototypu -- było odseparowanie wolnego etapu wnioskowania AI od głównego serwera API poprzez asynchroniczną kolejkę zadań.
-
-Podczas projektowania systemu zidentyfikowano również ograniczenia i~ryzyka, które mogłyby wpłynąć na jego funkcjonalność:
-\begin{itemize}
-    \item zależność od usług zewnętrznych dostawców API
-    \item koszty dostępu do API oraz narzędzi deweloperskich
-    \item jakość danych geograficznych
-    \item jakość i szybkość generowanej narracji - wydajność systemu
-    \item kompatybilność z urządzeniami końcowymi użytkowników
-\end{itemize}
-
-\paragraph{Technologie.}
-Warstwę kliencką zrealizowano jako natywną aplikację na system Android~\cite{android_dev} w~języku Kotlin z~interfejsem w~Jetpack Compose, klientem sieciowym Ktor~\cite{ktor_docs}, mapami Google Maps SDK~\cite{google_maps} oraz lokalną bazą danych SQLite.
-Backend zbudowano w~języku Python w~oparciu o~framework FastAPI~\cite{fastapi}, ORM SQLAlchemy oraz relacyjno-przestrzenną bazę danych PostgreSQL z~rozszerzeniem PostGIS~\cite{postgis}.
-Komunikację asynchroniczną realizuje broker Redis wraz z~kolejką Celery~\cite{celery}, a~moduł AI wykorzystuje model Gemma~4 udostępniany w~ramach infrastruktury CLARIN-PL~\cite{clarin_pl} oraz syntezator mowy Edge~TTS.
-Całość usług serwerowych skonteneryzowano przy użyciu narzędzia Docker.
-
-\begin{center}
-    \techicon{Python}{Python}
-    \techicon{FastAPI}{FastAPI}
-    \techicon{PostgresSQL}{PostGIS}
-    \techicon{Redis}{Redis}
-    \techicon{Docker}{Docker}
-\end{center}
+W~literaturze problemu wskazuje się na wysoki potencjał systemów z zakresu inteligentnej turystyki (\emph{Smart Tourism}), dostosowujących treść do kontekstu użytkownika. Sam termin \emph{inteligentna turystyka} dotyczy podejścia do podróżowania, które łączy nowoczesne technologie cyfrowe z wygodą podróżnych, ekologią i lokalną kulturą ~\cite{gretzel2015smart}.
+Publikacje wspominają również o innym aspekcie - \emph{Retrieval-Augmented Generation} (RAG)~\cite{lewis2020rag}, w~którym generowanie odpowiedzi przez model językowy opiera się na uprzednio sprawdzonych, wiarygodnych źródłach wiedzy. Projekt De\_Trail wykorzystuje oba podejścia, łącząc generowanie personalizowanych narracji z~danymi geograficznymi i~informacjami z~wiarygodnych źródeł.
 
 \paragraph{Architektura.}
 System podzielono na trzy moduły współpracujące za pośrednictwem REST API (zarządzanie kontem i ustawieniami, onboarding, historia tras) oraz dwukierunkowego kanału WebSocket (strumieniowanie pozycji GPS, narracji tekstowej i głosowej, planowanie tras), co przedstawiono na rys.~\ref{fig:arch}.
-Moduł AI działa jako niezależny proces roboczy pobierający zadania z~kolejki Redis, przez co możliwe jest skalowanie liczby instancji w~zależności od obciążenia systemu.
+Moduł AI działa jako niezależny proces roboczy (\emph{worker}) pobierający zadania z~kolejki Redis, przez co możliwe jest skalowanie liczby instancji w~zależności od obciążenia systemu.
 
 \begin{figure}[htbp]
     \centering
@@ -141,24 +119,84 @@ Moduł AI działa jako niezależny proces roboczy pobierający zadania z~kolejki
     \label{fig:arch}
 \end{figure}
 
-\paragraph{Ograniczenia.}
-Ograniczeniem obecnej wersji jest obsługa wyłącznie urządzeń z~systemem Android, wymóg aktywnego połączenia sieciowego do generowania nowych narracji w~czasie rzeczywistym oraz brak zrealizowanego pilotażu terenowego z~udziałem zewnętrznej grupy badawczej na obecnym etapie prac.
+\paragraph{Funkcjonalności systemu.}
+W fazie projektowej założono następujące funkcjonalności projektowanego systemu, które zostały zrealizowane z wykorzystaniem zaimplementowanych modułów systemu (tab.~\ref{tab:funkcjonalnosci}):
+
+\begin{table}[htbp]
+    \centering
+    \caption{Funkcjonalności systemu De\_Trail oraz realizujące je moduły.}
+    \label{tab:funkcjonalnosci}
+    \begin{tabularx}{\linewidth}{lXX}
+        \toprule
+        \textbf{ID} & \textbf{Funkcjonalność} & \textbf{Moduł realizujący} \\
+        \midrule
+        F1 & Odtwarzanie narracji i~sterowanie nią za pomocą gestów słuchawek & Aplikacja mobilna: odtwarzacz audio w~tle (\texttt{MediaSession}, obsługa gestów słuchawek) \\
+        F2 & Zwiedzanie bez konieczności wchodzenia w~skomplikowane interakcje z~aplikacją & Aplikacja mobilna: tryb zwiedzania, odtwarzanie w tle \\
+        F3 & Generowanie narracji na podstawie preferencji użytkownika & Moduł AI, kolejka zadań Redis + Celery, personalizacja na podstawie zainteresowań \\
+        F4 & Wyświetlanie szczegółów wycieczki oraz trasy na mapie & Aplikacja mobilna: Google Maps -- wizualizacja trasy, pozycji i~szczegółów odwiedzonych miejsc \\
+        F5 & Przeglądanie historii wycieczek & Aplikacja mobilna Android: lokalna baza SQLite; Serwer: PostgreSQL + PostGIS -- zapis i~podsumowanie odbytych spacerów \\
+        F6 & Planowanie wycieczek i~nawigacja po zaplanowanych trasach & Aplikacja mobilna: planer tras \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\paragraph{Przepływ danych.}
+
+\textbf{TODO} Tutaj jakiś diagramik przepływu danych (albo ogólnie jak jest generowana narracja)
+
+W~projekcie De\_Trail przepływ danych podczas generowania narracji ma charakter potokowy: \emph{pozycja GPS $\rightarrow$ wiedza ze źródeł $\rightarrow$ narracja $\rightarrow$ mowa}.
+Tworzenie narracji jest wzbogacone o~śledzenie źródeł -- każdy wygenerowany fragment narracji przechowuje identyfikatory wykorzystanych faktów, co pomaga ograniczyć potencjalne halucynacje modelu.
+Zamiast generować opowieści wyłącznie na podstawie wiedzy modelu, system pobiera strukturę punktów zainteresowania (POI) z~katalogu Overture Maps~\cite{overture_places}, ustala adres przez Nominatim~\cite{nominatim_policy} i~wzbogaca opis danymi pobranymi z różnych źródeł internetowych, np. Wikipedii.
+Istotnym elementem procesu generowania narracji jest odseparowanie modułu AI (odpowiedzialnego za przetwarzanie danych geograficznych, wyszukiwanie informacji oraz generowanie ostatecznej narracji) od głównego serwera API poprzez asynchroniczną kolejkę zadań Redis + Celery.
+
+\paragraph{Technologie.}
+Warstwę kliencką zrealizowano jako natywną aplikację na system Android~\cite{android_dev} w~języku Kotlin z~interfejsem napisanym w~Jetpack Compose, klientem sieciowym Ktor~\cite{ktor_docs}, mapami Google Maps SDK~\cite{google_maps} oraz lokalną bazą danych SQLite.
+Warstwę backend zbudowano w~języku Python w~oparciu o~framework FastAPI~\cite{fastapi}, ORM SQLAlchemy oraz relacyjno-przestrzenną bazę danych PostgreSQL z~rozszerzeniem PostGIS~\cite{postgis}.
+Komunikację asynchroniczną realizuje broker Redis wraz z~kolejką Celery~\cite{celery}, a~moduł AI wykorzystuje modele udostępniane w~ramach infrastruktury CLARIN-PL~\cite{clarin_pl} oraz syntezator mowy Edge~TTS.
+Całość usług serwerowych skonteneryzowano przy użyciu narzędzia Docker.
+
+\begin{center}
+    \techicon{Android}{Android}
+    \techicon{CLARIN-PL}{CLARIN-PL}
+    \techicon{Docker}{Docker}
+    \techicon{FastAPI}{FastAPI}
+    \techicon{GitHub}{GitHub}
+    \techicon{Google-Cloud}{Google Cloud}
+    \techicon{Kotlin}{Kotlin}
+    \techicon{Ktor}{Ktor}
+    \techicon{PostgresSQL}{PostgreSQL}
+    \techicon{Python}{Python}
+    \techicon{Redis}{Redis}
+    \techicon{SQLAlchemy}{SQLAlchemy}
+    \techicon{SQLite}{SQLite}
+\end{center}
+
+\paragraph{Ograniczenia i ryzyka.}
+Podczas projektowania systemu zidentyfikowano również ograniczenia i~ryzyka, które mogłyby wpłynąć na jego funkcjonalność:
+\begin{itemize}
+    \item zależność od usług zewnętrznych dostawców API (m.in. CLARIN-PL\cite{WSTAW_CYTAT_CLARIN_PL}, Google Maps\cite{WSTAW_CYTAT_GOOGLE_MAPS}, OpenStreetMap\cite{WSTAW_CYTAT_OPEN_STREET_MAP}, Nominatim\cite{WSTAW_CYTAT_NOMINATIM}, Overture\cite{WSTAW_CYTAT_OVERTURE})
+    \item koszty dostępu do API oraz narzędzi deweloperskich (w obecnej wersji projekt korzysta jedynie z darmowych funkcjonalności)
+    \item jakość danych geograficznych pochodzących z map oraz serwisów geograficznych
+    \item jakość i szybkość generowanej narracji - ogólna wydajność systemu
+    \item kompatybilność z urządzeniami końcowymi użytkowników (aplikacja mobilna)
+\end{itemize}
 
 \section{Wyniki}
 
 \subsection{Zrealizowane funkcje}
-W~ramach prac wytwórczych zaimplementowano kompletny przepływ użytkownika obejmujący:
+W~ramach prac wytwórczych zaimplementowano następujące elementy związane z częścią kliencką - aplikacją mobilną:
 \begin{itemize}
-    \item \textbf{rejestrację, logowanie i~onboarding} -- uwierzytelnianie oparte na tokenach oraz wstępny wywiad, w~którym użytkownik określa płeć i~wybiera tematy zainteresowań (architektura, historia, kultura, jedzenie, natura), z~możliwością ich późniejszej edycji w~profilu;
-    \item \textbf{spontaniczne zwiedzanie bez gotowej trasy} -- uruchamianie spaceru jednym przyciskiem na ekranie głównym, ciągłe śledzenie pozycji GPS oraz powrót do informacji o~ostatnio odwiedzonym miejscu;
-    \item \textbf{kontekstowe wykrywanie POI i~generowanie narracji} -- automatyczne wyszukiwanie obiektów w~otoczeniu użytkownika, tworzenie spersonalizowanej opowieści przez model Gemma~4 z~zapisem identyfikatorów użytych źródeł oraz konwersję tekstu na mowę (Edge~TTS) w~języku polskim i~angielskim z~regulacją tempa, wysokości i~głośności głosu;
-    \item \textbf{odtwarzacz działający w~tle} -- obsługę odtwarzania w~aplikacji oraz przy wygaszonym ekranie z~wykorzystaniem mechanizmu \texttt{MediaSession} i~gestów słuchawek, wraz z~podglądem transkryptu i~zdjęć odwiedzanych obiektów;
-    \item \textbf{mapę, planowanie i~podsumowanie wycieczek} -- wizualizację pozycji i~odwiedzonych punktów na mapie Google Maps, moduł tworzenia i~edycji własnych tras oraz lokalną historię spacerów w~SQLite zawierającą czas trwania, przebyty dystans, liczbę atrakcji oraz listę odwiedzonych miejsc.
+    \item \textbf{rejestrację, logowanie}
+    \item \textbf{onboarding} -- wstępny wywiad, w~którym użytkownik określa płeć i~wybiera tematy zainteresowań (architektura, historia, kultura, jedzenie, natura), z~możliwością ich późniejszej edycji w~profilu;
+    \item \textbf{tryb zwiedzania} -- uruchamianie spaceru jednym przyciskiem na ekranie głównym, bez konieczności wcześniejszego planowania trasy;
+    \item \textbf{kontekstowe wykrywanie POI i~generowanie narracji} -- automatyczne wyszukiwanie obiektów w~otoczeniu użytkownika, tworzenie spersonalizowanej opowieści oraz konwersję tekstu na mowę w~języku polskim i~angielskim z~regulacją tempa, wysokości i~głośności głosu;
+    \item \textbf{odtwarzacz działający w~tle} -- obsługę odtwarzania zarówno w~aplikacji, jak i przy wygaszonym ekranie;
+    \item \textbf{mapę, planowanie i~podsumowanie wycieczek} -- wizualizację pozycji i~odwiedzonych punktów na mapie, moduł tworzenia i~edycji własnych tras oraz lokalną historię spacerów zawierającą czas trwania, przebyty dystans, liczbę atrakcji oraz listę odwiedzonych miejsc.
 \end{itemize}
 
-\subsection{Analiza wydajnościowa prototypu i~optymalizacja potoku}
-W~trakcie prac nad prototypem przeprowadzono pomiary czasu wykonania poszczególnych etapów przetwarzania pojedynczego żądania lokalizacyjnego.
-Analiza wykazała, że wnioskowanie modelu językowego (LLM) odpowiada za ok.\ 91\% całkowitego czasu obsługi żądania, podczas gdy pozostałe operacje (zapytania przestrzenne, pobranie metadanych i~synteza mowy) stanowią pozostałą część narzutu.
+\subsection{Analiza wydajnościowa i~optymalizacja}
+W~trakcie prac przeprowadzono pomiary czasu wykonania poszczególnych etapów przetwarzania pojedynczego żądania lokalizacyjnego.
+Analiza wykazała, że wnioskowanie modelu językowego (LLM) odpowiada za ok.\ 91\% całkowitego czasu obsługi żądania, podczas gdy pozostałe operacje (zapytania przestrzenne, pobranie metadanych i~synteza mowy) stanowią pozostałą część narzutu. Oczywiście jest tak przy założeniu, że serwisy zewnętrzne są w pełni funkcjonalne (niestety ich awarie lub chwilowy brak dostępności są dość częstym problemem, szczególnie przy korzystaniu tylko z bezpłatnych opcji dostępu do tych usług).
 
 Uzyskany wynik bezpośrednio wpłynął na docelową architekturę systemu:
 \begin{enumerate}
@@ -169,7 +207,7 @@ Uzyskany wynik bezpośrednio wpłynął na docelową architekturę systemu:
 
 \subsection{Testy automatyczne, integracyjne i~end-to-end}
 Jakość i~poprawność działania systemu zweryfikowano wielopoziomową strategią testowania, obejmującą łącznie \textbf{376 testów automatycznych} w~całym projekcie (w~tym testy aplikacji mobilnej z~wykorzystaniem Robolectric~\cite{robolectric}, testy modułu AI oraz testy backendu).
-Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektorów 384-wymiarowych, Wikipedia, wyszukiwarki, Overture Maps, Google Places oraz Edge~TTS) zastępowano w~testach deterministycznymi atrapami uruchamianymi wyłącznie w~jawnym trybie testowym, podczas gdy baza PostgreSQL + PostGIS, API oraz logika domenowa działały w~pełnym środowisku uruchomieniowym.
+Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektorów 384-wymiarowych, Wikipedia, wyszukiwarki, Overture Maps, Google Places oraz Edge~TTS) zastępowano w~niektórych testach deterministycznymi atrapami uruchamianymi wyłącznie w~jawnym trybie testowym, podczas gdy baza PostgreSQL + PostGIS, API oraz logika domenowa działały w~pełnym środowisku uruchomieniowym.
 
 \begin{table}[h]
     \centering
@@ -194,7 +232,7 @@ Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektor�
 Rozkład 80 testów backendu zrealizowanych w~środowisku \texttt{pytest} przedstawia tab.~\ref{tab:testy}.
 Oprócz testów jednostkowych i~kontraktowych (weryfikujących m.in.\ format komunikatów Redis, granice importów między modułami, sumy kontrolne SHA-256 migracji bazodanowych oraz walidację konfiguracji bez ujawniania kluczy dostępowych) wykonano również:
 \begin{itemize}
-    \item \textbf{test E2E warstwy API i~WebSocket} -- pełny scenariusz na uruchomionej instancji serwera obejmujący sprawdzenie stanu usługi (\emph{health check}), rejestrację i~logowanie, zapis odpowiedzi z~onboardingu, konfigurację parametrów narracji, odczyt panelu głównego oraz przesłanie lokalizacji przez WebSocket z~odbiorem listy pobliskich punktów (\texttt{pois});
+    \item \textbf{test E2E warstwy API i~WebSocket} -- pełny scenariusz na uruchomionej instancji serwera obejmujący sprawdzenie stanu usługi (\emph{health check}), rejestrację i~logowanie, zapis odpowiedzi z~onboardingu, konfigurację parametrów narracji, odczyt dashboard oraz przesłanie lokalizacji przez WebSocket z~odbiorem listy pobliskich punktów (\texttt{pois});
     \item \textbf{test E2E interfejsu mobilnego w~Maestro~\cite{maestro_docs}} -- zautomatyzowaną ścieżkę składającą się z~\textbf{61 kroków}, weryfikującą czysty start aplikacji, nadanie uprawnień lokalizacji, rejestrację i~logowanie, wybór preferencji, zapis ustawień profilu oraz pełny cykl wycieczki (start, widok mapy, zakończenie i~ekran podsumowania);
     \item \textbf{testy obciążeniowe w~narzędziu Locust~\cite{locust_docs}} -- badanie stabilności punktów końcowych REST API oraz obsługi współbieżnych zapytań.
 \end{itemize}
@@ -202,6 +240,8 @@ Oprócz testów jednostkowych i~kontraktowych (weryfikujących m.in.\ format kom
 \subsection{Realizacja celów}
 Zestawienie zaplanowanych celów projektowych z~osiągniętymi rezultatami prezentuje tab.~\ref{tab:realizacja}.
 Wszystkie główne założenia funkcjonalne oraz architektoniczne zostały zrealizowane i~potwierdzone w~środowisku testowym.
+
+\textbf{TODO}
 
 \begin{table}[h]
     \centering
@@ -221,25 +261,26 @@ Wszystkie główne założenia funkcjonalne oraz architektoniczne zostały zreal
 \end{table}
 
 \paragraph{Korzyści dla użytkowników.}
-Użytkownicy otrzymali narzędzie eliminujące konieczność żmudnego przygotowywania planu zwiedzania i~ciągłego patrzenia w~ekran telefonu.
-Dzięki personalizacji tematycznej oraz automatycznemu wykrywaniu atrakcji w~pobliżu spacer staje się bardziej angażujący, a~generowane opowieści są dopasowane zarówno do zainteresowań słuchacza, jak i~rzeczywistych źródeł wiedzy o~danym miejscu.
+Użytkownicy otrzymali narzędzie eliminujące konieczność czasochłonnego przygotowywania planu zwiedzania i~ciągłego monitorowania działania aplikacji w trakcie zwiedzania.
+Dzięki personalizacji tematycznej oraz automatycznemu wykrywaniu atrakcji w~pobliżu spacer staje się bardziej angażujący dla odbiorcy, a~opowieści są generowane na podstawie rzeczywistych źródeł wiedzy o~danym miejscu oraz są dopasowane do zainteresowań użytkownika.
 
 \section{Wnioski}
-Realizacja projektu De\_Trail potwierdziła, że połączenie usług lokalizacyjnych, otwartych zbiorów danych przestrzennych (Overture Maps, Nominatim) oraz dużych modeli językowych z~syntezą mowy pozwala zbudować funkcjonalny, kontekstowy przewodnik audio działający w~czasie rzeczywistym.
-Kluczowym wnioskiem inżynierskim jest konieczność asynchronicznego oddzielenia wnioskowania LLM (odpowiadającego za ok.\ 91\% czasu przetwarzania w~prototypie) od warstwy komunikacji z~klientem mobilnym za pomocą kolejki zadań i~protokołu WebSocket.
-Istotną wartością projektu jest także rygorystyczne podejście do testowania: zastosowanie deterministycznych atrap usług zewnętrznych oraz rozbudowanego zestawu 376 testów automatycznych pozwoliło na niezawodną weryfikację logiki domenowej, kontraktu danych oraz stabilności integracji bez ponoszenia kosztów zapytań do zewnętrznych API AI.
+Realizacja projektu De\_Trail potwierdziła, że połączenie usług lokalizacyjnych, otwartych zbiorów danych przestrzennych (Overture Maps, Nominatim) oraz dużych modeli językowych z~syntezą mowy pozwala zbudować funkcjonalny, kontekstowy przewodnik turystyczny, spełniający rolę towarzysza i kompana podróży.
+Kluczowym wnioskiem inżynierskim jest konieczność asynchronicznego oddzielenia wnioskowania LLM (odpowiadającego za ok.\ 91\% czasu przetwarzania danych) od warstwy komunikacji z~klientem mobilnym za pomocą kolejki zadań i~protokołu WebSocket.
+Istotną wartością projektu jest także rygorystyczne podejście do testowania: zastosowanie rozbudowanego zestawu testów pozwoliło na niezawodną weryfikację logiki domenowej, kontraktu danych oraz stabilności integracji.
 
 \section{Kierunki rozwoju}
-Dalszy rozwój systemu De\_Trail zaplanowano w~następujących obszarach:
+Dalszy rozwój systemu De\_Trail jest możliwy w następujących obszarach:
 \begin{itemize}
-    \item \textbf{walidacja terenowa i~badania z~użytkownikami} -- przeprowadzenie pilotażowych spacerów terenowych (m.in.\ we Wrocławiu) wraz z~ankietami użyteczności oraz oceną faktograficzności, opóźnień i~kosztów generowania narracji;
-    \item \textbf{optymalizacja opóźnień i~jakości AI} -- wdrożenie syntezy mowy zdanie po zdaniu (strumieniowanie audio przed wygenerowaniem całego akapitu), rozszerzenie bazy wektorowej o~\texttt{pgvector} oraz automatyczna weryfikacja faktów względem źródeł;
-    \item \textbf{skalowalność infrastruktury} -- poziome skalowanie instancji backendu i~workerów AI w~oparciu o~brokera Redis;
-    \item \textbf{rozbudowa funkcjonalna i~publikacja} -- dodanie obsługi kolejnych języków, płynnego sterowania poziomem szczegółowości opowieści, stworzenie panelu webowego oraz przygotowanie aplikacji do publikacji w~sklepie Google Play~\cite{google_play_testing}.
+    \item \textbf{walidacja terenowa i~badania z~użytkownikami} -- przeprowadzenie pilotażowych spacerów (m.in.\ we Wrocławiu) wraz z~ankietami użyteczności oraz oceną faktograficzności, opóźnień i~kosztów generowania narracji;
+    \item \textbf{przystosowanie pod oczekiwania konkretnych klientów} -- aplikacji do oczekiwań konkretnych klientów, przykładowo: położenie nacisku na walor edukacyjny czy turystyczny. Dzięki temu aplikacja będzie mogła generować narracje na temat wybranych obszarów, dostosowane do określonych odbiorców;
+    \item \textbf{skalowalność infrastruktury} -- poziome skalowanie instancji backendu i~procesów roboczych AI w~oparciu o~broker Redis;
+    \item \textbf{rozbudowa o panel webowy} -- stworzenie panelu webowego umożliwiającego zarządzanie kontem i podróżami z poziomu przeglądarki internetowej;
+    \item \textbf{publikacja i wdrożenie} -- przygotowanie aplikacji do publikacji w~sklepie Google Play~\cite{google_play_testing} oraz przeprowadzenie procesu wdrożenia (\emph{deployment}) w środowisku produkcyjnym.
 \end{itemize}
 
 \section*{Podziękowania}
-Zespół dziękuje opiekunowi i mentorowi projektu za merytoryczne wsparcie na każdym etapie prac oraz pracownikom uczelni związanym z projektem CLARIN-PL za udostępnienie infrastruktury sztucznej inteligencji.
+Zespół dziękuje opiekunowi i mentorowi projektu za wsparcie merytoryczne na każdym etapie prac oraz zespołowi CLARIN-PL za udostępnienie infrastruktury sztucznej inteligencji.
 
 \bibliographystyle{plain}
 \bibliography{references}
