@@ -77,7 +77,7 @@ Projekt adresuje cztery główne grupy użytkowników (\emph{User Personas}), kt
     \end{tabularx}
 \end{table}
 
-Projekt odopowiada więc na potrzeby indywidualnych odbiorców - turystów - którzy chcą podróżować oraz zwiedzać i~poznawać historię oraz charakter odwiedzanych miejsc w~formie ciekawej opowieści, którą mogą odsłuchiwać w czasie spacerowania.
+Projekt odpowiada więc na potrzeby indywidualnych odbiorców - turystów - którzy chcą podróżować oraz zwiedzać i~poznawać historię oraz charakter odwiedzanych miejsc w~formie ciekawej opowieści, którą mogą odsłuchiwać w czasie spacerowania.
 
 Na początku prac sformułowano siedem głównych celów projektu wraz z~kryteriami sukcesu (tab.~\ref{tab:cele}).
 
@@ -129,16 +129,15 @@ Schemat działania projektu De\_Trail przedstawiono na rys.~\ref{fig:data-flow}.
     \label{fig:data-flow}
 \end{figure}
 
-W~projekcie De\_Trail przepływ danych podczas generowania narracji ma charakter potokowy: \emph{monintorowanie pozycji GPS $\rightarrow$ zbieranie i filtrowanie informacji $\rightarrow$ dynamiczna baza wiedzy o regionie $\rightarrow$ generowanie narracji}.
-Tworzenie narracji jest wzbogacone o~mechanizm śledzenia źródeł -- każdy wygenerowany fragment narracji przechowuje identyfikatory wykorzystanych faktów, co pomaga ograniczyć potencjalne halucynacje modelu.
-Zamiast generować opowieści wyłącznie na podstawie wiedzy modelu, system pobiera strukturę punktów zainteresowania (POI) z~katalogu Overture Maps~\cite{overture_places}, ustala adres przez Nominatim~\cite{nominatim_policy} i~wzbogaca opis danymi pobranymi z różnych źródeł internetowych, np. Wikipedii~\cite{wikipedia}.
-Istotnym elementem procesu generowania narracji jest odseparowanie modułu AI (odpowiedzialnego za przetwarzanie danych geograficznych, wyszukiwanie informacji oraz generowanie ostatecznej narracji) od głównego serwera API poprzez asynchroniczną kolejkę zadań Redis + Celery~\cite{celery}.
+W~projekcie De\_Trail przepływ danych przebiega potokowo: \emph{pozycja GPS $\rightarrow$ zbieranie i~filtrowanie danych $\rightarrow$ dynamiczna baza wiedzy $\rightarrow$ generowanie narracji}.
+Każdy fragment narracji zapisuje identyfikatory użytych faktów, co ogranicza ryzyko halucynacji modelu.
+Zamiast opierać się wyłącznie na wiedzy modelu, system pobiera punkty POI z~katalogu Overture Maps~\cite{overture_places}, ustala adres przez Nominatim~\cite{nominatim_policy} i~wzbogaca opisy o~dane z~sieci (m.in.\ Wikipedii), oddzielając przetwarzanie i~generowanie narracji w~module AI od serwera API poprzez kolejkę Redis + Celery.
 
 \paragraph{Technologie.}
-Warstwę kliencką zrealizowano jako natywną aplikację na system Android~\cite{android_dev} w~języku Kotlin z~interfejsem napisanym w~Jetpack Compose, klientem sieciowym Ktor~\cite{ktor_docs}, mapami Google Maps SDK~\cite{google_maps} oraz lokalną bazą danych SQLite.
+Warstwę kliencką zrealizowano jako natywną aplikację na system Android w~języku Kotlin z~interfejsem napisanym w~Jetpack Compose, klientem sieciowym Ktor, mapami Google Maps SDK oraz lokalną bazą danych SQLite.
 Warstwę backend zbudowano w~języku Python w~oparciu o~framework FastAPI~\cite{fastapi}, ORM SQLAlchemy oraz relacyjno-przestrzenną bazę danych PostgreSQL z~rozszerzeniem PostGIS~\cite{postgis}.
 Komunikację asynchroniczną realizuje broker Redis wraz z~kolejką Celery~\cite{celery}, a~moduł AI wykorzystuje modele udostępniane w~ramach infrastruktury CLARIN-PL~\cite{clarin_pl} oraz syntezator mowy Edge~TTS.
-Całość usług serwerowych skonteneryzowano przy użyciu narzędzia Docker~\cite{docker}.
+Całość usług serwerowych skonteneryzowano przy użyciu narzędzia Docker.
 
 \begin{center}
     \techicon{Android}{Android}
@@ -156,13 +155,12 @@ Całość usług serwerowych skonteneryzowano przy użyciu narzędzia Docker~\ci
 \end{center}
 
 \paragraph{Ograniczenia i ryzyka.}
-Podczas projektowania systemu zidentyfikowano również ograniczenia i~ryzyka, które mają wpływ na jego funkcjonalność:
+Podczas projektowania systemu zidentyfikowano następujące ograniczenia i~ryzyka:
 \begin{itemize}
-    \item zależność od usług zewnętrznych dostawców API (m.in. CLARIN-PL~\cite{clarin_pl}, Google Maps~\cite{google_maps}, OpenStreetMap~\cite{osm_overpass}, Nominatim~\cite{nominatim_policy}, Overture~\cite{overture_places})
-    \item koszty dostępu do API oraz narzędzi deweloperskich (w obecnej wersji projekt korzysta jedynie z darmowych funkcjonalności)
-    \item jakość danych geograficznych pochodzących z map oraz serwisów geograficznych
-    \item jakość i szybkość generowanej narracji - ogólna wydajność systemu
-    \item kompatybilność z urządzeniami końcowymi użytkowników (aplikacja mobilna)
+    \item \textbf{zależność od zewnętrznych dostawców} -- działanie kluczowych funkcji zależy od zewnętrznych usług i~API (m.in.\ CLARIN-PL, Google Maps, OpenStreetMap, Nominatim, Overture Maps), co wiąże się z~ryzykiem przerw w~dostępności, szczególnie w~bezpłatnych planach;
+    \item \textbf{jakość danych przestrzennych i~źródeł} -- rzetelność opowieści zależy od kompletności i~aktualności danych mapowych oraz internetowych;
+    \item \textbf{wydajność i~koszty przetwarzania} -- generowanie narracji z~udziałem modeli językowych oraz synteza mowy wiążą się z~narzutem czasowym i~potencjalnymi kosztami przy większej skali;
+    \item \textbf{kompatybilność urządzeń mobilnych} -- działanie aplikacji wymaga weryfikacji na zróżnicowanych urządzeniach z~systemem Android.
 \end{itemize}
 
 \section{Wyniki}
@@ -191,22 +189,7 @@ Cele związane z~zebraniem opinii od użytkowników zewnętrznych (C6) oraz wdro
     \end{tabularx}
 \end{table}
 
-\paragraph{Podsumowanie osiągnięć.}
-W~ramach prac projektowych udało się zrealizować wszystkie zaplanowane funkcjonalności systemu:
-\begin{itemize}
-    \item \textbf{kompletny przepływ przetwarzania} -- aplikacja mobilna, serwer backendowy, kolejka zadań, bazy danych oraz moduł AI komunikują się bez błędów w~pełnym cyklu od odczytu pozycji GPS po odtworzenie nagrania;
-    \item \textbf{spersonalizowana forma narracji} -- generowane treści mają charakter ciągłej, angażującej opowieści dopasowanej do zainteresowań użytkownika;
-    \item \textbf{integracja usług zewnętrznych} -- poprawnie zintegrowano kluczowe usługi i~źródła danych, m.in. CLARIN-PL~\cite{clarin_pl}, Google Maps~\cite{google_maps}, OpenStreetMap~\cite{osm_overpass}, Nominatim~\cite{nominatim_policy} oraz Overture Maps~\cite{overture_places}.
-\end{itemize}
-
-\paragraph{Ograniczenia i~elementy niezrealizowane.}
-Obecny stan systemu wiąże się również z~pewnymi niezrealizowanymi elementami:
-\begin{itemize}
-    \item \textbf{brak wdrożenia produkcyjnego i~publikacji} -- aplikacja nie została jeszcze opublikowana ani wdrożona w~środowisku produkcyjnym, a~jej uruchamianie odbywa się w~środowisku deweloperskim;
-    \item \textbf{brak badań satysfakcji i~zewnętrznych opinii} -- system był testowany wyłącznie przez członków zespołu projektowego, bez udostępnienia go zewnętrznym odbiorcom i~bez zebrania ankiet oceniających satysfakcję z użytkowania aplikacji;
-    \item \textbf{brak mechanizmów zapasowych (\emph{fallback}) dla usług zewnętrznych} -- w~przypadku niedostępności lub awarii zewnętrznego dostawcy (np.\ usługi CLARIN-PL) system nie przełącza się automatycznie na alternatywne źródło lub model;
-    \item \textbf{ograniczone rozstrzyganie sprzeczności w~źródłach} -- podczas łączenia informacji z~wielu źródeł system eliminuje powtórzenia, jednak w~sytuacji wystąpienia sprzecznych danych (np.\ różnych dat tego samego wydarzenia) nie rozstrzyga jeszcze automatycznie, która informacja jest poprawna.
-\end{itemize}
+Poza samym zestawieniem celów warto odnotować dwa ograniczenia techniczne widoczne na obecnym etapie: system nie posiada jeszcze mechanizmów zapasowych (\emph{fallback}) na wypadek awarii usług zewnętrznych (np.\ CLARIN-PL), a~przy sprzecznych informacjach w~źródłach (np.\ różnych datach tego samego wydarzenia) usuwa powtórzenia, lecz nie wskazuje jeszcze automatycznie poprawnej wartości.
 
 \subsection{Analiza wydajnościowa i~optymalizacja}
 W~trakcie prac przeprowadzono pomiary czasu wykonania poszczególnych etapów przetwarzania pojedynczego żądania lokalizacyjnego.
@@ -221,7 +204,7 @@ Uzyskany wynik bezpośrednio wpłynął na docelową architekturę systemu:
 
 \subsection{Testy automatyczne, integracyjne i~end-to-end}
 Jakość i~poprawność działania systemu zweryfikowano wielopoziomową strategią testowania, obejmującą łącznie \textbf{376 testów automatycznych} w~całym projekcie (w~tym testy aplikacji mobilnej z~wykorzystaniem Robolectric~\cite{robolectric}, testy modułu AI oraz testy backendu).
-Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektorów 384-wymiarowych, Wikipedia~\cite{wikipedia}, wyszukiwarki, Overture Maps~\cite{overture_places}, Google Places oraz Edge~TTS) zastępowano w~niektórych testach deterministycznymi atrapami uruchamianymi wyłącznie w~jawnym trybie testowym, podczas gdy baza PostgreSQL + PostGIS~\cite{postgis}, API oraz logika domenowa działały w~pełnym środowisku uruchomieniowym.
+Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektorów 384-wymiarowych, Wikipedia, wyszukiwarki, Overture Maps, Google Places oraz Edge~TTS) zastępowano w~niektórych testach deterministycznymi atrapami uruchamianymi wyłącznie w~jawnym trybie testowym, podczas gdy baza PostgreSQL + PostGIS, API oraz logika domenowa działały w~pełnym środowisku uruchomieniowym.
 
 \begin{table}[h]
     \centering
@@ -243,12 +226,12 @@ Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektor�
     \end{tabular}
 \end{table}
 
-Rozkład 80 testów backendu zrealizowanych w~środowisku \texttt{pytest}~\cite{pytest} przedstawia tab.~\ref{tab:testy}.
-Oprócz testów jednostkowych i~kontraktowych (weryfikujących m.in.\ format komunikatów Redis, granice importów między modułami, sumy kontrolne SHA-256 migracji bazodanowych oraz walidację konfiguracji bez ujawniania kluczy dostępowych) wykonano również:
+Rozkład 80 testów backendu zrealizowanych w~środowisku \texttt{pytest} przedstawia tab.~\ref{tab:testy}.
+Oprócz testów jednostkowych i~kontraktowych (m.in.\ format komunikatów Redis, granice modułów, sumy kontrolne SHA-256 migracji oraz walidacja konfiguracji) przeprowadzono:
 \begin{itemize}
-    \item \textbf{test E2E warstwy API i~WebSocket} -- pełny scenariusz na uruchomionej instancji serwera obejmujący sprawdzenie stanu usługi (\emph{health check}), rejestrację i~logowanie, zapis odpowiedzi z~onboardingu, konfigurację parametrów narracji, odczyt dashboard oraz przesłanie lokalizacji przez WebSocket z~odbiorem listy pobliskich punktów (\texttt{pois});
-    \item \textbf{test E2E interfejsu mobilnego w~Maestro~\cite{maestro_docs}} -- zautomatyzowaną ścieżkę składającą się z~\textbf{61 kroków}, weryfikującą czysty start aplikacji, nadanie uprawnień lokalizacji, rejestrację i~logowanie, wybór preferencji, zapis ustawień profilu oraz pełny cykl wycieczki (start, widok mapy, zakończenie i~ekran podsumowania);
-    \item \textbf{testy obciążeniowe w~narzędziu Locust~\cite{locust_docs}} -- badanie stabilności punktów końcowych REST API oraz obsługi współbieżnych zapytań.
+    \item \textbf{test E2E API i~WebSocket} -- pełny scenariusz na uruchomionym serwerze (od \emph{health check}, rejestracji, logowania i~onboardingu po przesłanie lokalizacji przez WebSocket oraz odbiór listy \texttt{pois});
+    \item \textbf{test E2E interfejsu w~Maestro~\cite{maestro_docs}} -- zautomatyzowana ścieżka (\textbf{61 kroków}) obejmująca start aplikacji, uprawnienia, logowanie, preferencje oraz pełny cykl wycieczki z~podsumowaniem;
+    \item \textbf{testy obciążeniowe w~Locust~\cite{locust_docs}} -- weryfikacja stabilności \emph{endpointów} REST API i~obsługi zapytań współbieżnych.
 \end{itemize}
 
 \paragraph{Korzyści dla użytkowników.}
@@ -256,9 +239,8 @@ Użytkownicy otrzymali narzędzie eliminujące konieczność czasochłonnego prz
 Dzięki personalizacji tematycznej oraz automatycznemu wykrywaniu atrakcji w~pobliżu spacer staje się bardziej angażujący dla odbiorcy, a~opowieści są generowane na podstawie rzeczywistych źródeł wiedzy o~danym miejscu oraz są dopasowane do zainteresowań użytkownika.
 
 \section{Wnioski}
-Realizacja projektu De\_Trail potwierdziła, że połączenie usług lokalizacyjnych, otwartych zbiorów danych przestrzennych (Overture Maps, Nominatim) oraz dużych modeli językowych z~syntezą mowy pozwala zbudować funkcjonalny, kontekstowy przewodnik turystyczny, spełniający rolę towarzysza i kompana podróży.
-Kluczowym wnioskiem inżynierskim jest konieczność asynchronicznego oddzielenia wnioskowania LLM (odpowiadającego za ok.\ 91\% czasu przetwarzania danych) od warstwy komunikacji z~aplikacją mobilną za pomocą kolejki zadań i~protokołu WebSocket.
-Istotną wartością projektu jest także rygorystyczne podejście do testowania: zastosowanie rozbudowanego zestawu testów pozwoliło na niezawodną weryfikację logiki domenowej, kontraktu danych oraz stabilności integracji.
+Projekt De\_Trail potwierdził, że połączenie danych lokalizacyjnych, otwartych zasobów przestrzennych (Overture Maps, Nominatim) oraz modeli językowych z~syntezą mowy pozwala zbudować kontekstowy przewodnik wspierający spontaniczne zwiedzanie.
+Kluczową decyzją architektoniczną było przeniesienie wnioskowania LLM (ok.\ 91\% czasu obsługi żądania w~prototypie) do asynchronicznych zadań w~tle z~komunikacją przez WebSocket, a~rozbudowany zestaw testów automatycznych i~scenariuszy E2E potwierdził stabilność zrealizowanych modułów w~środowisku testowym.
 
 \section{Kierunki rozwoju}
 Dalszy rozwój systemu De\_Trail jest możliwy poprzez ukończenie celów C6 i C7, a także w innych obszarach:
