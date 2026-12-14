@@ -51,6 +51,18 @@ Wymagania funkcjonalne zostały sformułowane w postaci historyjek użytkownika,
   \item Jako użytkownik chcę mieć możliwość konfiguracji aplikacji (języka, konta, parametrów syntezy mowy), aby móc dopasować ją do swoich potrzeb. 
 \end{enumerate}
 
+\section{Wymagania niefunkcjonalne}
+
+Oprócz wymagań funkcjonalnych określono kluczowe wymagania niefunkcjonalne dotyczące jakości, niezawodności, bezpieczeństwa oraz przenośności produktu:
+\begin{itemize}
+  \item \textbf{Wydajność i ciągłość odtwarzania} -- operacje sieciowe, pozyskiwanie wiedzy oraz synteza mowy po stronie serwerowej muszą działać asynchronicznie, aby nie blokować obsługi bieżących żądań lokalizacyjnych. Aplikacja mobilna powinna wyprzedzająco żądać kolejnej narracji jeszcze przed zakończeniem odtwarzania bieżącego nagrania, a przesyłanie dźwięku powinno odbywać się w postaci ramek binarnych bez narzutu kodowania tekstowego.
+  \item \textbf{Niezawodność i odporność na utratę łączności} -- chwilowa utrata zasięgu sieci podczas spaceru nie może powodować natychmiastowego przerwania sesji zwiedzania; serwer powinien utrzymywać sesję przez okres łaski (60~s), a aplikacja mobilna automatycznie ponawiać połączenie. Zapisana historia zakończonych wycieczek oraz zaplanowane trasy powinny być dostępne do przeglądania w trybie offline.
+  \item \textbf{Działanie w tle i obsługa bez ekranu} -- sesja zwiedzania musi działać stabilnie po zminimalizowaniu aplikacji lub zablokowaniu ekranu (w ramach usługi pierwszoplanowej Androida), udostępniając sterowanie odtwarzaniem z poziomu powiadomienia systemowego, ekranu blokady oraz przycisków na słuchawkach.
+  \item \textbf{Bezpieczeństwo i prywatność} -- uwierzytelnianie musi opierać się na tokenach (OAuth~2.0 / JWT) z obsługą logowania kontem Google; krótkotrwały token dostępowy powinien być przechowywany wyłącznie w pamięci operacyjnej urządzenia. Aplikacja nie może wymagać stałego uprawnienia do lokalizacji w tle poza aktywną sesją sygnalizowaną powiadomieniem, a tymczasowe pliki audio muszą być automatycznie usuwane po zakończeniu sesji i po upływie czasu życia na serwerze.
+  \item \textbf{Zgodność platformowa i wielojęzyczność} -- aplikacja mobilna musi wspierać urządzenia z systemem Android w wersji co najmniej 7.0 (API Level 24), obsługiwać motyw jasny, ciemny i systemowy oraz udostępniać interfejs użytkownika i ankietę wstępną w języku polskim i angielskim, przy wsparciu wielojęzycznej syntezy mowy.
+  \item \textbf{Przenośność i skalowalność} -- komponenty serwerowe powinny być uruchamiane w kontenerach Docker, a stan aktywnych sesji przechowywany poza pamięcią pojedynczego procesu (w Redis), co umożliwia niezależne skalowanie aplikacji serwerowej, serwisu AI oraz procesów roboczych.
+\end{itemize}
+
 \section{Diagram przypadków użycia}
 Główne przypadki użycia systemu, pogrupowane według modułów aplikacji, przedstawia rysunek \ref{fig:chapter6/use-cases}.
 

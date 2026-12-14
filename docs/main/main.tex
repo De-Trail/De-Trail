@@ -20,7 +20,7 @@
 \thirdauthor{Maciej Piotrowski}
 \fourthauthor{Michał Sachanbiński}
 \promotor{mgr inż. Dominika Dudziak-Gajowiak}
-\kvpl{3-6 słów kluczowych}
+\kvpl{przewodnik turystyczny, duże modele językowe, Android, synteza mowy, lokalizacja GPS}
 
 
 \begin{document}
@@ -42,7 +42,21 @@
 % Please read :
 %https://www.overleaf.com/learn/latex/Bibliography_management_with_bibtex
 \pagestyle{bibliographyStyle}
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliografia}
 \bibliographystyle{abbrv}
 \bibliography{bibliography}
+
+\clearpage
+\pagestyle{ListofFiguresStyle}
+\phantomsection
+\addcontentsline{toc}{chapter}{\listfigurename}
+\listoffigures
+
+\clearpage
+\pagestyle{ListofTablesStyle}
+\phantomsection
+\addcontentsline{toc}{chapter}{\listtablename}
+\listoftables
 
 \end{document}
