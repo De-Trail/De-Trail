@@ -83,7 +83,7 @@ Trzeci, najdłuższy sprint (4 tygodnie) obejmował domknięcie przeniesionego z
     S3-5 & Planer tras (wzorzec Reducer, Google Routes API) i nawigacja (Google Navigation SDK) & Jakub Gryko & 8 & ukończone \\
     S3-6 & Endpointy planera tras (OSRM, Google Places), migracje Alembic i testy aplikacji serwerowej & Błażej Kowal & 8 & ukończone \\
     S3-7 & Konfiguracja kontenerowa i uruchomienie w środowisku testowym (wieloetapowy Docker, sondy stanu) & Błażej Kowal & 5 & ukończone \\
-    S3-8 & Pipeline CI/CD (GitHub Actions), testy E2E (Maestro) oraz testy obciążeniowe (Locust) & Michał Sachanbiński & 5 & ukończone \\
+    S3-8 & Pipeline CI/CD (GitHub Actions), testy E2E (Maestro \cite{maestro_docs}) oraz testy obciążeniowe (Locust \cite{locust_docs}) & Michał Sachanbiński & 5 & ukończone \\
     S3-9 & Testy jednostkowe mapy i podsumowania oraz skrypty pomocnicze backendu & Maciej Piotrowski & 3 & ukończone \\
     S3-10 & Szkielet dokumentacji LaTeX oraz opis architektury i implementacji aplikacji mobilnej & Jakub Gryko & 5 & ukończone \\
     S3-11 & Opis architektury i implementacji aplikacji serwerowej & Błażej Kowal & 5 & ukończone \\
@@ -179,7 +179,7 @@ Na początku przedsięwzięcia zdefiniowano siedem głównych celów projektowyc
     C2 & Personalizowana narracja i synteza mowy & Generowanie ciągłej opowieści przez LLM (CLARIN) i synteza mowy Edge TTS & osiągnięty \\
     C3 & Bezobsługowe zwiedzanie w tle & Odtwarzanie przy zablokowanym ekranie z obsługą Media3 i przycisków słuchawek & osiągnięty \\
     C4 & Zarządzanie trasą i historią wycieczek & Działający planer tras oraz lokalny i serwerowy zapis odbytych wycieczek & osiągnięty \\
-    C5 & Stabilność, integracja i weryfikacja automatyczna & Spójna współpraca modułów oraz zestaw testów jednostkowych, integracyjnych, E2E i obciążeniowych & osiągnięty \\
+    C5 & Stabilność, integracja i weryfikacja automatyczna & Spójna współpraca modułów oraz zestaw testów jednostkowych (\path{pytest} \cite{pytest}, Robolectric \cite{robolectric}), integracyjnych, E2E i obciążeniowych & osiągnięty \\
     C6 & Walidacja z użytkownikami i ankiety satysfakcji & Brak przeprowadzonych ankiet; testy prowadzone wyłącznie w gronie zespołu & nieosiągnięty \\
     C7 & Wdrożenie produkcyjne i publikacja & System uruchamiany w środowisku deweloperskim i testowym; brak publikacji w Google Play & nieosiągnięty \\
     \bottomrule
@@ -189,6 +189,6 @@ Na początku przedsięwzięcia zdefiniowano siedem głównych celów projektowyc
 Przebieg prac pozwolił sformułować kilka istotnych wniosków projektowych:
 \begin{itemize}
   \item \textbf{Optymalizacja ścieżki AI i dobór modelu.} Pomiary przeprowadzone na prototypie wykazały, że wnioskowanie modelu językowego odpowiadało za ok. 91\% czasu obsługi pojedynczego żądania lokalizacyjnego, a wstępnie testowane środowisko NVIDIA NIM charakteryzowało się niestabilnymi czasami odpowiedzi. Zadecydowało to o przeniesieniu pozyskiwania wiedzy do równoległych zadań w tle, wprowadzeniu trwałej bazy wiedzy (\path{pgvector}) z buforowaniem fragmentów oraz migracji na model \path{gemma-4-26b-a4b-it} w infrastrukturze CLARIN.
-  \item \textbf{Zarządzanie zakresem i priorytetami.} W trakcie realizacji zrezygnowano z rozwijania dodatkowego panelu webowego na rzecz dopracowania trzech głównych komponentów systemu (aplikacji mobilnej, aplikacji serwerowej i serwisu AI). Mimo to w ramach ograniczonego czasu kursu nie udało się zamknąć celów C6 oraz C7 -- wdrożenia produkcyjnego wraz z publikacją w sklepie Google Play oraz pilotażowych spacerów z ankietami użyteczności dla zewnętrznych odbiorców.
-  \item \textbf{Zidentyfikowane obszary dalszego rozwoju.} Poza domknięciem celów C6 i C7 warto w kolejnych etapach dodać mechanizmy zapasowe (\textit{fallback}) na wypadek niedostępności zewnętrznych usług (np. API CLARIN lub dostawcy TTS) oraz automatyczne rozstrzyganie sprzecznych informacji pozyskanych z różnych źródeł internetowych.
+  \item \textbf{Zarządzanie zakresem i priorytetami.} W ramach pierwszej wersji systemu skupiono się wyłącznie na dopracowaniu trzech głównych komponentów (aplikacji mobilnej, aplikacji serwerowej i serwisu AI). Ze względu na ograniczenia czasowe kursu oraz wymogi formalne publikacji w sklepie Google Play \cite{google_play_testing} nie udało się zamknąć celów C6 oraz C7 -- wdrożenia produkcyjnego wraz z publikacją aplikacji oraz pilotażowych spacerów z ankietami użyteczności dla zewnętrznych odbiorców.
+  \item \textbf{Zidentyfikowane obszary dalszego rozwoju.} Poza domknięciem celów C6 i C7 potencjalnymi kierunkami rozwoju są: dodanie mechanizmów zapasowych (\textit{fallback}) na wypadek niedostępności zewnętrznych usług (np. API CLARIN lub dostawcy TTS), automatyczne rozstrzyganie sprzecznych informacji pozyskanych z różnych źródeł internetowych oraz rozbudowa systemu o aplikację webową do zarządzania kontem, preferencjami i zaplanowanymi trasami z poziomu przeglądarki.
 \end{itemize}
