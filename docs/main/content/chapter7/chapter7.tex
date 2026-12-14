@@ -1,6 +1,21 @@
 \chapter{Projekt produktu programowego}
 %% np. opis decyzji architektonicznych, projekt architektury, bazy danych, zastosowane wzorce projektowe
 
+\section{Architektura ogólna systemu}
+System De\_Trail zaprojektowano w architekturze rozproszonej, złożonej z trzech głównych modułów oprogramowania oraz zestawu usług wspierających uruchamianych w kontenerach Docker:
+\begin{itemize}
+  \item \textbf{Aplikacja mobilna} -- natywny klient dla systemu Android, odpowiadający za interfejs użytkownika, odczyt pozycji GPS, lokalne przechowywanie historii oraz zaplanowanych tras (Room), odtwarzanie nagrań narracji w tle (Media3) oraz nawigację pieszą.
+  \item \textbf{Aplikacja serwerowa} -- centralny punkt komunikacji z aplikacją mobilną (HTTP REST i WebSocket), zarządzający uwierzytelnianiem, sesjami zwiedzania, zapisem tras w bazie przestrzennej PostgreSQL z PostGIS, syntezą mowy (Edge TTS) oraz zadaniami w tle (Celery).
+  \item \textbf{Serwis AI} -- niezależny komponent przetwarzania asynchronicznego, który odbiera zdarzenia lokalizacji przez Redis, pozyskuje i deduplikuje wiedzę o otoczeniu w bazie PostgreSQL z rozszerzeniami PostGIS i \path{pgvector}, przechowuje obrazy w MinIO oraz generuje spersonalizowane fragmenty narracji z wykorzystaniem modelu językowego w infrastrukturze CLARIN-PL.
+\end{itemize}
+
+Komunikacja między aplikacją serwerową a serwisem AI odbywa się asynchronicznie za pośrednictwem brokera Redis (strumień \path{location:events} oraz kanały Pub/Sub \path{tour:{id}}), co izoluje długotrwałe operacje pozyskiwania wiedzy i wnioskowania modelu językowego od obsługi połączeń klienckich. Ogólną architekturę systemu wraz z powiązaniami z usługami zewnętrznymi przedstawia rysunek \ref{fig:chapter7/system-architecture}.
+
+\cfourfigure{2}{chapter7/system-architecture}{Diagram architektury ogólnej systemu De\_Trail}
+
+Szczegółowy projekt poszczególnych modułów opisano w kolejnych sekcjach rozdziału.
+\pagebreak
+
 \input{content/chapter7/subchapter_backend.tex}
 \pagebreak
 \input{content/chapter7/subchapter_ai.tex}

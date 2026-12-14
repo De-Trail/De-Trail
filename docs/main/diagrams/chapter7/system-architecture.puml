@@ -1,0 +1,54 @@
+@startuml
+!include <C4/C4_Container>
+
+top to bottom direction
+skinparam defaultFontName "DejaVu Sans"
+skinparam wrapWidth 190
+skinparam maxMessageSize 140
+skinparam nodesep 35
+skinparam ranksep 55
+hide stereotype
+
+Person(user, "Użytkownik", "Turysta zwiedzający miasto z narracją lub planujący trasę")
+
+System_Boundary(detrail, "System De_Trail") {
+  Container(mobile, "Aplikacja mobilna", "Android, Kotlin, Jetpack Compose", "Interfejs użytkownika, odczyt GPS, baza Room, odtwarzanie w tle (Media3)")
+  Container(backend, "Aplikacja serwerowa", "Python, FastAPI, Celery", "API REST i WebSocket, sesje zwiedzania, okres łaski, synteza mowy, zadania w tle")
+  ContainerDb(redis, "Redis", "Streams, Pub/Sub, Cache", "Stan sesji, strumień lokalizacji, kanały wyników, broker Celery")
+  Container(ai, "Serwis AI", "Python, Sentence Transformers", "Równoległe pozyskiwanie wiedzy, ranking semantyczny i generowanie narracji")
+
+  ContainerDb(appdb, "Baza aplikacji", "PostgreSQL 16 + PostGIS", "Użytkownicy, preferencje, geometrie tras, punkty POI")
+  Container(osrm, "OSRM", "C++ (profil pieszy)", "Wyznaczanie przebiegu tras pieszych (GeoJSON)")
+  ContainerDb(aidb, "Baza wiedzy AI", "PostgreSQL 16 + PostGIS + pgvector", "Obszary, POI, fakty atomowe, obserwacje i wektory")
+  ContainerDb(minio, "MinIO", "Magazyn obiektowy", "Obrazy obszarów i punktów POI")
+}
+
+System_Ext(google, "Usługi Google", "Sign-In, Maps, Navigation SDK, Routes API, Places API")
+System_Ext(tts, "Edge TTS", "Neuronowa synteza mowy ze znacznikami czasu słów")
+System_Ext(clarin, "API CLARIN-PL", "Model LLM (gemma-4-26b-a4b-it)")
+System_Ext(sources, "Źródła danych i wiedzy", "Nominatim, Overture Maps, Wikimedia, Tavily / DDGS")
+
+Rel_D(user, mobile, "Korzysta z aplikacji")
+Rel_D(mobile, backend, "REST i WebSocket", "HTTPS / WSS")
+Rel_R(mobile, google, "Logowanie, mapy,\nnawigacja, trasy", "HTTPS")
+
+Rel_R(backend, redis, "Zdarzenia i stan sesji", "Streams / Pub/Sub")
+Rel_R(redis, ai, "Zdarzenia lokalizacji /\nwyniki narracji i POI", "Streams / Pub/Sub")
+
+Rel_D(backend, appdb, "Zapis i odczyt danych", "SQL / PostGIS")
+Rel_D(backend, osrm, "Trasa piesza", "HTTP")
+Rel_D(backend, tts, "Synteza narracji", "HTTPS")
+Rel_U(backend, google, "Wyszukiwanie miejsc", "Places API")
+
+Rel_D(ai, aidb, "Zapis i wyszukiwanie\nfaktów", "SQL / pgvector")
+Rel_D(ai, minio, "Zapis obrazów", "S3 API")
+Rel_D(ai, clarin, "Ekstrakcja faktów\ni redakcja narracji", "HTTPS")
+Rel_D(ai, sources, "Geokodowanie, POI,\nartykuły i wyszukiwanie", "HTTPS")
+
+legend right
+|= |= element |
+|<#08427B>    | osoba |
+|<#438DD5>    | kontener / magazyn danych |
+|<#999999>    | system zewnętrzny |
+endlegend
+@enduml
