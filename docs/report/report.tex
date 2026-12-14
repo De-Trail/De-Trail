@@ -77,7 +77,7 @@ Projekt adresuje cztery główne grupy użytkowników (\emph{User Personas}), kt
     \end{tabularx}
 \end{table}
 
-Projekt odpowiada więc na potrzeby indywidualnych odbiorców - turystów - którzy chcą podróżować oraz zwiedzać i~poznawać historię oraz charakter odwiedzanych miejsc w~formie ciekawej opowieści, którą mogą odsłuchiwać w~czasie spacerowania.
+Projekt odpowiada więc na potrzeby indywidualnych odbiorców -- turystów -- którzy chcą podróżować oraz zwiedzać i~poznawać historię oraz charakter odwiedzanych miejsc w~formie ciekawej opowieści, którą mogą odsłuchiwać w~czasie spacerowania.
 
 Na początku prac sformułowano siedem głównych celów projektu wraz z~kryteriami sukcesu (tab.~\ref{tab:cele}).
 
@@ -105,7 +105,7 @@ Rozwiązania z~zakresu inteligentnych przewodników turystycznych są już dost�
 Zawierają one podobne funkcjonalności, jednak często ograniczają się do odtwarzania wcześniej przygotowanych treści lub wymagają aktywnej interakcji użytkownika z~aplikacją podczas zwiedzania.
 
 W~literaturze problemu wskazuje się na wysoki potencjał systemów z~zakresu inteligentnej turystyki (\emph{Smart Tourism}), czyli podejścia, które łączy nowoczesne technologie cyfrowe z~wygodą podróżnych, ekologią i~lokalną kulturą~\cite{gretzel2015smart}, a~systemy z~tego zakresu opierają się na dostosowywaniu treści do kontekstu użytkownika.
-Publikacje wspominają również o~innym aspekcie - \emph{Retrieval-Augmented Generation} (RAG)~\cite{lewis2020rag}, w~którym generowanie odpowiedzi przez model językowy opiera się na uprzednio sprawdzonych, wiarygodnych źródłach wiedzy. Projekt De\_Trail wykorzystuje oba podejścia, łącząc generowanie personalizowanych narracji z~danymi geograficznymi i~informacjami z~wiarygodnych źródeł.
+Publikacje wspominają również o~innym aspekcie -- \emph{Retrieval-Augmented Generation} (RAG)~\cite{lewis2020rag}, w~którym generowanie odpowiedzi przez model językowy opiera się na uprzednio sprawdzonych, wiarygodnych źródłach wiedzy. Projekt De\_Trail wykorzystuje oba podejścia, łącząc generowanie personalizowanych narracji z~danymi geograficznymi i~informacjami z~wiarygodnych źródeł.
 
 \paragraph{Architektura.}
 System podzielono na trzy moduły współpracujące za pośrednictwem REST API (zarządzanie kontem i~ustawieniami, \emph{onboarding}, historia tras) oraz dwukierunkowego kanału WebSocket (strumieniowanie pozycji GPS, narracji tekstowej i~głosowej, planowanie tras), co przedstawiono na rys.~\ref{fig:system-architecture}.
@@ -193,7 +193,7 @@ Poza samym zestawieniem celów warto odnotować dwa ograniczenia techniczne wido
 
 \subsection{Analiza wydajnościowa i~optymalizacja}
 W~trakcie prac przeprowadzono pomiary czasu wykonania poszczególnych etapów przetwarzania pojedynczego żądania lokalizacyjnego.
-Analiza wykazała, że wnioskowanie modelu językowego (LLM) odpowiada za ok.\ 91\% całkowitego czasu obsługi żądania, podczas gdy pozostałe operacje (zapytania przestrzenne, pobranie metadanych i~synteza mowy) stanowią pozostałą część narzutu. Oczywiście jest tak przy założeniu, że serwisy zewnętrzne są w~pełni funkcjonalne (niestety ich awarie lub chwilowy brak dostępności są dość częstym problemem, szczególnie przy korzystaniu tylko z~bezpłatnych opcji dostępu do tych usług).
+Analiza wykazała, że wnioskowanie modelu językowego (LLM) odpowiada za ok.\ 91\% całkowitego czasu obsługi żądania, podczas gdy pozostałe operacje (zapytania przestrzenne, pobranie metadanych i~synteza mowy) stanowią pozostałą część narzutu. Zależność ta zachodzi przy założeniu pełnej dostępności usług zewnętrznych, które w~bezpłatnych planach bywają okresowo niedostępne lub niestabilne.
 
 Uzyskany wynik bezpośrednio wpłynął na docelową architekturę systemu:
 \begin{enumerate}
@@ -203,7 +203,7 @@ Uzyskany wynik bezpośrednio wpłynął na docelową architekturę systemu:
 \end{enumerate}
 
 \subsection{Testy automatyczne, integracyjne i~\emph{end-to-end}}
-Jakość i~poprawność działania systemu zweryfikowano wielopoziomową strategią testowania, przez realizację testów automatycznych w całym projekcie (w~tym testy aplikacji mobilnej z~wykorzystaniem Robolectric~\cite{robolectric}, testy modułu AI oraz testy \emph{backendu}).
+Jakość i~poprawność działania systemu zweryfikowano wielopoziomową strategią testowania, przez realizację testów automatycznych w~całym projekcie (w~tym testy aplikacji mobilnej z~wykorzystaniem Robolectric~\cite{robolectric}, testy modułu AI oraz testy \emph{backendu}).
 Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektorów 384-wymiarowych, Wikipedia, wyszukiwarki, Overture Maps, Google Places oraz Edge~TTS) zastępowano w~niektórych testach deterministycznymi atrapami \emph{mock-up} uruchamianymi wyłącznie w~jawnym trybie testowym, podczas gdy baza PostgreSQL + PostGIS, API oraz logika domenowa działały w~pełnym środowisku uruchomieniowym.
 
 \begin{table}[h]
@@ -236,17 +236,17 @@ Oprócz testów jednostkowych i~kontraktowych (m.in.\ format komunikatów Redis,
 
 \paragraph{Korzyści dla użytkowników.}
 Użytkownicy otrzymali narzędzie eliminujące konieczność czasochłonnego przygotowywania planu zwiedzania i~ciągłego monitorowania działania aplikacji w~trakcie zwiedzania.
-Dzięki personalizacji tematycznej oraz automatycznemu wykrywaniu atrakcji w~pobliżu spacer staje się bardziej angażujący dla odbiorcy, a~opowieści są generowane na podstawie rzeczywistych źródeł wiedzy o~danym miejscu i są dopasowane do zainteresowań użytkownika.
+Dzięki personalizacji tematycznej oraz automatycznemu wykrywaniu atrakcji w~pobliżu spacer staje się bardziej angażujący dla odbiorcy, a~opowieści są generowane na podstawie rzeczywistych źródeł wiedzy o~danym miejscu i~są dopasowane do zainteresowań użytkownika.
 
 \section{Wnioski}
-Projekt De\_Trail potwierdził, że połączenie danych lokalizacyjnych, otwartych zasobów przestrzennych (Overture Maps, Nominatim), dynamicznej bazy wiedzy o regionie wraz z~wektorową deduplikacją informacji oraz modeli językowych z~syntezą mowy pozwala zbudować kontekstowy przewodnik wspierający spontaniczne zwiedzanie.
+Projekt De\_Trail potwierdził, że połączenie danych lokalizacyjnych, otwartych zasobów przestrzennych (Overture Maps, Nominatim), dynamicznej bazy wiedzy o~regionie wraz z~wektorową deduplikacją informacji oraz modeli językowych z~syntezą mowy pozwala zbudować kontekstowy przewodnik wspierający spontaniczne zwiedzanie.
 Kluczową decyzją architektoniczną było przeniesienie wnioskowania LLM do asynchronicznych zadań w~tle z~komunikacją przez WebSocket, a~rozbudowany zestaw testów automatycznych i~scenariuszy E2E potwierdził stabilność zrealizowanych modułów w~środowisku testowym.
 
 \section{Kierunki rozwoju}
 Dalszy rozwój systemu De\_Trail jest możliwy poprzez ukończenie celów C6 i~C7, a~także w~innych obszarach:
 \begin{itemize}
     \item \textbf{weryfikacja działania i~badania satysfakcji} -- przeprowadzenie pilotażowych spacerów (m.in.\ we Wrocławiu) z~udziałem zewnętrznych testerów wraz z~ankietami użyteczności oraz oceną faktograficzności, opóźnień i~kosztów generowania narracji;
-    \item \textbf{przystosowanie pod oczekiwania konkretnych odbiorców} -- dostosowanie charakteru i~szczegółowości narracji do specyficznych grup użytkowników, np.\ poprzez położenie większego nacisku na walor edukacyjny lub typowo turystyczny dla wybranych obszarów;
+    \item \textbf{dostosowanie do oczekiwań konkretnych odbiorców} -- zróżnicowanie charakteru i~szczegółowości narracji dla specyficznych grup użytkowników, np.\ poprzez położenie większego nacisku na walor edukacyjny lub typowo turystyczny dla wybranych obszarów;
     \item \textbf{skalowalność i~odporność infrastruktury} -- poziome skalowanie instancji \emph{backendu} oraz procesów roboczych AI w~oparciu o~broker Redis, uzupełnione o~mechanizmy zapasowe (\emph{fallback}) na wypadek niedostępności usług zewnętrznych oraz weryfikację sprzeczności między źródłami;
     \item \textbf{rozbudowa o~panel webowy} -- stworzenie aplikacji webowej umożliwiającej zarządzanie kontem, preferencjami oraz zaplanowanymi podróżami z~poziomu przeglądarki internetowej;
     \item \textbf{publikacja i~wdrożenie produkcyjne} -- przygotowanie aplikacji do publikacji w~sklepie Google Play~\cite{google_play_testing} oraz przeprowadzenie pełnego wdrożenia (\emph{deployment}) w~środowisku produkcyjnym.
