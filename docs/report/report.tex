@@ -47,8 +47,8 @@ Popularność turystyki nieustannie rośnie, ale turystom często brakuje ciekaw
 Celem projektu De\_Trail było stworzenie mobilnego, kontekstowego przewodnika turystycznego w~formie aplikacji na platformę Android, który generuje spersonalizowaną narrację tekstową i~głosową na podstawie aktualnej lokalizacji użytkownika.
 Aplikacja posiada również moduł umożliwiający planowanie tras i~przeglądanie historii wycieczek.
 Rozwiązanie składa się z~trzech głównych modułów: aplikacji mobilnej, serwera oraz asynchronicznego modułu sztucznej inteligencji.
-System zweryfikowano za pomocą zestawu 376 testów automatycznych (w~tym 80 testów części \emph{backend}), wieloetapowego scenariusza \emph{end-to-end} (61 kroków) z~użyciem narzędzia \emph{Maestro} oraz testów obciążeniowych z~wykorzystaniem \emph{Locust}.
-Badania wydajności oraz testy potwierdziły poprawność komunikacji modułów systemu w~czasie rzeczywistym i~stabilność działania aplikacji w~warunkach obciążenia. Generowana narracja, która stanowi kluczową funkcjonalność systemu, jest poprawnie personalizowana i~oparta na rzeczywistych źródłach informacji.
+System zweryfikowano za pomocą zestawu testów automatycznych, wieloetapowego scenariusza \emph{end-to-end} z~użyciem narzędzia \emph{Maestro} oraz testów obciążeniowych z~wykorzystaniem \emph{Locust}.
+Badania wydajności oraz testy potwierdziły poprawność komunikacji modułów systemu w~czasie rzeczywistym i~stabilność działania aplikacji w~warunkach obciążenia. Generowana narracja, która stanowi kluczową funkcjonalność systemu, jest poprawnie personalizowana i~oparta na dynamicznie uzupełnianej bazie wiedzy na podstawie źródeł internetowych.
 \end{abstract}
 
 \section{Wstęp}
@@ -131,7 +131,7 @@ Schemat działania projektu De\_Trail przedstawiono na rys.~\ref{fig:data-flow}.
 
 W~projekcie De\_Trail przepływ danych przebiega potokowo: \emph{pozycja GPS $\rightarrow$ zbieranie i~filtrowanie danych $\rightarrow$ dynamiczna baza wiedzy $\rightarrow$ generowanie narracji}.
 Każdy fragment narracji zapisuje identyfikatory użytych faktów, co ogranicza ryzyko halucynacji modelu.
-Zamiast opierać się wyłącznie na wiedzy modelu, system pobiera punkty POI z~katalogu Overture Maps~\cite{overture_places}, ustala adres przez Nominatim~\cite{nominatim_policy} i~wzbogaca opisy o~dane z~sieci (m.in.\ Wikipedii), oddzielając przetwarzanie i~generowanie narracji w~module AI od serwera API poprzez kolejkę Redis + Celery.
+Zamiast opierać się wyłącznie na wiedzy modelu, system pobiera punkty POI z~katalogu Overture Maps~\cite{overture_places}, ustala adres przez Nominatim~\cite{nominatim_policy} i~wzbogaca opisy o~dane z~sieci. System wykonuje również deduplikację przez porównanie wektora podobieństw tekstów. Narracja jest personalizowana poprzez wybranie informacji, które najbardziej pasują do preferencji użytkownika.
 
 \paragraph{Technologie.}
 Warstwę kliencką zrealizowano jako natywną aplikację na system Android w~języku Kotlin z~interfejsem napisanym w~Jetpack Compose, klientem sieciowym Ktor, mapami Google Maps SDK oraz lokalną bazą danych SQLite.
@@ -203,8 +203,8 @@ Uzyskany wynik bezpośrednio wpłynął na docelową architekturę systemu:
 \end{enumerate}
 
 \subsection{Testy automatyczne, integracyjne i~\emph{end-to-end}}
-Jakość i~poprawność działania systemu zweryfikowano wielopoziomową strategią testowania, obejmującą łącznie \textbf{376 testów automatycznych} w~całym projekcie (w~tym testy aplikacji mobilnej z~wykorzystaniem Robolectric~\cite{robolectric}, testy modułu AI oraz testy \emph{backendu}).
-Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektorów 384-wymiarowych, Wikipedia, wyszukiwarki, Overture Maps, Google Places oraz Edge~TTS) zastępowano w~niektórych testach deterministycznymi atrapami uruchamianymi wyłącznie w~jawnym trybie testowym, podczas gdy baza PostgreSQL + PostGIS, API oraz logika domenowa działały w~pełnym środowisku uruchomieniowym.
+Jakość i~poprawność działania systemu zweryfikowano wielopoziomową strategią testowania, przez realizację testów automatycznych w całym projekcie (w~tym testy aplikacji mobilnej z~wykorzystaniem Robolectric~\cite{robolectric}, testy modułu AI oraz testy \emph{backendu}).
+Zgodnie z~przyjętą zasadą izolacji, usługi zewnętrzne (LLM, enkoder wektorów 384-wymiarowych, Wikipedia, wyszukiwarki, Overture Maps, Google Places oraz Edge~TTS) zastępowano w~niektórych testach deterministycznymi atrapami \emph{mock-up} uruchamianymi wyłącznie w~jawnym trybie testowym, podczas gdy baza PostgreSQL + PostGIS, API oraz logika domenowa działały w~pełnym środowisku uruchomieniowym.
 
 \begin{table}[h]
     \centering
@@ -239,8 +239,8 @@ Użytkownicy otrzymali narzędzie eliminujące konieczność czasochłonnego prz
 Dzięki personalizacji tematycznej oraz automatycznemu wykrywaniu atrakcji w~pobliżu spacer staje się bardziej angażujący dla odbiorcy, a~opowieści są generowane na podstawie rzeczywistych źródeł wiedzy o~danym miejscu i są dopasowane do zainteresowań użytkownika.
 
 \section{Wnioski}
-Projekt De\_Trail potwierdził, że połączenie danych lokalizacyjnych, otwartych zasobów przestrzennych (Overture Maps, Nominatim) oraz modeli językowych z~syntezą mowy pozwala zbudować kontekstowy przewodnik wspierający spontaniczne zwiedzanie.
-Kluczową decyzją architektoniczną było przeniesienie wnioskowania LLM (ok.\ 91\% czasu obsługi żądania w~prototypie) do asynchronicznych zadań w~tle z~komunikacją przez WebSocket, a~rozbudowany zestaw testów automatycznych i~scenariuszy E2E potwierdził stabilność zrealizowanych modułów w~środowisku testowym.
+Projekt De\_Trail potwierdził, że połączenie danych lokalizacyjnych, otwartych zasobów przestrzennych (Overture Maps, Nominatim), dynamicznej bazy wiedzy o regionie wraz z~wektorową deduplikacją informacji oraz modeli językowych z~syntezą mowy pozwala zbudować kontekstowy przewodnik wspierający spontaniczne zwiedzanie.
+Kluczową decyzją architektoniczną było przeniesienie wnioskowania LLM do asynchronicznych zadań w~tle z~komunikacją przez WebSocket, a~rozbudowany zestaw testów automatycznych i~scenariuszy E2E potwierdził stabilność zrealizowanych modułów w~środowisku testowym.
 
 \section{Kierunki rozwoju}
 Dalszy rozwój systemu De\_Trail jest możliwy poprzez ukończenie celów C6 i~C7, a~także w~innych obszarach:
