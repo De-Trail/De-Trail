@@ -1,2 +1,59 @@
 \chapter{Założenia wstępne}
-np. dobór technologii, przyjęte ograniczenia
+
+Przed przystąpieniem do projektowania i implementacji systemu określono główne założenia architektoniczne, dobór stosu technologicznego dla każdej warstwy produktu oraz ograniczenia wynikające z zakresu przedsięwzięcia, dostępnych zasobów i specyfiki usług zewnętrznych.
+
+\section{Założenia architektoniczne}
+
+Przyjęto następujące fundamentalne założenia dotyczące budowy systemu:
+\begin{itemize}
+  \item \textbf{Podział na trzy niezależne komponenty.} System podzielono na aplikację mobilną, aplikację serwerową oraz serwis AI. Rozdzielenie aplikacji serwerowej od serwisu AI pozwala rozwijać i skalować przetwarzanie danych językowych niezależnie od obsługi połączeń klienckich oraz bazy użytkowników.
+  \item \textbf{Model cienkiego klienta mobilnego.} Cała logika biznesowa związana z pozyskiwaniem wiedzy, generowaniem tekstu narracji oraz syntezą mowy realizowana jest po stronie serwerowej. Aplikacja mobilna odpowiada wyłącznie za interfejs użytkownika, odczyt pozycji GPS, lokalne przechowywanie historii i zaplanowanych tras, komunikację z serwerem oraz odtwarzanie dźwięku (również w tle).
+  \item \textbf{Komunikacja asynchroniczna i sterowana zdarzeniami.} Ze względu na długotrwały charakter sesji zwiedzania oraz czasochłonność operacji pozyskiwania wiedzy i syntezy mowy przyjęto dwukierunkową komunikację WebSocket między aplikacją mobilną a serwerem (obok interfejsu HTTP REST dla operacji CRUD i uwierzytelniania) oraz asynchroniczną wymianę zdarzeń przez Redis (Streams i Pub/Sub) między serwerem a serwisem AI.
+  \item \textbf{Konteneryzacja części serwerowej.} Usługi serwerowe i towarzyszące (aplikacja serwerowa, workery Celery, serwis AI, bazy danych PostgreSQL, Redis, MinIO oraz silnik OSRM) uruchamiane są w kontenerach Docker zarządzanych za pomocą Docker Compose, co zapewnia powtarzalność środowisk deweloperskiego, testowego i uruchomieniowego.
+  \item \textbf{Prywatność i bezpieczeństwo danych.} Komunikacja uwierzytelniona opiera się na tokenach w standardzie OAuth~2.0 (krótkotrwały token dostępowy przechowywany wyłącznie w pamięci operacyjnej urządzenia oraz token odświeżania). Dostęp do lokalizacji w aplikacji mobilnej realizowany jest w ramach usługi pierwszoplanowej ze stałym powiadomieniem, bez żądania stałego uprawnienia do lokalizacji w tle.
+\end{itemize}
+
+\section{Dobór technologii}
+
+Dobór narzędzi i bibliotek dla poszczególnych części systemu podyktowany był wymaganiami wydajnościowymi, wsparciem dla przetwarzania asynchronicznego, jakością ekosystemu oraz możliwością uruchomienia większości komponentów bez ponoszenia wysokich kosztów licencyjnych. Zestawienie kluczowych wyborów technologicznych przedstawia tabela \ref{tab:initial-tech-stack}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Dobór głównych technologii w poszczególnych modułach systemu}\label{tab:initial-tech-stack}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.18\linewidth} >{\raggedright\arraybackslash}p{0.34\linewidth} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Moduł} & \textbf{Wybrane technologie} & \textbf{Uzasadnienie wyboru} \\
+    \midrule
+    Aplikacja mobilna & Kotlin, Jetpack Compose, Material Design 3, Room, DataStore, Ktor, Koin, Media3 & Natywny dostęp do usługi pierwszoplanowej, ciągłego GPS, sterowania multimediami na ekranie blokady oraz Google Navigation SDK bez konieczności pisania mostów natywnych. \\
+    \addlinespace
+    Aplikacja serwerowa & Python 3.11, FastAPI, Uvicorn, SQLAlchemy 2.0, PostgreSQL 16 + PostGIS, Redis, Celery, Edge TTS & Natywna obsługa asynchroniczności (\path{asyncio}) dla wielu jednoczesnych sesji WebSocket, wsparcie zapytań przestrzennych w PostGIS oraz bezpłatna neuronowa synteza mowy ze znacznikami słów. \\
+    \addlinespace
+    Serwis AI & Python, PostgreSQL 16 + PostGIS + pgvector, MinIO, Sentence Transformers, CLARIN API (\path{gemma-4-26b-a4b-it}) & Trwała baza wiedzy z wyszukiwaniem przestrzennym i wektorowym, lokalne obliczanie osadzeń tekstu bez kosztów API oraz stabilny, szybki model LLM do pracy z narzędziami i redakcji narracji. \\
+    \addlinespace
+    Dane mapowe i nawigacja & Google Maps, Navigation SDK, Routes API, Places API; OSRM, Overture Maps, Nominatim, Wikimedia, Tavily / DDGS & Podejście hybrydowe: wysoka jakość map, nawigacji pieszej i wyszukiwania nazw z usług Google połączona z otwartymi danymi geograficznymi i encyklopedycznymi po stronie serwerowej. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Wybór natywnej aplikacji Android}
+Na etapie założeń rozważano rozwiązania wieloplatformowe (np. React Native), jednak odrzucono je ze względu na ścisłą integrację z funkcjami systemowymi Androida: usługą pierwszoplanową łączącą lokalizację z odtwarzaniem multimediów, biblioteką Media3 oraz natywnym komponentem Google Navigation SDK. W technologiach wieloplatformowych wymagałoby to implementacji własnych modułów natywnych, co niwelowałoby zysk ze współdzielenia kodu.
+
+\paragraph{Wybór ekosystemu Python po stronie serwerowej i AI}
+Zastosowanie języka Python zarówno w aplikacji serwerowej, jak i w serwisie AI ujednoliciło stos technologiczny części serwerowej i zapewniło bezpośredni dostęp do dojrzałych bibliotek do uczenia maszynowego (\path{sentence-transformers}, \path{torch}), pracy z danymi przestrzennymi (GeoAlchemy2) oraz asynchronicznej komunikacji sieciowej (FastAPI, \path{httpx}, \path{redis}).
+
+\paragraph{Wybór modelu językowego i dostawcy syntezy mowy}
+Przyjęto założenie o wykorzystaniu zewnętrznego API dla dużego modelu językowego, aby uniknąć konieczności utrzymywania własnej infrastruktury z procesorami graficznymi o dużej pamięci. Po wstępnych próbach prototypowych w środowisku NVIDIA NIM (gdzie występowały przekroczenia limitów czasu) zdecydowano się na infrastrukturę CLARIN i model \path{gemma-4-26b-a4b-it}. Z kolei w warstwie syntezy mowy zaprojektowano abstrakcyjny interfejs dostawcy z domyślną implementacją Edge TTS (obsługującą dziesięć języków i znaczniki czasu słów), co umożliwia późniejsze podłączenie komercyjnych dostawców (np. Google TTS) bez zmian w pozostałych warstwach systemu.
+
+\section{Przyjęte ograniczenia}
+
+Ze względu na ramy czasowe projektu oraz charakter rozwiązania w pierwszej wersji produktu przyjęto następujące ograniczenia:
+\begin{itemize}
+  \item \textbf{Platforma docelowa.} Aplikacja mobilna wspiera wyłącznie urządzenia z systemem Android w wersji co najmniej 7.0 (API Level 24). Nie przewidziano implementacji wersji dla systemu iOS ani webowego klienta dla użytkownika końcowego.
+  \item \textbf{Wymagany dostęp do sieci i sygnału GPS.} Prowadzenie sesji zwiedzania, generowanie narracji, synteza mowy oraz planowanie tras wymagają aktywnego połączenia z internetem oraz włączonych usług dokładnej lokalizacji. W trybie offline użytkownik ma dostęp wyłącznie do wcześniej zapisanej historii wycieczek i listy zaplanowanych tras.
+  \item \textbf{Zakres językowy.} Interfejs aplikacji mobilnej oraz ankieta preferencji wstępnych udostępniane są w dwóch językach: polskim i angielskim. Dostawca syntezy mowy Edge TTS ma skonfigurowane głosy dla dziesięciu języków, przy czym wbudowany podgląd testowy głosu w ustawieniach obejmuje język polski i angielski.
+  \item \textbf{Ograniczenia planera tras i danych mapowych.} Pojedyncza zaplanowana trasa piesza może zawierać od 2 do 25 przystanków. W środowisku uruchomieniowym lokalna instancja silnika OSRM wykorzystuje wycinek danych mapowych dla wybranego regionu (w konfiguracji deweloperskiej jest to województwo dolnośląskie).
+  \item \textbf{Zależność od usług zewnętrznych i opóźnienia.} Jakość oraz czas przygotowania narracji zależą od dostępności i czasów odpowiedzi zewnętrznych usług (API CLARIN, Google Maps/Places/Routes, Nominatim, Wikimedia, Tavily/DuckDuckGo, Edge TTS). W celu zminimalizowania odczuwalnych opóźnień założono równoległe pozyskiwanie wiedzy, tymczasowe fragmenty źródłowe oraz uprzednie żądanie kolejnej narracji jeszcze w trakcie odtwarzania bieżącej.
+  \item \textbf{Tymczasowy charakter nagrań i obsługa rozłączeń.} Pliki dźwiękowe z narracją nie są archiwizowane bezterminowo -- na serwerze podlegają cyklicznemu usuwaniu po upływie czasu życia (domyślnie 3600 sekund), a na urządzeniu mobilnym są czyszczone po zakończeniu sesji. W przypadku utraty łączności w trakcie zwiedzania serwer utrzymuje aktywną sesję przez 60 sekund okresu łaski.
+  \item \textbf{Pojedyncza rola użytkownika i zakres funkcji.} System projektowany jest dla jednego aktora -- użytkownika końcowego (turysty). Zakres pierwszej wersji nie obejmuje panelu administracyjnego, funkcji społecznościowych (np. udostępniania tras między użytkownikami), rezerwacji biletów ani mechanizmów płatności.
+\end{itemize}

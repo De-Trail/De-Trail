@@ -1,2 +1,67 @@
 \chapter{Stan wiedzy w obszarze przedsięwzięcia}
-np. analiza istniejących rozwiązań z podsumowaniem, opis porównywanych metod
+
+Rozwój urządzeń mobilnych wyposażonych w odbiorniki GPS oraz postęp w dziedzinie dużych modeli językowych (LLM) i syntezy mowy (TTS) sprawiły, że cyfrowe narzędzia coraz częściej zastępują tradycyjne przewodniki papierowe oraz stacjonarne audioprzewodniki. Współczesny turysta oczekuje rozwiązania, które z jednej strony dostarcza rzetelnych informacji o otoczeniu, a z drugiej nie wymaga ciągłego patrzenia w ekran urządzenia podczas spaceru po mieście.
+
+\section{Analiza istniejących rozwiązań}
+
+Rozwiązania wspierające zwiedzanie miast można podzielić na cztery główne grupy, różniące się sposobem prezentacji treści, stopniem personalizacji oraz rolą lokalizacji użytkownika.
+
+\paragraph{Aplikacje mapowe i nawigacyjne}
+Najpowszechniej używanymi narzędziami podczas podróży są uniwersalne aplikacje mapowe, takie jak Google Maps czy Apple Maps. Zapewniają one dokładne wyznaczanie tras pieszych, rozbudowane bazy punktów POI, godziny otwarcia oraz zdjęcia i oceny użytkowników. Ich głównym ograniczeniem z punktu widzenia zwiedzania jest brak narracji -- aplikacje te skupiają się na doprowadzeniu użytkownika z punktu A do punktu B oraz na prezentacji krótkich, wizytówkowych opisów, które wymagają aktywnego czytania na ekranie telefonu.
+
+\paragraph{Mobilne audioprzewodniki}
+Aplikacje takie jak izi.TRAVEL, VoiceMap czy Rick Steves Audio Europe oferują nagrania głosowe przygotowane przez profesjonalnych przewodników lub instytucje kultury, często wyzwalane automatycznie na podstawie położenia GPS wzdłuż wcześniej opracowanej trasy. Zapewniają one wysoką jakość merytoryczną i spójny styl opowieści, jednak ich zasoby są statyczne. Treść nie dostosowuje się do zainteresowań słuchacza ani preferowanej formy zwracania się, a zasięg obejmuje głównie najpopularniejsze dzielnice i zabytki. Użytkownik, który zboczy z wyznaczonego szlaku lub chce spontanicznie poznawać mniej znane okolice, nie otrzymuje narracji.
+
+\paragraph{Katalogi atrakcji i serwisy z recenzjami}
+Serwisy takie jak TripAdvisor czy GetYourGuide koncentrują się na wyszukiwaniu popularnych atrakcji, porównywaniu opinii oraz rezerwacji wycieczek z przewodnikiem. Są użyteczne na etapie planowania wyjazdu, ale nie pełnią roli aktywnego towarzysza podczas spaceru. Prezentowane informacje mają charakter tekstowo-graficzny i faworyzują najbardziej rozpoznawalne obiekty, pomijając lokalny kontekst mniejszych miejsc mijanych po drodze.
+
+\paragraph{Asystenci i planery oparte na modelach językowych}
+Wraz z upowszechnieniem dużych modeli językowych pojawiły się aplikacje generujące plany wycieczek (np. Mindtrip, Wonderplan) oraz ogólnego przeznaczenia asystenci konwersacyjni (np. ChatGPT, Gemini). Pozwalają oni uzyskać spersonalizowany opis miejsca lub propozycję trasy dopasowaną do zainteresowań użytkownika. Rozwiązania te zazwyczaj działają jednak w trybie ręcznego zapytania i odpowiedzi -- nie śledzą ciągle położenia użytkownika w tle i nie uruchamiają automatycznie kolejnych narracji podczas marszu. Ponadto generowanie odpowiedzi wyłącznie na podstawie wiedzy parametrycznej modelu bez weryfikacji w zewnętrznych źródłach niesie ryzyko podawania nieprawdziwych lub nieaktualnych informacji (tzw. halucynacji).
+
+Zestawienie omówionych kategorii rozwiązań na tle projektowanego systemu De\_Trail przedstawia tabela \ref{tab:state-of-art-comparison}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Porównanie istniejących kategorii rozwiązań z systemem De\_Trail}\label{tab:state-of-art-comparison}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c}
+    \toprule
+    \textbf{Kategoria rozwiązania} & \makecell{\textbf{Narracja}\\\textbf{w tle}} & \textbf{Personalizacja} & \makecell{\textbf{Spontaniczne}\\\textbf{zwiedzanie}} & \makecell{\textbf{Planer}\\\textbf{tras}} & \makecell{\textbf{Źródła}\\\textbf{dynamiczne}} \\
+    \midrule
+    Aplikacje mapowe (np. Google Maps) & nie & niska & częściowo & tak & tak \\
+    Mobilne audioprzewodniki (np. izi.TRAVEL, VoiceMap) & tak & brak & ograniczone & ograniczone & nie \\
+    Katalogi atrakcji (np. TripAdvisor) & nie & średnia & nie & częściowo & tak \\
+    Asystenci i planery LLM & nie & wysoka & ograniczone & tak & zależnie \\
+    \textbf{De\_Trail (projektowany system)} & \textbf{tak} & \textbf{wysoka} & \textbf{tak} & \textbf{tak} & \textbf{tak} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Porównanie metod i technologii}
+
+Zbudowanie kontekstowego przewodnika głosowego wymaga rozstrzygnięcia trzech kluczowych problemów technicznych: sposobu przygotowania treści narracji, metody generowania mowy oraz doboru źródeł danych geograficznych.
+
+\paragraph{Pozyskiwanie wiedzy i generowanie narracji}
+W analizowanym obszarze można wyróżnić trzy główne podejścia do tworzenia opisów miejsc:
+\begin{itemize}
+  \item \textbf{Statyczne bazy redagowane ręcznie} -- gwarantują wysoką wiarygodność i kontrolę stylistyczną, ale są kosztowne w utrzymaniu i nie skalują się na dowolne obszary bez wcześniejszej pracy redakcyjnej.
+  \item \textbf{Bezpośrednie generowanie przez model LLM} -- umożliwia szybkie tworzenie spersonalizowanych tekstów dla dowolnych współrzędnych, lecz bez dostępu do aktualnych materiałów źródłowych model może zmyślać daty, nazwiska lub fakty o mniej znanych obiektach.
+  \item \textbf{Generowanie wspomagane wyszukiwaniem i bazą wiedzy} -- łączy zalety obu podejść. System najpierw pozyskuje wiarygodne materiały o okolicy i punktach POI z zewnętrznych źródeł (np. encyklopedii, wyszukiwarek internetowych i katalogów miejsc), zapisuje wyodrębnione fakty w bazie wiedzy z reprezentacją wektorową, a następnie przekazuje modelowi językowemu wyłącznie wybrane, dopasowane semantycznie informacje. Pozwala to ograniczyć halucynacje, kontrolować powtarzalność treści w trakcie sesji oraz ponownie wykorzystywać zgromadzoną wiedzę w kolejnych wycieczkach.
+\end{itemize}
+W systemie De\_Trail przyjęto trzecie podejście, uzupełnione o tymczasowe fragmenty źródłowe skracające czas oczekiwania na pierwszą narrację w nowo odwiedzanym obszarze.
+
+\paragraph{Synteza mowy i dostarczanie dźwięku}
+Zamiana tekstu narracji na mowę może odbywać się lokalnie na urządzeniu użytkownika lub po stronie serwera.
+\begin{itemize}
+  \item \textbf{Lokalna synteza mowy (np. Android TextToSpeech)} działa bez połączenia z internetem i nie obciąża serwera, ale jakość oraz naturalność głosu silnie zależą od zainstalowanego na telefonie silnika i pakietów językowych, co utrudnia uzyskanie spójnego brzmienia.
+  \item \textbf{Serwerowa synteza neuronowa (np. Edge TTS, Google Cloud TTS)} zapewnia naturalną intonację, powtarzalną jakość na każdym urządzeniu oraz dodatkowe metadane, takie jak znaczniki czasu odczytu poszczególnych słów, które umożliwiają podświetlanie transkrypcji równolegle z odtwarzaniem. Wymaga jednak przesyłania danych audio przez sieć, co uzasadnia użycie trwałego połączenia WebSocket i binarnego transferu nagrań.
+\end{itemize}
+
+\paragraph{Dane geograficzne i wyznaczanie tras}
+W obszarze usług lokalizacyjnych konkurują ze sobą komercyjne platformy mapowe oraz otwarte projekty społecznościowe i konsorcja danych. Usługi komercyjne (np. Google Maps, Google Places API, Google Routes API, Google Navigation SDK) oferują bardzo wysoką jakość wyszukiwania adresów, dopracowaną nawigację pieszą oraz gotowe komponenty interfejsu, lecz wiążą się z opłatami i ograniczeniami licencyjnymi. Otwarte ekosystemy (OpenStreetMap, Nominatim, OSRM, Overture Maps) pozwalają uniknąć wysokich kosztów zapytań serwerowych i dają dostęp do bogatych metadanych obiektów, ale wymagają własnej konfiguracji i utrzymania części infrastruktury. Połączenie obu podejść pozwala wykorzystać mocne strony każdego z nich.
+
+\section{Podsumowanie analizy stanu wiedzy}
+
+Przegląd istniejących narzędzi pokazuje wyraźną lukę na rynku aplikacji turystycznych. Popularne mapy i katalogi nie dostarczają angażującej narracji głosowej, tradycyjne audioprzewodniki ograniczają użytkownika do statycznych, z góry opracowanych tras, a ogólne narzędzia oparte na LLM nie są przystosowane do ciągłego działania w tle w powiązaniu z pozycją GPS.
+
+Projektowany system De\_Trail adresuje te ograniczenia, łącząc spontaniczne zwiedzanie z bezekranowym oprowadzaniem głosowym, personalizacją treści oraz możliwością zaplanowania i przejścia własnej trasy pieszej z nawigacją. Zastosowanie ugruntowania generowanych narracji w bazie wiedzy budowanej na bieżąco ze źródeł internetowych oraz serwerowej syntezy mowy pozwala zachować równowagę między elastycznością modeli językowych a wiarygodnością przekazywanych informacji.
