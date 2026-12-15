@@ -42,9 +42,9 @@ Aplikacja działa na wszystkich urządzeniach z systemem Android z wersją syste
 Sesja zwiedzania działa w usłudze pierwszoplanowej. Dzięki temu aplikacja nie potrzebuje uprawnienia do lokalizacji w tle (\path{ACCESS_BACKGROUND_LOCATION}), a użytkownik przez cały czas widzi powiadomienie o trwającej sesji.
 
 \subsection{Decyzje architektoniczne i stos technologiczny}
-Aplikację została zaprojektowana jako natywna aplikacja na system Android, napisana w języku Kotlin. Rozważano też technologie wieloplatformowe, takie jak React Native, które upraszczają tworzenie widoków i przyspieszają tworzenie kolejnych iteracji aplikacji. Kluczowe funkcje aplikacji wymagają jednak używania bardziej zaawansowanych API systemowych: ciągłego odczytu pozycji GPS, działania w tle w ramach usługi, odtwarzania dźwięku przez systemowy odtwarzacz z obsługą sterowania z ekranu blokady oraz logowania kontem Google. W technologiach wieloplatformowych dostęp do tych funkcji zależy od bibliotek zewnętrznych, często posiadających różne ograniczenia. W praktyce dostęp do nich prawdopodobnie utworzenie własnych tzw. native modules, czyli modułów aplikacji napisanych w języku natywnym dla danej platformy (Kotlin/Java dla Androida, Swift/Objective--C dla iOS), wywoływanego z warstwy JavaScript. W takim przypadku współdzielenie kodu aplikacji pomiędzy platformami nie daje praktycznie żadnych korzyści, wymagając dużo więcej pracy niż użycie natywnych technologii.
+Aplikacja została zaprojektowana jako natywna aplikacja na system Android, napisana w języku Kotlin. Rozważano też technologie wieloplatformowe, takie jak React Native, które upraszczają tworzenie widoków i przyspieszają tworzenie kolejnych iteracji aplikacji. Kluczowe funkcje aplikacji wymagają jednak używania bardziej zaawansowanych API systemowych: ciągłego odczytu pozycji GPS, działania w tle w ramach usługi, odtwarzania dźwięku przez systemowy odtwarzacz z obsługą sterowania z ekranu blokady oraz logowania kontem Google. W technologiach wieloplatformowych dostęp do tych funkcji zależy od bibliotek zewnętrznych, często posiadających różne ograniczenia. W praktyce dostęp do nich prawdopodobnie wymagałby utworzenia własnych tzw. native modules, czyli modułów aplikacji napisanych w języku natywnym dla danej platformy (Kotlin/Java dla Androida, Swift/Objective--C dla iOS), wywoływanych z warstwy JavaScript. W takim przypadku współdzielenie kodu aplikacji pomiędzy platformami nie daje praktycznie żadnych korzyści, wymagając dużo więcej pracy niż użycie natywnych technologii.
 
-Kolejne decyzje architektoniczne opierają się w większości na zaleceniach Google dotyczących architektury aplikacji na platformę Android: język Kotlin, podzielenie na warstwy według wzorca architektonicznego MVVM wraz z użyciem biblioteki do wstrzykiwania zależności. Widoki użytkownika zostały utworzone za pomocą frameworka Jetpack Compose, używając systemu projektowego Material Design 3. Przechowywanie danych realizowane jest za pomocą bazy danych Room. Aplikacja korzysta również z innych bibliotek z ekosystemu Android Jetpack lub usług Google, takich jak Media3 do otwarzania dźwięku oraz Google Play services location do obsługi lokalizacji.
+Kolejne decyzje architektoniczne opierają się w większości na zaleceniach Google dotyczących architektury aplikacji na platformę Android: język Kotlin, podzielenie na warstwy według wzorca architektonicznego MVVM wraz z użyciem biblioteki do wstrzykiwania zależności. Widoki użytkownika zostały utworzone za pomocą frameworka Jetpack Compose, używając systemu projektowego Material Design 3. Przechowywanie danych realizowane jest za pomocą bazy danych Room. Aplikacja korzysta również z innych bibliotek z ekosystemu Android Jetpack lub usług Google, takich jak Media3 do odtwarzania dźwięku oraz Google Play services location do obsługi lokalizacji.
 
 
 \subsection{Architektura logiczna}
@@ -52,7 +52,7 @@ Aplikacja została zbudowana zgodnie ze wzorcem MVVM. Kod podzielono na cztery w
 \begin{itemize}
   \item \path{ui} -- warstwa prezentacji: ekrany i komponenty Jetpack Compose wraz z odpowiadającymi im klasami \path{ViewModel}, które przechowują stan ekranu i obsługują akcje użytkownika,
   \item \path{domain} -- logika aplikacji niezależna od widoków: uwierzytelnianie, obsługa lokalizacji, prowadzenie sesji zwiedzania i odtwarzanie narracji,
-  \item \path{data} -- repozytoria i lokalne źródła danych: baza Room oraz Jetpack Datastore,
+  \item \path{data} -- repozytoria i lokalne źródła danych: baza Room oraz Jetpack DataStore,
   \item \path{network} -- komunikacja z serwerem: klient REST, klient WebSocket oraz definicje przesyłanych komunikatów.
 \end{itemize}
 Zależności między warstwami są jednokierunkowe: widoki obserwują stan udostępniany przez klasy \path{ViewModel}, a te korzystają z usług warstwy domenowej oraz repozytoriów. Dane przepływają w przeciwnym kierunku jako strumienie \path{Flow}, dzięki czemu interfejs aktualizuje się automatycznie po każdej zmianie stanu. Zdarzenia dotyczące całej aplikacji, takie jak zakończenie sesji zwiedzania, są rozgłaszane przez wspólną szynę zdarzeń \path{AppEventBus}, co pozwala uniknąć bezpośrednich zależności między niezwiązanymi ekranami. Podział aplikacji na komponenty przedstawia rysunek \ref{fig:chapter7/mobile-components}.
@@ -62,7 +62,7 @@ Zależności między warstwami są jednokierunkowe: widoki obserwują stan udost
 
 
 \subsection{Warstwa prezentacji}
-Interfejs użytkownika został zaimplementowany z użyciem architektury z jedną aktywnością (single-activity architecture), zalecanej dla aplikacji Jetpack Compose. Jedyną aktywnością aplikacji jest \path{MainActivity}, a poszczególne ekrany są komponentami Compose. Przy uruchomieniu aplikacja odczytuje z lokalnego magazynu danych Jetpack Datastore informację o ukończeniu konfiguracji wstępnej i na jej podstawie wybiera ekran startowy: ekran powitalny z początkową konfiguracją, jeśli użytkownik jej nie ukończył, w przeciwnym przypadku główny pulpit.
+Interfejs użytkownika został zaimplementowany z użyciem architektury z jedną aktywnością (single-activity architecture), zalecanej dla aplikacji Jetpack Compose. Jedyną aktywnością aplikacji jest \path{MainActivity}, a poszczególne ekrany są komponentami Compose. Przy uruchomieniu aplikacja odczytuje z lokalnego magazynu danych Jetpack DataStore informację o ukończeniu konfiguracji wstępnej i na jej podstawie wybiera ekran startowy: ekran powitalny z początkową konfiguracją, jeśli użytkownik jej nie ukończył, w przeciwnym przypadku główny pulpit.
 
 Ekrany aplikacji dzielą się na cztery grupy:
 \begin{itemize}
@@ -78,7 +78,7 @@ Stan ekranów jest przechowywany w klasach \path{ViewModel} i udostępniany wido
 Aplikacja obsługuje motyw jasny i ciemny. Użytkownik może wybrać jeden z nich w ustawieniach lub pozostawić motyw zgodny z ustawieniami systemu. Na urządzeniach z systemem Android 12 lub nowszym kolory interfejsu są dopasowywane zgodnie z ustawieniami systemowymi użytkownika (co jest zapewniane przez biblioteki Material Design). Interfejs jest dostępny w dwóch wersjach językowych: polskiej i angielskiej, wybieranych automatycznie na podstawie języka systemu.
 
 \subsection{Projekt danych lokalnych}
-Aplikacja przechowuje dane lokalnie w dwóch bazach SQLite obsługiwanych przez bibliotekę Room, w pliku ustawień Jetpack Datastore oraz w pamięci podręcznej.
+Aplikacja przechowuje dane lokalnie w dwóch bazach SQLite obsługiwanych przez bibliotekę Room, w pliku ustawień Jetpack DataStore oraz w pamięci podręcznej.
 
 Baza \path{tour_guide_db} zawiera dane modułu zwiedzania: sesje (\path{sessions}), otrzymane narracje (\path{stops}), punkty POI (\path{pois}) oraz historię pozycji użytkownika (\path{position_history}). Baza \path{route_planner_db} zawiera zaplanowane trasy i ich przystanki. Bazy są rozdzielone, ponieważ planer zarządza wyłącznie własnymi danymi, a jego schemat może być rozwijany niezależnie. Klucze obce zdefiniowano z usuwaniem kaskadowym, więc usunięcie sesji lub trasy usuwa wszystkie powiązane z nią dane. Schematy obu baz przedstawiają rysunki \ref{fig:chapter7/mobile-erd-tour} i \ref{fig:chapter7/mobile-erd-planner}.
 
@@ -86,7 +86,7 @@ Baza \path{tour_guide_db} zawiera dane modułu zwiedzania: sesje (\path{sessions
 
 \pumlfigure[0.65\linewidth]{chapter7/mobile-erd-planner}{Diagram ERD bazy danych modułu planowania tras}
 
-Plik \path{app_data.json} obsługiwany przez Datastore przechowuje status konfiguracji wstępnej, wybrany motyw oraz token odświeżania. Token dostępowy przechowywany jest wyłącznie w pamięci operacyjnej. Fragmenty nagrań narracji zapisywane są w pamięci podręcznej aplikacji i usuwane po zakończeniu sesji.
+Plik \path{app_data.json} obsługiwany przez DataStore przechowuje status konfiguracji wstępnej, wybrany motyw oraz token odświeżania. Token dostępowy przechowywany jest wyłącznie w pamięci operacyjnej. Fragmenty nagrań narracji zapisywane są w pamięci podręcznej aplikacji i usuwane po zakończeniu sesji.
 
 \subsection{Projekt najważniejszych procesów}
 \paragraph{Konfiguracja wstępna} Przy pierwszym uruchomieniu użytkownik przechodzi przez ekran powitalny, logowanie lub rejestrację (adresem e-mail i hasłem albo kontem Google) oraz wybór preferencji dotyczących zwiedzania, które są zapisywane na serwerze.

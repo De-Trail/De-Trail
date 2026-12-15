@@ -1,2 +1,90 @@
 \chapter{Demonstracja produktu programowego}
-np. Opis realizacji typowych zadań z podziałem na ich typy i/lub aktorów  
+
+W systemie De\_Trail występuje jeden główny aktor -- użytkownik końcowy (turysta) korzystający z aplikacji mobilnej na system Android. Poniżej przedstawiono realizację typowych zadań wspieranych przez produkt programowy, pogrupowanych zgodnie z modułami zdefiniowanymi na diagramie przypadków użycia (rysunek \ref{fig:chapter6/use-cases}): konfiguracją wstępną i ustawieniami, spontanicznym zwiedzaniem z narracją oraz planowaniem i przejściem własnej trasy.
+
+W celach prezentacyjnych serwis AI udostępnia ponadto opcjonalny tryb demonstracyjny (\path{demo_replay}), w którym adapter odtwarza wcześniej zarejestrowane odpowiedzi dla wybranego obszaru. Pozwala to przeprowadzić powtarzalną demonstrację całego przepływu komunikacji bez zależności od zmiennych czasów odpowiedzi zewnętrznego modelu językowego i wyszukiwarek.
+
+\section{Konfiguracja wstępna i personalizacja profilu}
+
+\paragraph{Pierwsze uruchomienie, uwierzytelnianie i wybór preferencji}
+Po zainstalowaniu i pierwszym uruchomieniu aplikacja sprawdza w lokalnym magazynie Jetpack DataStore, czy użytkownik ukończył konfigurację wstępną. W przypadku nowego użytkownika wyświetlany jest ekran powitalny (\textit{„Hej!”}) z przyciskiem \textit{„Zaczynajmy!”}, po którym następuje ekran logowania. Użytkownik może:
+\begin{enumerate}
+  \item zalogować się za pomocą adresu e-mail i hasła,
+  \item utworzyć nowe konto w formularzu rejestracji (podając imię i nazwisko, adres e-mail oraz hasło z potwierdzeniem),
+  \item skorzystać z przycisku \textit{„Zaloguj się z Google”}, który wywołuje systemowe okno wyboru konta (Credential Manager) i wymienia token tożsamości Google na tokeny aplikacji serwerowej.
+\end{enumerate}
+
+Po pomyślnym uwierzytelnieniu aplikacja pobiera z serwera katalog pytań ankiety wstępnej i wyświetla ekran preferencji (\textit{„Poznajmy się”}, rysunek \ref{fig:ui-onboarding-preferences}). Użytkownik wybiera formę gramatyczną, w jakiej narracja ma się do niego zwracać (żeńską, męską lub bezosobową), oraz wskazuje interesujące go obszary tematyczne (m.in. historia, architektura, kultura, jedzenie, natura). Po zatwierdzeniu odpowiedzi są weryfikowane i zapisywane w bazie danych serwera, a aplikacja wyświetla ekran potwierdzenia (\textit{„Gotowe!”}) i przechodzi do głównego pulpitu (\textit{Dashboard}).
+
+\paragraph{Zmiana preferencji oraz konfiguracja aplikacji i syntezy mowy}
+Z poziomu menu bocznego użytkownik ma w każdej chwili dostęp do sekcji \textit{Profil} oraz \textit{Ustawienia aplikacji}:
+\begin{itemize}
+  \item W sekcji \textit{Profil} można zmodyfikować wybrane wcześniej preferencje zwiedzania oraz przejść do edycji danych konta. Zapisane zmiany są uwzględniane przy generowaniu narracji w kolejnych sesjach.
+  \item W sekcji \textit{Ustawienia aplikacji} użytkownik konfiguruje wygląd interfejsu (motyw systemowy, jasny lub ciemny), język aplikacji (polski lub angielski) oraz parametry syntezy mowy (TTS): język głosu, prędkość, wysokość tonu i głośność. Przycisk \textit{„Testuj głos”} wysyła żądanie do serwera i odtwarza krótką próbkę dźwiękową wygenerowaną z bieżącymi ustawieniami suwaków, co pozwala ocenić brzmienie lektora przed rozpoczęciem spaceru.
+\end{itemize}
+
+\section{Spontaniczne zwiedzanie z narracją}
+
+\paragraph{Rozpoczęcie sesji i odsłuch generowanej narracji}
+Z ekranu głównego (\textit{Dashboard}), prezentującego ostatnio odwiedzone miejsce, użytkownik uruchamia zwiedzanie przyciskiem \textit{„Rozpocznij zwiedzanie”}. Jeżeli aplikacja nie posiada jeszcze wymaganych uprawnień, wyświetla komunikat z prośbą o przyznanie dostępu do dokładnej lokalizacji oraz włączenie usług lokalizacji w systemie.
+
+Po uruchomieniu sesji aplikacja mobilna tworzy nowy wpis sesji w lokalnej bazie Room, uruchamia usługę pierwszoplanową, nawiązuje uwierzytelnione połączenie WebSocket z serwerem i wysyła polecenie \path{start_tour} wraz z bieżącymi współrzędnymi GPS. Następnie zachodzą kolejno operacje po stronie serwerowej:
+\begin{enumerate}
+  \item Aplikacja serwerowa zapisuje preferencje i ustawienia narracji sesji w Redis, tworzy rekord trasy w PostGIS i przekazuje zdarzenie lokalizacji do strumienia \path{location:events}.
+  \item Serwis AI ustala obszar administracyjny użytkownika (Nominatim), uruchamia w tle równoległe pozyskiwanie wiedzy (Wikipedia, źródła o dzielnicy/mieście oraz katalog Overture Maps i strony o punktach POI), dobiera materiał najlepiej dopasowany semantycznie do zainteresowań użytkownika i redaguje tekst narracji za pomocą modelu w API CLARIN.
+  \item Serwer odbiera opublikowane przez serwis AI komunikaty \path{pois} oraz \path{narration}, syntetyzuje mowę w dostawcy Edge TTS (uzyskując plik MP3 i znaczniki czasu słów) oraz przesyła do aplikacji mobilnej metadane punktów, transkrypcję, znaczniki słów i binarną ramkę audio.
+\end{enumerate}
+
+Na ekranie odtwarzacza zwiedzania (rysunek \ref{fig:ui-tour-player}) użytkownik widzi nazwę bieżącej lokalizacji, przewijaną transkrypcję z podświetlanym aktualnie czytanym słowem oraz panel sterowania odtwarzaniem. Wysuwany panel dolny (\textit{Przegląd trasy}) pozwala podejrzeć listę dotychczasowych przystanków i atrakcji. Użytkownik może w dowolnym momencie cofnąć się do wcześniejszej narracji w kolejce lub wymusić przejście do kolejnego przystanku.
+
+\paragraph{Zwiedzanie w tle i odporność na chwilową utratę zasięgu}
+Po zminimalizowaniu aplikacji lub zablokowaniu ekranu sesja nie zostaje przerwana. Działająca w tle usługa pierwszoplanowa (\path{RouteSessionBackgroundService}) utrzymuje aktywne połączenie WebSocket, śledzenie GPS oraz odtwarzanie dźwięku. Na pasku statusu i ekranie blokady wyświetlane jest stałe powiadomienie multimedialne (rysunek \ref{fig:mobile-notification}), które umożliwia wstrzymanie lub wznowienie odsłuchu oraz przełączanie między narracjami również z przycisków na słuchawkach.
+
+Aby uniknąć ciszy między kolejnymi opowieściami, aplikacja automatycznie wysyła żądanie następnej narracji z aktualną pozycją GPS na około 5 sekund przed końcem bieżącego nagrania. Jeżeli w trakcie spaceru telefon chwilowo straci połączenie z internetem, serwer nie kończy trasy natychmiast, lecz uruchamia 60-sekundowy okres łaski. Aplikacja ponawia próbę połączenia co 10 sekund, a po odzyskaniu sieci sesja zostaje płynnie wznowiona komunikatem \path{tour_reconnect}.
+
+\paragraph{Podgląd mapy, podsumowanie i historia wycieczek}
+W trakcie aktywnej sesji użytkownik może przełączyć się z ekranu odtwarzacza na widok \textit{Mapa} (rysunek \ref{fig:ui-tour-map-summary}), na którym na bieżąco rysowana jest przebyta ścieżka GPS oraz znaczniki odwiedzonych punktów POI. Po zakończeniu zwiedzania aplikacja zamyka połączenie, zatrzymuje usługę pierwszoplanową, usuwa tymczasowe pliki audio z pamięci podręcznej i wyświetla ekran \textit{Podsumowanie Twojej podróży} (rysunek \ref{fig:ui-tour-map-summary}) zawierający czas trwania, przebyty dystans, liczbę oraz listę odwiedzonych atrakcji.
+
+Wszystkie zakończone sesje są dostępne w sekcji \textit{Moje podróże} (historia wycieczek). Użytkownik może w dowolnym momencie -- także bez połączenia z internetem -- otworzyć podsumowanie wcześniejszej wycieczki i przejrzeć jej przebieg oraz odwiedzone miejsca.
+
+\section{Planowanie i przejście własnej trasy}
+
+\paragraph{Tworzenie i zapisanie zaplanowanej trasy}
+Z menu bocznego użytkownik wybiera moduł \textit{Planer tras}. Pierwszym krokiem jest nadanie nazwy trasie i rozpoczęcie planowania, co otwiera mapę z interaktywnym wyborem przystanków (rysunek \ref{fig:ui-planner}). Kolejne przystanki (od 2 do 25) można dodawać na dwa sposoby:
+\begin{itemize}
+  \item wskazując dowolny punkt na mapie -- aplikacja wysyła współrzędne przez WebSocket do serwera, a serwis AI zwraca listę rekomendowanych pobliskich punktów POI z uwzględnieniem różnorodności kategorii,
+  \item wyszukując miejsce po nazwie w ekranie \textit{Wyszukaj miejsca} -- zapytanie tekstowe (wysyłane po 400~ms od zakończenia pisania) obsługiwane jest przez serwer za pośrednictwem Google Places API.
+\end{itemize}
+
+Po każdej zmianie listy przystanków aplikacja wyznacza przebieg trasy pieszej oraz jej długość za pomocą Google Routes API, wyświetlając linię ciągłą dla zatwierdzonych przystanków i linię przerywaną jako podgląd kolejnego odcinka. Po wybraniu co najmniej dwóch przystanków i zatwierdzeniu przyciskiem \textit{„Gotowe”} trasa zostaje zapisana w lokalnej bazie danych (oraz w bazie serwera w jednej transakcji).
+
+\paragraph{Przejście zaplanowanej trasy z nawigacją}
+Zapisane trasy są widoczne w sekcji \textit{Zaplanowane trasy} wraz z nazwą, liczbą przystanków oraz punktem początkowym i końcowym. Po wybraniu trasy uruchamiany jest ekran \textit{Zaplanowana trasa} (rysunek \ref{fig:ui-planner}), który łączy aktywną sesję zwiedzania z narracją głosową z komponentem nawigacji pieszej dostarczanym przez Google Navigation SDK. Interfejs prezentuje wskazówki dojścia do bieżącego przystanku oraz licznik postępu (\textit{„Przystanek X z Y”}), a w tle działają mechanizmy oprowadzania kontekstowego, dostarczające użytkownikowi opowieści o mijanych obiektach aż do ukończenia całej trasy.
+
+\section{Podsumowanie scenariuszy demonstracyjnych}
+
+Zestawienie opisanych zadań użytkownika wraz z zaangażowanymi komponentami systemu i obserwowanym rezultatem przedstawia tabela \ref{tab:demo-scenarios}.
+
+\begin{table}[H]
+  \centering
+  \caption{Zestawienie typowych zadań demonstrujących działanie systemu De\_Trail}\label{tab:demo-scenarios}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.24\linewidth} >{\raggedright\arraybackslash}p{0.28\linewidth} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Zadanie użytkownika} & \textbf{Zaangażowane komponenty} & \textbf{Rezultat działania systemu} \\
+    \midrule
+    Konfiguracja wstępna i logowanie & Aplikacja mobilna, serwer (REST), Google Sign-In & Utworzenie lub uwierzytelnienie konta, zapisanie preferencji zwiedzania i przejście do pulpitu. \\
+    \addlinespace
+    Konfiguracja ustawień i test głosu & Aplikacja mobilna, serwer (REST, Edge TTS) & Zmiana motywu, języka oraz parametrów głosu; natychmiastowe odsłuchanie próbki dźwiękowej. \\
+    \addlinespace
+    Spontaniczne zwiedzanie z narracją & Aplikacja mobilna, serwer (WebSocket, Edge TTS), serwis AI (CLARIN, PostgreSQL, MinIO) & Wyświetlenie transkrypcji z podświetlaniem słów, odtwarzanie spersonalizowanych nagrań audio i budowa kolejki narracji. \\
+    \addlinespace
+    Zwiedzanie w tle i wznowienie sesji & Aplikacja mobilna (Media3, usługa pierwszoplanowa), serwer (Redis, okres łaski) & Ciągłe oprowadzanie przy zablokowanym ekranie, sterowanie z powiadomienia i automatyczne wznowienie po utracie sieci. \\
+    \addlinespace
+    Podgląd mapy, podsumowanie i historia & Aplikacja mobilna (Room, Google Maps), serwer (PostGIS) & Rysowanie przebytej trasy GPS z punktami POI, wyliczenie statystyk po zakończeniu i dostęp offline do historii. \\
+    \addlinespace
+    Planowanie własnej trasy & Aplikacja mobilna, serwer, serwis AI, Google Places i Routes API & Wyszukanie i dodanie 2--25 przystanków, wyznaczenie trasy pieszej na mapie oraz zapis trasy. \\
+    \addlinespace
+    Przejście zaplanowanej trasy & Aplikacja mobilna (Google Navigation SDK), serwer, serwis AI & Nawigacja piesza między wybranymi przystankami połączona z kontekstową narracją głosową. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

@@ -209,7 +209,7 @@ celery_app.conf.beat_schedule = {
 \end{minipage}
 
 \subsection{Testy aplikacji serwerowej}
-Zestaw testów składa się z około 80 funkcji testowych umieszczonych w 22 plikach. Testy obejmują ankietę i ustawienia użytkownika, dzielenie tekstu i synteza mowy (fabryka dostawców, dostawca Edge TTS), historię tras i wyszukiwanie miejsc, zadania w tle oraz jeden test przepływu użytkownika od końca do końca.
+Zestaw testów składa się z około 80 funkcji testowych umieszczonych w 22 plikach. Testy obejmują ankietę i ustawienia użytkownika, dzielenie tekstu i syntezę mowy (fabryka dostawców, dostawca Edge TTS), historię tras i wyszukiwanie miejsc, zadania w tle oraz jeden test przepływu użytkownika od końca do końca.
 
 Testy korzystają z osobnej bazy danych uruchamianej w kontenerze. Przed uruchomieniem tworzony jest schemat na podstawie modeli, a zależność dostępu do bazy zostaje zastąpiona bazą testową. Dzięki temu testy nie wpływają na dane robocze i można je uruchomić wielokrotnie.
 

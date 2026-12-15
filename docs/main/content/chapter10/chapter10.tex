@@ -1,2 +1,194 @@
 \chapter{Sprawozdanie z przebiegu projektu}
-Lista zadań do wykonania przypisana do poszczególnych właścicieli, podzielona na co najmniej dwa sprinty. Wykresy wypalania wraz z innymi metrykami opisującymi wydajność zespołu i przebieg projektu.
+
+Prace nad projektem De\_Trail prowadzono w modelu zwinnym, dzieląc harmonogram realizacji na trzy sprinty odpowiadające głównym kamieniom milowym z przyjętej roadmapy (M1--M4) w okresie od 5 października do 15 grudnia 2026 roku. Zadania oszacowano w punktach złożoności (Story Points, SP) według zmodyfikowanego ciągu Fibonacciego (2, 3, 5, 8).
+
+\section{Organizacja pracy i podział odpowiedzialności}
+
+Czteroosobowy zespół podzielił odpowiedzialność za kluczowe obszary produktu, zachowując przy tym elastyczną współpracę przy integracji komponentów, testach oraz dokumentacji:
+\begin{itemize}
+  \item \textbf{Jakub Gryko} -- główny obszar aplikacji mobilnej na system Android (architektura, konfiguracja wstępna, komunikacja sieciowa, odtwarzanie w tle, historia wycieczek, planer tras z nawigacją) oraz szkielet dokumentacji technicznej.
+  \item \textbf{Błażej Kowal} -- główny obszar aplikacji serwerowej (API REST i WebSocket, uwierzytelnianie, baza przestrzenna PostGIS, synteza mowy Edge TTS, zadania Celery, konfiguracja kontenerowa i uruchomienie w środowisku testowym).
+  \item \textbf{Michał Sachanbiński} -- główny obszar serwisu AI (pozyskiwanie wiedzy, baza PostgreSQL z \path{pgvector}, MinIO, integracja z API CLARIN, tryb demonstracyjny), planowanie wstępne, pipeline CI/CD oraz testy E2E i wydajnościowe.
+  \item \textbf{Maciej Piotrowski} -- makiety ekranów (Figma), diagramy i oficjalne dokumenty projektowe (fiszka, roadmapa, Project Canvas, materiały ZPI-Day, redakcja dokumentacji), pierwszy prototyp serwisu AI oraz wybrane moduły aplikacji mobilnej (ustawienia, mapa, podsumowanie podróży).
+\end{itemize}
+
+\section{Podział zadań na sprinty}
+
+\subsection{Sprint 1 (05.10--25.10.2026, cel: M1)}
+Pierwszy sprint (3 tygodnie) koncentrował się na doprecyzowaniu wizji i zakresu przedsięwzięcia, przygotowaniu dokumentów wstępnych, makiet interfejsu oraz diagramów architektury, a także na skonfigurowaniu środowiska pracy i uruchomieniu fundamentów wszystkich trzech modułów. Wszystkie zaplanowane zadania zostały ukończone w terminie (tabela \ref{tab:sprint1-tasks}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Lista zadań zrealizowanych w Sprincie 1}\label{tab:sprint1-tasks}
+  \begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.23\linewidth} c c}
+    \toprule
+    \textbf{ID} & \textbf{Zadanie} & \textbf{Właściciel} & \textbf{SP} & \textbf{Status} \\
+    \midrule
+    S1-1 & Wizja projektu, założenia, backlog i plan zarządzania projektem & Michał Sachanbiński & 3 & ukończone \\
+    S1-2 & Persony, historyjki użytkownika i koncepcja architektury systemu & Błażej Kowal & 5 & ukończone \\
+    S1-3 & Fiszka projektowa, roadmapa, Project Canvas oraz pomoc w konfiguracji repozytorium i GitHub Projects & Maciej Piotrowski & 5 & ukończone \\
+    S1-4 & Makiety ekranów aplikacji mobilnej (Figma) oraz diagramy przypadków użycia i architektury & Maciej Piotrowski & 5 & ukończone \\
+    S1-5 & Konfiguracja szablonów PR/Issues i instrukcji deweloperskich & Michał Sachanbiński & 2 & ukończone \\
+    S1-6 & Środowisko kontenerowe Docker Compose i baza PostgreSQL + PostGIS & Błażej Kowal & 5 & ukończone \\
+    S1-7 & Inicjalizacja aplikacji Android (Kotlin, Jetpack Compose, Koin, nawigacja) & Jakub Gryko & 5 & ukończone \\
+    S1-8 & Prototypy ekranów konfiguracji wstępnej, pulpitu, profilu i ustawień & Jakub Gryko & 5 & ukończone \\
+    S1-9 & Pierwszy prototyp potoku generowania narracji w serwisie AI & Maciej Piotrowski & 5 & ukończone \\
+    S1-10 & Inicjalizacja serwisu AI, integracja z Redis Streams i tryb mocków & Michał Sachanbiński & 5 & ukończone \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Sprint 2 (26.10--15.11.2026, cel: M2)}
+Celem drugiego sprintu (3 tygodnie) było dostarczenie pierwszej działającej wersji aplikacji w środowisku deweloperskim, obejmującej pełny przepływ od rejestracji użytkownika i wyboru preferencji, przez sesję WebSocket i generowanie narracji z syntezą mowy, aż po odtwarzanie audio, podgląd mapy i podsumowanie podróży. Zrealizowano 9 z 10 zaplanowanych zadań; ze względu na czasochłonną stabilizację komunikacji WebSocket oraz synchronizację kontraktów między modułami zadanie \path{S2-10} (5~SP) przeniesiono do Sprintu 3 (tabela \ref{tab:sprint2-tasks}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Lista zadań zaplanowanych w Sprincie 2}\label{tab:sprint2-tasks}
+  \begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.23\linewidth} c c}
+    \toprule
+    \textbf{ID} & \textbf{Zadanie} & \textbf{Właściciel} & \textbf{SP} & \textbf{Status} \\
+    \midrule
+    S2-1 & Uwierzytelnianie (JWT, Google Sign-In), CRUD użytkownika i ankieta preferencji PL/EN & Błażej Kowal & 8 & ukończone \\
+    S2-2 & Sesja zwiedzania WebSocket, zapis trasy w PostGIS i okres łaski po rozłączeniu & Błażej Kowal & 8 & ukończone \\
+    S2-3 & Moduł syntezy mowy Edge TTS (\path{WordBoundary}) i czyszczenie plików w Celery & Błażej Kowal & 5 & ukończone \\
+    S2-4 & Logika konfiguracji wstępnej, klient REST/WebSocket i lokalna baza Room & Jakub Gryko & 8 & ukończone \\
+    S2-5 & Odtwarzacz narracji, obsługa ramek binarnych audio, kolejka narracji i GPS & Jakub Gryko & 8 & ukończone \\
+    S2-6 & Moduł ustawień aplikacji (MVVM, motywy, język, parametry narracji) & Maciej Piotrowski & 5 & ukończone \\
+    S2-7 & Ekran mapy (Google Maps Compose) i podsumowanie podróży ze statystykami & Maciej Piotrowski & 8 & ukończone \\
+    S2-8 & Magazyn obrazów MinIO, dynamiczne zdjęcia POI i pierwszy pełny potok narracji AI & Michał Sachanbiński & 8 & ukończone \\
+    S2-9 & Integracja dynamicznych zdjęć i nazw lokalizacji na pulpicie aplikacji mobilnej & Michał Sachanbiński & 3 & ukończone \\
+    S2-10 & Pierwszy zestaw testów jednostkowych i integracyjnych aplikacji mobilnej & Jakub Gryko & 5 & przeniesione \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Sprint 3 (16.11--15.12.2026, cel: M3 i M4)}
+Trzeci, najdłuższy sprint (4 tygodnie) obejmował domknięcie przeniesionego zadania \path{S2-10}, rozbudowę kluczowych funkcji (praca w tle Media3, historia wycieczek, planer tras z nawigacją, przebudowa serwisu AI na trwałą bazę wiedzy z \path{pgvector} oraz migracja na model CLARIN \path{gemma-4-26b-a4b-it}), konfigurację pipeline CI/CD i środowiska testowego, a także przygotowanie materiałów na konferencję ZPI-Day oraz pełnej dokumentacji technicznej. Z uwagi na ograniczenia czasowe kursu oraz priorytet nadany stabilizacji potoku AI i testom automatycznym, dwa zadania końcowe (\path{S3-15} i \path{S3-16}, łącznie 10~SP) pozostały niezrealizowane (tabela \ref{tab:sprint3-tasks}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Lista zadań zaplanowanych w Sprincie 3}\label{tab:sprint3-tasks}
+  \begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.23\linewidth} c c}
+    \toprule
+    \textbf{ID} & \textbf{Zadanie} & \textbf{Właściciel} & \textbf{SP} & \textbf{Status} \\
+    \midrule
+    S2-10 & \textit{(z S2)} Pierwszy zestaw testów jednostkowych i integracyjnych aplikacji mobilnej & Jakub Gryko & 5 & ukończone \\
+    S3-1 & Równoległe pozyskiwanie wiedzy AI (Wikipedia, Tavily/DDGS, Overture Maps, Nominatim) & Michał Sachanbiński & 8 & ukończone \\
+    S3-2 & Baza wiedzy PostgreSQL + \path{pgvector}, deduplikacja faktów, cache POI i migracja na CLARIN \path{gemma-4-26b-a4b-it} & Michał Sachanbiński & 8 & ukończone \\
+    S3-3 & Tryb demonstracyjny (\path{demo_replay}), komunikaty powitalne i testy serwisu AI & Michał Sachanbiński & 5 & ukończone \\
+    S3-4 & Praca w tle (usługa pierwszoplanowa Media3, sterowanie z ekranu blokady) i historia wycieczek & Jakub Gryko & 8 & ukończone \\
+    S3-5 & Planer tras (wzorzec Reducer, Google Routes API) i nawigacja (Google Navigation SDK) & Jakub Gryko & 8 & ukończone \\
+    S3-6 & Endpointy planera tras (OSRM, Google Places), migracje Alembic i testy aplikacji serwerowej & Błażej Kowal & 8 & ukończone \\
+    S3-7 & Konfiguracja kontenerowa i uruchomienie w środowisku testowym (wieloetapowy Docker, sondy stanu) & Błażej Kowal & 5 & ukończone \\
+    S3-8 & Pipeline CI/CD (GitHub Actions), testy E2E (Maestro \cite{maestro_docs}) oraz testy obciążeniowe (Locust \cite{locust_docs}) & Michał Sachanbiński & 5 & ukończone \\
+    S3-9 & Testy jednostkowe mapy i podsumowania oraz skrypty pomocnicze backendu & Maciej Piotrowski & 3 & ukończone \\
+    S3-10 & Szkielet dokumentacji LaTeX oraz opis architektury i implementacji aplikacji mobilnej & Jakub Gryko & 5 & ukończone \\
+    S3-11 & Opis architektury i implementacji aplikacji serwerowej & Błażej Kowal & 5 & ukończone \\
+    S3-12 & Opis architektury i implementacji serwisu AI & Michał Sachanbiński & 3 & ukończone \\
+    S3-13 & Materiały na ZPI-Day: raport, plakat, prezentacja i grafiki & Maciej Piotrowski & 5 & ukończone \\
+    S3-14 & Redakcja, spójność i finalizacja końcowej dokumentacji technicznej & Maciej Piotrowski & 5 & ukończone \\
+    S3-15 & Pilotażowe spacery testowe i ankiety użyteczności z użytkownikami zewnętrznymi (cel C6) & zespół & 5 & niezrealiz. \\
+    S3-16 & Wdrożenie produkcyjne i publikacja aplikacji w sklepie Google Play (cel C7) & zespół & 5 & niezrealiz. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Wykresy wypalania i metryki wydajności zespołu}
+
+Wykresy wypalania dla poszczególnych sprintów odtworzono na podstawie przypisanych szacunków Story Points oraz dat ukończenia zadań w historii repozytorium projektu. Przebieg spalania punktów w Sprintach 1--3 przedstawiają rysunki \ref{fig:burndown-s1}, \ref{fig:burndown-s2} oraz \ref{fig:burndown-s3}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\linewidth]{chapter10/burndown_s1.pdf}
+  \caption{Wykres wypalania dla Sprintu 1 (05.10--25.10.2026)}\label{fig:burndown-s1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\linewidth]{chapter10/burndown_s2.pdf}
+  \caption{Wykres wypalania dla Sprintu 2 (26.10--15.11.2026)}\label{fig:burndown-s2}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\linewidth]{chapter10/burndown_s3.pdf}
+  \caption{Wykres wypalania dla Sprintu 3 (16.11--15.12.2026)}\label{fig:burndown-s3}
+\end{figure}
+
+Zestawienie prędkości zespołu (ang. \textit{velocity}) w kolejnych sprintach ilustruje rysunek \ref{fig:velocity-chart}, a zbiorcze metryki realizacji sprintów oraz obciążenia członków zespołu zawierają tabele \ref{tab:sprint-metrics} i \ref{tab:member-metrics}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\linewidth]{chapter10/velocity.pdf}
+  \caption{Porównanie zaplanowanych i ukończonych Story Points w kolejnych sprintach}\label{fig:velocity-chart}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Zbiorcze metryki realizacji sprintów}\label{tab:sprint-metrics}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c}
+    \toprule
+    \textbf{Sprint} & \textbf{Okres} & \makecell{\textbf{Zaplan.}\\\textbf{SP}} & \makecell{\textbf{Ukończ.}\\\textbf{SP}} & \makecell{\textbf{Nieukończ./}\\\textbf{przen. SP}} & \textbf{Realizacja} \\
+    \midrule
+    Sprint 1 (M1) & 05.10--25.10.2026 & 45 & 45 & 0 & 100{,}0\% \\
+    Sprint 2 (M2) & 26.10--15.11.2026 & 66 & 61 & 5 & 92{,}4\% \\
+    Sprint 3 (M3--M4) & 16.11--15.12.2026 & 96 & 86 & 10 & 89{,}6\% \\
+    \midrule
+    \textbf{Łącznie (unikalne zadania)} & \textbf{05.10--15.12.2026} & \textbf{202} & \textbf{192} & \textbf{10} & \textbf{95{,}0\%} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Rozkład ukończonych zadań i Story Points na członków zespołu}\label{tab:member-metrics}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c}
+    \toprule
+    \textbf{Członek zespołu} & \textbf{Sprint 1} & \textbf{Sprint 2} & \textbf{Sprint 3} & \textbf{Łącznie SP} & \textbf{Udział} \\
+    \midrule
+    Jakub Gryko & 10 & 16 & 26 & 52 & 27{,}1\% \\
+    Michał Sachanbiński & 10 & 11 & 29 & 50 & 26{,}0\% \\
+    Błażej Kowal & 10 & 21 & 18 & 49 & 25{,}5\% \\
+    Maciej Piotrowski & 15 & 13 & 13 & 41 & 21{,}4\% \\
+    \midrule
+    \textbf{Razem} & \textbf{45} & \textbf{61} & \textbf{86} & \textbf{192} & \textbf{100{,}0\%} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Łącznie zrealizowano 34 z 36 unikalnych zadań (192 z 202~SP, czyli 95{,}0\% zaplanowanego zakresu). Rosnąca prędkość zespołu między Sprintem 1 (45~SP) a Sprintami 2 i 3 (61~SP oraz 86~SP w 4-tygodniowym sprincie końcowym) wynikała z zakończenia fazy konfiguracyjnej i równoległej pracy nad trzema ustabilizowanymi modułami.
+
+\section{Realizacja celów projektu i wnioski z przebiegu prac}
+
+Na początku przedsięwzięcia zdefiniowano siedem głównych celów projektowych (C1--C7). Podsumowanie stopnia ich realizacji przedstawia tabela \ref{tab:project-goals}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Zestawienie realizacji celów projektu De\_Trail}\label{tab:project-goals}
+  \begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}p{0.27\linewidth} >{\raggedright\arraybackslash}X c}
+    \toprule
+    \textbf{ID} & \textbf{Cel projektowy} & \textbf{Osiągnięty rezultat} & \textbf{Status} \\
+    \midrule
+    C1 & Kontekstowe wykrywanie punktów POI & Działające wyszukiwanie obiektów (Overture Maps, Nominatim) dopasowane do preferencji & osiągnięty \\
+    C2 & Personalizowana narracja i synteza mowy & Generowanie ciągłej opowieści przez LLM (CLARIN) i synteza mowy Edge TTS & osiągnięty \\
+    C3 & Bezobsługowe zwiedzanie w tle & Odtwarzanie przy zablokowanym ekranie z obsługą Media3 i przycisków słuchawek & osiągnięty \\
+    C4 & Zarządzanie trasą i historią wycieczek & Działający planer tras oraz lokalny i serwerowy zapis odbytych wycieczek & osiągnięty \\
+    C5 & Stabilność, integracja i weryfikacja automatyczna & Spójna współpraca modułów oraz zestaw testów jednostkowych (\path{pytest} \cite{pytest}, Robolectric \cite{robolectric}), integracyjnych, E2E i obciążeniowych & osiągnięty \\
+    C6 & Walidacja z użytkownikami i ankiety satysfakcji & Brak przeprowadzonych ankiet; testy prowadzone wyłącznie w gronie zespołu & nieosiągnięty \\
+    C7 & Wdrożenie produkcyjne i publikacja & System uruchamiany w środowisku deweloperskim i testowym; brak publikacji w Google Play & nieosiągnięty \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Przebieg prac pozwolił sformułować kilka istotnych wniosków projektowych:
+\begin{itemize}
+  \item \textbf{Optymalizacja ścieżki AI i dobór modelu.} Pomiary przeprowadzone na prototypie wykazały, że wnioskowanie modelu językowego odpowiadało za ok. 91\% czasu obsługi pojedynczego żądania lokalizacyjnego, a wstępnie testowane środowisko NVIDIA NIM charakteryzowało się niestabilnymi czasami odpowiedzi. Zadecydowało to o przeniesieniu pozyskiwania wiedzy do równoległych zadań w tle, wprowadzeniu trwałej bazy wiedzy (\path{pgvector}) z buforowaniem fragmentów oraz migracji na model \path{gemma-4-26b-a4b-it} w infrastrukturze CLARIN.
+  \item \textbf{Zarządzanie zakresem i priorytetami.} W ramach pierwszej wersji systemu skupiono się wyłącznie na dopracowaniu trzech głównych komponentów (aplikacji mobilnej, aplikacji serwerowej i serwisu AI). Ze względu na ograniczenia czasowe kursu oraz wymogi formalne publikacji w sklepie Google Play \cite{google_play_testing} nie udało się zamknąć celów C6 oraz C7 -- wdrożenia produkcyjnego wraz z publikacją aplikacji oraz pilotażowych spacerów z ankietami użyteczności dla zewnętrznych odbiorców.
+  \item \textbf{Zidentyfikowane obszary dalszego rozwoju.} Poza domknięciem celów C6 i C7 potencjalnymi kierunkami rozwoju są: dodanie mechanizmów zapasowych (\textit{fallback}) na wypadek niedostępności zewnętrznych usług (np. API CLARIN lub dostawcy TTS), automatyczne rozstrzyganie sprzecznych informacji pozyskanych z różnych źródeł internetowych oraz rozbudowa systemu o aplikację webową do zarządzania kontem, preferencjami i zaplanowanymi trasami z poziomu przeglądarki.
+\end{itemize}
