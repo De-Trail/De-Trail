@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{zpiday}
+\ProvidesClass{zpiday}[2026/12/09 ZPI Day report class]
 \LoadClass{article}
 
 
@@ -13,8 +13,8 @@
 
 \RequirePackage[a4paper,top=1.85cm,left=2.5cm,right=2.5cm,bottom=2cm,headsep = 5mm]{geometry}
 %\RequirePackage{pgffor}
-\RequirePackage{setspace} 
-\onehalfspacing 
+\RequirePackage{setspace}
+\onehalfspacing
 \RequirePackage[T1]{fontenc}
 %\RequirePackage[lining]{InriaSans}
 %\renewcommand*\oldstylenums[1]{{\fontfamily{InriaSans-OsF}\selectfont #1}}
@@ -35,8 +35,6 @@
 % header
 \RequirePackage{fancyhdr}
 
-\RequirePackage{hyperref}
-\RequirePackage{orcidlink}
 %for ORCID formating
 \newcommand{\orcid}[1]{\textsuperscript{\orcidlink{#1}}}
 
@@ -68,6 +66,9 @@
 \def\@members{\@latex@error{No \noexpand\members given}\@ehc}
 
 \def\supervisor#1{\gdef\@supervisor{#1}}
+% afiliacja (opcjonalna) -- drukowana pod opiekunem, jeśli podana
+\def\affiliation#1{\gdef\@affiliation{#1}}
+\def\@affiliation{}
 \def\@supervisor{\@latex@error{No \noexpand\supervisor given}\@ehc}
 
 \def\projectDescription#1{\gdef\@projectDescription{#1}}
@@ -82,6 +83,9 @@
 \def\roadMap#1{\gdef\@roadMap{#1}}
 \def\@roadMap{\@latex@error{No \noexpand\roadMap given}\@ehc}
 
+\def\zpiDayLogo#1{\gdef\@zpiDayLogo{#1}}
+\def\@zpiDayLogo{images/ZPI-Day-logo.png}
+
 \def\and{~\textbullet~}%
 \renewcommand{\headruleskip}{2pt}
 %\RequirePackage{showframe}
@@ -89,7 +93,7 @@
 \RequirePackage{titlesec}
 \RequirePackage{multicol}
 
-\titleformat{\section}{\normalfont\Large\bfseries\MakeUppercase}{\thesection\hspace*{1em}}{0pt}{}[\hrule]
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection\hspace*{1em}}{0pt}{\MakeUppercase}[\hrule]
 
 \newcommand\OnRight[1]{%
   \unskip           % (1)
@@ -100,19 +104,19 @@
   \mbox{#1}%          (6)
 }
 
-\makeatletter
 \renewcommand{\maketitle}{
     \begin{center}
-        \noindent\begin{tabular}{p{2cm}p{11cm}p{2cm}}
+        \noindent\begin{tabular}{@{}p{2cm}p{11cm}p{2cm}@{}}
       \parbox{2cm}{ \includegraphics[width=2cm]{\@projectLogo} } 
-    & \parbox{11cm}{\centering \textbf{\Huge\@acronym \\\vspace*{2mm} \LARGE{\@title} } } & \parbox{2cm}{\includegraphics[width=2cm]{images/ZPI-Day-logo.pdf}}
+    & \parbox{11cm}{\centering \textbf{\Huge\@acronym \\\vspace*{2mm} \LARGE{\@title} } } & \parbox{2cm}{\includegraphics[width=2cm]{\@zpiDayLogo}}
         \end{tabular}       
     \end{center} 
     \hrule 
     \vspace*{0.05em}
     {\begin{flushleft}\large 
     \textbf{\TheMembers}:  
-        {\@members} \\\vspace*{0.5em} \textbf{\TheSupervisor:} \@supervisor 
+        {\def\and{\egroup~\textbullet\ \hbox\bgroup}\hbox\bgroup\@members\egroup} \\\vspace*{0.5em} \textbf{\TheSupervisor:} \@supervisor
+    \ifx\@affiliation\@empty\else \\\vspace*{0.5em} \textbf{\TheAffiliation:} \@affiliation\fi
     \end{flushleft}}\hrule\vspace*{0.2em}
 }
 
@@ -120,6 +124,10 @@
 
 \newcommand{\TheSupervisor}{%
     \iflanguage{polish}{Opiekun}{Supervisor}%
+}
+
+\newcommand{\TheAffiliation}{%
+    \iflanguage{polish}{Afiliacja}{Affiliation}%
 }
 
 \newcommand{\TheMembers}{%
@@ -138,10 +146,12 @@
     \iflanguage{polish}{Mapa drogowa}{The Roadmap}%
 }
 
-\makeatother
-
 \RequirePackage{abstract}
 
 \setlength{\absleftindent}{0.2cm} 
 \setlength{\absrightindent}{0.2cm}
 \RequirePackage{cite}
+
+% hyperref ładowany jako ostatni
+\RequirePackage{hyperref}
+\RequirePackage{orcidlink}
